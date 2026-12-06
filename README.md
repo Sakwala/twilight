@@ -26,7 +26,7 @@ The per-TV lists were each run on a real TV by cleanyourtv's contributors. Twili
 
 | TV | Board | Android | What was checked | Who |
 |---|---|---|---|---|
-| Evvoli TV | HiSilicon Hi3751V560 | 14 | Runs as Home | `seevali` |
+| Evvoli TV | HiSilicon Hi3751V560 | 14 | Runs as Home | `Sakwala` |
 
 It has also been run on an Android TV 14 emulator. Everything else is untested. If you run Twilight
 on another TV, please open an issue with the model, the board, the Android version and what
@@ -331,6 +331,6 @@ fork with the next merge. Issues and pull requests about Twilight belong here: s
 - Twilight is an independent project, not affiliated with, endorsed by or sponsored by any TV maker or
   platform. Brand and model names are used only to say which TV a list was tested on, and remain
   the trademarks of their owners.
-- Licence: MIT, see [`LICENSE`](LICENSE). Twilight's code is copyright `seevali`; cleanyourtv's
+- Licence: MIT, see [`LICENSE`](LICENSE). Twilight's code is copyright `Sakwala`; cleanyourtv's
   copyright notice stays. The Space Grotesk font is under the SIL Open Font License, see
   [`launcher/licenses/`](launcher/licenses/).
