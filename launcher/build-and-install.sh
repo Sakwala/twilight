@@ -134,14 +134,15 @@ if [ "${SKIP_BUILD:-}" = 1 ] && [ -n "${TV_CONFIG:-}" ]; then
   echo "WARNING: SKIP_BUILD=1 installs the APK already built; TV_CONFIG only takes effect if that build was given it (-PtvConfig)." >&2
 fi
 # Which app owns Home differs by build (com.google.android.tvlauncher on Android TV,
-# com.google.android.apps.tv.launcherx on newer Google TV), so ask the TV instead of guessing.
+# com.google.android.apps.tv.launcherx on newer Google TV, com.zeasn.launcher on Zeasn / Whale TV home screens),
+# so ask the TV instead of guessing.
 # Only a launcher we recognise is accepted: the answer can also be Android's chooser ("android"),
 # the setup wizard, or another third-party launcher, none of which should be disabled by accident.
 # Pass STOCK_LAUNCHER=<package> to name it yourself, or STOCK_LAUNCHER=none to disable nothing.
 # ColorOS TV's com.heytap.tv.launcher stays out of the list below: recognising it would disable
 # the stock home, and the default applicationId is refused as Home on that firmware.
 # docs/devices/oppo-k9-55-oppocnm632.md.
-KNOWN_STOCK_LAUNCHERS="com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.mitv.tvhome com.droidlogic.mboxlauncher"
+KNOWN_STOCK_LAUNCHERS="com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.mitv.tvhome com.droidlogic.mboxlauncher com.zeasn.launcher"
 # A STOCK_LAUNCHER=none passed in keeps the stock launcher as Home on purpose (stock_home_redirect), so the Home
 # check after the install accepts it (#4070). The none picked below when Home is already ours does not.
 if [ "${STOCK_LAUNCHER:-}" = none ]; then KEEP_STOCK_HOME=1; else KEEP_STOCK_HOME=0; fi

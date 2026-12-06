@@ -227,10 +227,10 @@ from, and absolute paths work too.
 ### How the scripts protect Home
 
 The scripts never leave the TV without a Home app. The install script asks the TV which launcher
-owns Home and only disables one it recognises, the five in `KNOWN_STOCK_LAUNCHERS`:
+owns Home and only disables one it recognises, the six in `KNOWN_STOCK_LAUNCHERS`:
 `com.google.android.tvlauncher`, `com.google.android.apps.tv.launcherx`,
-`com.google.android.leanbacklauncher`, Xiaomi's `com.mitv.tvhome` (PatchWall) and Amlogic's
-`com.droidlogic.mboxlauncher`. Pass `STOCK_LAUNCHER=<package>` to override, or `none` to leave it
+`com.google.android.leanbacklauncher`, Xiaomi's `com.mitv.tvhome` (PatchWall), Amlogic's
+`com.droidlogic.mboxlauncher` and Zeasn's (Whale TV) `com.zeasn.launcher`. Pass `STOCK_LAUNCHER=<package>` to override, or `none` to leave it
 alone.
 
 `tools/disable.sh` applies the same rule before it disables anything:
