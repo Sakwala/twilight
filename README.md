@@ -1,6 +1,6 @@
 # Twilight
 
-Twilight is a home screen for Android TV. The name comes from Sinhala තිරය, "screen". This repository
+Twilight is a home screen for Android TV. Twilight is the soft light between day and night: where the evening begins. This repository
 is a fork of [cleanyourtv](https://github.com/Gathin23/cleanyourtv) and stands on its work: the
 per-TV lists of preinstalled apps that are safe to switch off (one folder per TV model in
 [`examples/`](examples/)), the tools that apply and undo those lists over ADB with safety checks
