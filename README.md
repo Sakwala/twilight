@@ -1,4 +1,12 @@
-# Twilight
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/twilight-wordmark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/twilight-logo-light.svg">
+    <img alt="Twilight" src="docs/brand/twilight-logo-light.svg" width="408">
+  </picture>
+</h1>
+
+<p align="center"><strong>Where the evening begins.</strong></p>
 
 Twilight is a home screen for Android TV. Twilight is the soft light between day and night: where the evening begins. This repository
 is a fork of [cleanyourtv](https://github.com/Gathin23/cleanyourtv) and stands on its work: the
@@ -9,6 +17,7 @@ per-TV lists of preinstalled apps that are safe to switch off (one folder per TV
 were removed from this fork and Twilight, in [`launcher/`](launcher/), took their place.
 
 Translations of the old README were removed; this page is in English only for now. Screenshots to come.
+The logo, icon and banner, their colours and font are in [`docs/brand/`](docs/brand/README.md).
 
 ## Status
 
