@@ -149,13 +149,13 @@ if (-not $forceHome -and $pkgs.Count -gt 0) {
             $found = Read-HomeLaunchers
             $others = @(@($found.Launchers) | Where-Object { $_ -ne $homePkg -and $pkgs -notcontains $_ })
             if (-not $found.Ok -or $others.Count -eq 0) {
-                Write-Warning "Skipping ${homePkg}: it owns Home, and no other app that can answer Home is installed and staying enabled. Make the new launcher Home first (launcher\build-and-install.ps1), then run this list again to disable the old one; or set `$env:FORCE_HOME=1 if you can still reach the TV."
+                Write-Warning "Skipping ${homePkg}: it owns Home, and no other app that can answer Home is installed and staying enabled. Make the new launcher Home first (Thira has no Windows installer yet: run launcher/build-and-install.sh under Git Bash), then run this list again to disable the old one; or set `$env:FORCE_HOME=1 if you can still reach the TV."
                 $pkgs = @($pkgs | Where-Object { $_ -ne $homePkg })
             } elseif ($found.SetupAnswers -and $pkgs -notcontains $setup) {
                 # Same as disable.sh (#1573): setupwraith answers HOME ahead of an installed launcher and
                 # stays enabled (not listed, or skipped above for the Wi-Fi network), so with the owner
                 # disabled Home goes to its RecoveryActivity, not to the other launcher.
-                Write-Warning "Skipping ${homePkg}: it owns Home, and $setup stays enabled and answers Home ahead of the other launchers here, so with $homePkg disabled Home would go to its RecoveryActivity, the black screen system_server can crash-loop on (docs\TROUBLESHOOTING.md). Make the new launcher Home first (launcher\build-and-install.ps1), or disable setupwraith in the same run (if it was skipped for the Wi-Fi network, forget the network and join it again in Settings > Network & Internet), then run this list again; or set `$env:FORCE_HOME=1 if you can still reach the TV."
+                Write-Warning "Skipping ${homePkg}: it owns Home, and $setup stays enabled and answers Home ahead of the other launchers here, so with $homePkg disabled Home would go to its RecoveryActivity, the black screen system_server can crash-loop on (docs\TROUBLESHOOTING.md). Make the new launcher Home first (Thira has no Windows installer yet: run launcher/build-and-install.sh under Git Bash), or disable setupwraith in the same run (if it was skipped for the Wi-Fi network, forget the network and join it again in Settings > Network & Internet), then run this list again; or set `$env:FORCE_HOME=1 if you can still reach the TV."
                 $pkgs = @($pkgs | Where-Object { $_ -ne $homePkg })
             }
         }
@@ -332,7 +332,7 @@ if ($pkgs.Count -gt 0) {
 
 if ($null -ne $adbSecure -and ($adbSecure -eq '0' -or $adbSecure -eq '')) {
     $why = if ($adbSecure -eq '') { 'This TV does not set ro.adb.secure. On a debug (userdebug) build or Android 4.4 that is the same as ro.adb.secure=0: network ADB on port 5555 accepts any device on your network without the "Allow" prompt.' } else { 'This TV reports ro.adb.secure=0, so network ADB on port 5555 accepts any device on your network without the "Allow" prompt.' }
-    Write-Warning "$why When you are done, turn USB debugging, Network/ADB debugging and Wireless debugging off on the TV and reboot it (README: `"Isn't ADB access a security hole?`")."
+    Write-Warning "$why When you are done, turn USB debugging, Network/ADB debugging and Wireless debugging off on the TV and reboot it (docs/faq.md: `"Isn't ADB access a security hole?`")."
 }
 if ($batchExit -ne 0) { throw "tv.py --batch failed (exit code $batchExit): the list may be only partly applied; run it once more when the TV answers" }
 # Last, so the warnings above are printed either way: a listed package the TV left enabled fails the

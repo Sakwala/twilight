@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import gen_tables  # noqa: E402  (needs tools/ on the path first)
 from test_gen_tables import add, run, tree, tv  # noqa: E402
 
-PAGES = ["README.md", "examples/README.md", "tools/readme_stats.py"]
+PAGES = ["README.md", "examples/README.md"]
 LIMIT = 16 * 1024          # what `ulimit -f 16` gives a shell: 16 KB, in bytes once it reaches a process
 
 
@@ -124,7 +124,9 @@ class TheSetIsWrittenTogetherTest(unittest.TestCase):
             real = Path.write_text
 
             def flaky(self, text, *args, **kwargs):
-                if self.name == "readme_stats.py":     # the last of the three, so two were written
+                # examples/README.md, the last of the two, so one was written (2026-12-06: tools/readme_stats.py,
+                # the third page, left with the README card)
+                if self.name == "README.md" and self.parent.parent.name == "examples":
                     raise OSError(errno.ENOSPC, "No space left on device")
                 return real(self, text, *args, **kwargs)
 
@@ -132,7 +134,7 @@ class TheSetIsWrittenTogetherTest(unittest.TestCase):
                 with self.assertRaises(gen_tables.Problem) as caught:
                     gen_tables.publish(root, [(page, "the new text\n") for page in PAGES])
             message = str(caught.exception)
-            self.assertIn("cannot write tools/readme_stats.py", message)
+            self.assertIn("cannot write examples/README.md", message)
             self.assertIn("No space left on device", message)
             for page, data in before.items():
                 self.assertEqual((root / page).read_bytes(), data,
@@ -145,7 +147,7 @@ class TheSetIsWrittenTogetherTest(unittest.TestCase):
             add(root, "tcl-c", tv("TCL C", "TCL"))
             code, out = run(root)
             self.assertEqual(code, 0, out)
-            self.assertIn("Updated: README.md, examples/README.md, tools/readme_stats.py", out)
+            self.assertIn("Updated: README.md, examples/README.md", out)
 
 
 @unittest.skipUnless(os.name == "posix", "the mode and the symlink it keeps are POSIX ideas")

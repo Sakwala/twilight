@@ -8,12 +8,8 @@ reader who follows a stale list of API-26+ calls gets a build that crashes the w
 
 So the claims are read out of their sources rather than copied in here:
 
-  * the repo's `minSdk` out of launcher/app/build.gradle, so a note that stops naming it fails;
-  * the four API-26+ calls out of the launcher's own Java, each with the file that makes it, so a call
-    that moves or goes away is reported instead of silently dropped from the note;
-  * the `java.time` files whose use is what the desugaring covers;
-  * the extra name the launcher's `input_sources` route sends, out of MainActivity.openInput, because
-    the note's point is that CVTE's app answers a different one;
+  * the repo's `minSdk` out of launcher/app/build.gradle.kts, so a note that stops naming it fails;
+  * CVTE's input activity and extra, the part of the inputs section that is about the board;
   * the CVTE factory-menu route out of examples/super-general-cvte-t972/README.md, the board page that
     already documents it, so the two cannot drift apart;
   * AGENTS.md's CVTE rule that the stock launcher stays enabled, and PROMPT.md's `INSTALL_FAILED_OLDER_SDK`
@@ -28,21 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NOTE = ROOT / "docs" / "devices" / "mtek-mk32cs1nb.md"
 INDEX = ROOT / "examples" / "README.md"
-BUILD_GRADLE = ROOT / "launcher" / "app" / "build.gradle"
-JAVA = ROOT / "launcher" / "app" / "src" / "main" / "java" / "com" / "gathin" / "tvhome"
+BUILD_GRADLE = ROOT / "launcher" / "app" / "build.gradle.kts"
 CVTE_PAGE = ROOT / "examples" / "super-general-cvte-t972" / "README.md"
 AGENTS = ROOT / "AGENTS.md"
 PROMPT = ROOT / "PROMPT.md"
-
-# What the note replaces: the file that makes each call, the call as the launcher's Java spells it, the
-# name the note gives it, and the replacement its table gives. The call is searched for in that file:
-# when it is no longer there, the note has a stale row and the test fails rather than passing quietly.
-API_CALLS = {
-    "MainActivity.java": ("getChangedPackages", "getChangedPackages", "installed package count"),
-    "UiFont.java": ("getFont(", "Resources.getFont", "ResourcesCompat.getFont"),
-    "WallpaperCaptions.java": ("toPath()", "toPath()", "BufferedReader"),
-    "WallpaperPlayer.java": ("Config.HARDWARE", "Config.HARDWARE", "Android 8"),
-}
 
 # What the set is, as #1664 records it.
 DEVICE = ["MK32CS1NB", "TP.MT5510I.PB801", "MT5863", "Android 7.0", "SDK 24", "20171230_042214",
@@ -55,10 +40,6 @@ def joined(text):
 
 def note():
     return NOTE.read_text(encoding="utf-8")
-
-
-def java_files():
-    return {p.name: p.read_text(encoding="utf-8") for p in JAVA.glob("*.java")}
 
 
 def missing(page, needles):
@@ -83,14 +64,14 @@ class TheNoteItself(unittest.TestCase):
 
     def test_the_repo_min_sdk_is_read_from_the_build(self):
         gradle = BUILD_GRADLE.read_text(encoding="utf-8")
-        found = re.search(r"minSdk (\d+)", gradle)
+        found = re.search(r"minSdk = (\d+)", gradle)
         if found is None:
-            self.fail("launcher/app/build.gradle no longer states its minSdk")
+            self.fail("launcher/app/build.gradle.kts no longer states its minSdk")
         sdk = found.group(1)
         # The note exists because the launcher stops at 26: an Android 7 set needs a fork.
         self.assertIn(f"minSdk {sdk}", self.body,
                       f"the note should say the repo's launcher is minSdk {sdk}")
-        self.assertIn("launcher/app/build.gradle", self.body,
+        self.assertIn("launcher/app/build.gradle.kts", self.body,
                       "the note should say where that minSdk is read")
         self.assertIn("INSTALL_FAILED_OLDER_SDK", self.body,
                       "the note should name what an Android 7 set answers")
@@ -112,29 +93,6 @@ class TheBuildStepsMatchTheLauncher(unittest.TestCase):
     def setUp(self):
         self.page = note()
         self.body = joined(self.page)
-        self.java = java_files()
-
-    def test_every_api_call_it_replaces_is_still_that_call_in_that_file(self):
-        for name, (call, called, replacement) in API_CALLS.items():
-            self.assertIn(name, self.java, f"the launcher no longer has {name}")
-            self.assertIn(call, self.java[name],
-                          f"{name} no longer makes the {call} call the note replaces; "
-                          "update the note's table")
-            self.assertIn(called, self.body, f"the note no longer names {called}")
-            self.assertIn(name, self.body, f"the note no longer names {name}")
-            self.assertIn(replacement, self.body,
-                          f"the note no longer says what {called} was replaced with")
-
-    def test_the_java_time_files_it_names_are_the_ones_that_import_it(self):
-        importing = {name for name, text in self.java.items() if "java.time." in text}
-        self.assertGreaterEqual(len(importing), 3, "the launcher stopped using java.time")
-        named = [name for name in importing if name in self.body]
-        self.assertGreaterEqual(len(named), 3,
-                                "the note should name the launcher's java.time files: "
-                                + ", ".join(sorted(importing)))
-        for name in named:
-            self.assertIn(name, importing,
-                          f"the note names {name} as a java.time file and it is not one")
 
     def test_it_says_what_the_desugaring_is_for(self):
         self.assertIn("coreLibraryDesugaring", self.body,
@@ -178,17 +136,10 @@ class TheNotesClaimsAboutThisBoard(unittest.TestCase):
         # The page sends nobody into a factory or test activity from a shell.
         self.assertNotRegex(self.page, r"am start[^\n]*(factory|hkcfac|factorymenu)")
 
-    def test_the_inputs_extra_is_the_one_the_launcher_sends(self):
-        source = java_files()["MainActivity.java"]
-        self.assertIn('putExtra("input"', source,
-                      "MainActivity.openInput no longer sends the source number as the extra 'input', "
-                      "so the note's comparison with CVTE's extra is stale")
-        self.assertEqual(missing(self.page, ["input_sources", "input_action",
-                                             "MTK_EXTRA_INPUT_ID",
+    def test_the_note_names_cvte_s_input_activity_and_extra(self):
+        self.assertEqual(missing(self.page, ["MTK_EXTRA_INPUT_ID",
                                              "com.cvte.tv.androidsetting/.TvSettingActivity"]), [],
-                         "the note should name both routes and CVTE's activity and extra")
-        self.assertIn("extra named `input`", self.body,
-                      "the note should say which extra the launcher's own route sends")
+                         "the note should name CVTE's activity and extra")
 
 
 class TheIndexAndTheReader(unittest.TestCase):

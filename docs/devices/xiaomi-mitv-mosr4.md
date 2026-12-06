@@ -58,7 +58,6 @@ Catch the keys before they get there:
 
 ```sh
 INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 TV_HOST=<tv ip> launcher/build-and-install.sh
-TV_HOST=<tv ip> tools/theme.sh examples/xiaomi-mitv-mosr4
 ```
 
 `config.json` maps 190/193/194. A mapped button whose app is disabled is swallowed. Checked with

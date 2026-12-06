@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ambient screen (ambient/AmbientDream.kt). The sky is the root's background, set in code. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ambient_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <dev.sakwala.thira.home.SkyLifeView
+        android:id="@+id/ambient_life"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/ambient_photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/ambient_block"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/ambient_safe_x"
+        android:layout_marginBottom="@dimen/ambient_safe_y"
+        android:orientation="vertical"
+        android:padding="@dimen/ambient_block_pad">
+
+        <TextView
+            android:id="@+id/ambient_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/space_grotesk"
+            android:fontVariationSettings="'wght' 300"
+            android:includeFontPadding="false"
+            android:letterSpacing="@dimen/clock_letter_spacing"
+            android:textColor="@color/text"
+            android:textSize="@dimen/ambient_clock_size" />
+
+        <TextView
+            android:id="@+id/ambient_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ambient_line_gap"
+            android:includeFontPadding="false"
+            android:paddingStart="@dimen/ambient_text_inset"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ambient_date_size" />
+
+        <TextView
+            android:id="@+id/ambient_weather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ambient_weather_gap"
+            android:includeFontPadding="false"
+            android:paddingStart="@dimen/ambient_text_inset"
+            android:textColor="@color/text"
+            android:textSize="@dimen/ambient_weather_size"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/ambient_today"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ambient_line_gap"
+            android:includeFontPadding="false"
+            android:paddingStart="@dimen/ambient_text_inset"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/ambient_today_size"
+            android:visibility="gone" />
+
+        <!-- What is playing: only while a media session plays. -->
+        <LinearLayout
+            android:id="@+id/ambient_media"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ambient_media_gap"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/ambient_text_inset"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ambient_media_cover"
+                android:layout_width="@dimen/ambient_cover"
+                android:layout_height="@dimen/ambient_cover"
+                android:layout_marginEnd="@dimen/ambient_media_text_gap"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/ambient_media_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxWidth="@dimen/ambient_media_max"
+                    android:maxLines="1"
+                    android:textColor="@color/text"
+                    android:textSize="@dimen/ambient_media_title_size" />
+
+                <TextView
+                    android:id="@+id/ambient_media_artist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/ambient_line_gap"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxWidth="@dimen/ambient_media_max"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/ambient_media_artist_size" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

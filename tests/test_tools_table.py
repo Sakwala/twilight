@@ -8,9 +8,9 @@ else. Nobody notices a missing row, so this test reads the table the way a reade
 
 Three kinds of file are not expected in the table, and none is a judgement call about the tool:
 
-  * README_STATS, README_FEATURED and README_CARD draw the README's card image in CI, not something
-    a reader runs; the card's alt text is what points at them. PICTURE_FILE is the write those three
-    share, so it is a helper with no command line rather than a tool.
+  * PICTURE_FILE is the staged picture write tools/screendiff.py and tools/flamechart.py share, so it
+    is a helper with no command line rather than a tool. (The three README card scripts that also used
+    it were removed on 2026-12-06.)
   * SCENES_WALLPAPERS and BLOCKY_WALLPAPERS draw the wallpapers of themes/scenes and themes/blocky and are
     linked from themes/README.md, which is the only place a theme author needs them.
   * GEN_TABLES writes the README's TV tables and brand line after a merge, a maintainer's step; the
@@ -32,16 +32,13 @@ README = ROOT / "README.md"
 TABLE_HEADER = "| Tool | What it does |"
 TOOL_PATH = re.compile(r"tools/([\w.-]+\.(?:py|sh|ps1))")
 
-README_STATS = "readme_stats.py"        # the three that draw docs/card.jpg
-README_FEATURED = "readme_featured.py"
-README_CARD = "readme_card.py"
-PICTURE_FILE = "picture_file.py"        # the staged write the three above share
+PICTURE_FILE = "picture_file.py"        # a staged picture write, a library module
 SCENES_WALLPAPERS = "scenes_wallpapers.py"   # themes/scenes/wallpapers, linked from themes/README.md
 BLOCKY_WALLPAPERS = "blocky_wallpapers.py"   # themes/blocky/wallpapers, linked from themes/README.md
 GEN_TABLES = "gen_tables.py"            # the TV tables, from examples/*/tv.json
 TABLES = "tables.py"                    # the one Markdown-table parser, a library module
 
-NOT_IN_TABLE = {README_STATS, README_FEATURED, README_CARD, PICTURE_FILE, SCENES_WALLPAPERS,
+NOT_IN_TABLE = {PICTURE_FILE, SCENES_WALLPAPERS,
                 BLOCKY_WALLPAPERS, GEN_TABLES, TABLES}
 
 
@@ -142,9 +139,6 @@ class CheckerTest(unittest.TestCase):
     def test_a_twin_is_covered_by_its_script(self):
         self.assertEqual(unlisted({"disable.ps1"}, listed(self.rows)), [])
         self.assertEqual(unlisted({"theme.ps1"}, listed(self.rows)), ["theme.ps1"])
-
-    def test_a_card_renderer_or_the_wallpaper_script_is_not_reported(self):
-        self.assertEqual(unlisted({README_CARD, SCENES_WALLPAPERS}, listed(self.rows)), [])
 
     def test_a_table_that_is_not_there_reads_as_empty(self):
         self.assertEqual(table_rows("## Tools\n\nNone yet.\n"), [])

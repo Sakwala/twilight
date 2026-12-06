@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0B0D10"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- The word Thira, drawn as strokes: T h i r a -->
+    <path
+        android:pathData="M92,68H122M107,68V112M134,58V112M134,88Q134,78 145,78Q156,78 156,90V112M170,78V112M170,66L170,66.1M184,78V112M184,92Q186,78 200,78M246,78V112M246,95A11,11 0 1,0 224,95A11,11 0 1,0 246,95"
+        android:strokeColor="#ECEEF1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+</vector>

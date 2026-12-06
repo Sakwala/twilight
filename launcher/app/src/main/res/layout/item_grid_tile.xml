@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/grid_cell_gap">
+
+    <FrameLayout
+        android:id="@+id/grid_tile_slot"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clipChildren="false" />
+
+    <TextView
+        android:id="@+id/grid_label"
+        android:layout_width="@dimen/grid_label_width"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:maxLines="1"
+        android:textColor="@color/text"
+        android:textSize="@dimen/grid_label_size" />
+
+    <TextView
+        android:id="@+id/grid_hidden"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/hidden_caption"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/label_size"
+        android:visibility="gone" />
+</LinearLayout>

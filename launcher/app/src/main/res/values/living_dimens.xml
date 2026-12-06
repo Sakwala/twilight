@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The living sky layer (home/SkyLifeView.kt). Speeds are per second. -->
+    <dimen name="life_moon_radius">17dp</dimen>
+    <dimen name="life_cloud_width">340dp</dimen>
+    <dimen name="life_cloud_speed">9dp</dimen>
+    <dimen name="life_rain_length">22dp</dimen>
+    <dimen name="life_rain_width">1dp</dimen>
+    <dimen name="life_rain_speed">620dp</dimen>
+    <color name="life_cloud_day">#30FFEEDD</color>
+    <color name="life_cloud_night">#269AAECB</color>
+    <color name="life_rain">#4CBACBE2</color>
+    <color name="life_moon_lit">#EEF6F1E2</color>
+    <color name="life_moon_dark">#2E9FB0CC</color>
+    <color name="life_moon_glow">#22D4DEEE</color>
+</resources>

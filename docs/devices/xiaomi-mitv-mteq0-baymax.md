@@ -64,7 +64,7 @@ and an integer extra `input` does, with the same numbering as the MiTV-MFTR0
 ([`xiaomi-mitv-mftr0-freeguy.txt`](xiaomi-mitv-mftr0-freeguy.txt)):
 
 The ready-to-push overlay is [`examples/xiaomi-mitv-mteq0/config.json`](../../examples/xiaomi-mitv-mteq0/config.json):
-push it with `TV_HOST=<tv ip> tools/theme.sh examples/xiaomi-mitv-mteq0` after installing the launcher.
+it was pushed with cleanyourtv's theme script, removed from this fork with that launcher.
 It keeps the shared launcher defaults unchanged and applies this route only when this device profile is pushed.
 
 | Input | TvInputInfo ID | `input` |

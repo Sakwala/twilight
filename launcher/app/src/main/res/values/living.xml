@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The living sky (home/SkyLifeView.kt) and the today line under the weather. -->
+    <string name="row_motion">Motion</string>
+    <string name="motion_on">On</string>
+    <string name="motion_off">Off</string>
+    <string name="today_high_low">%1$d° / %2$d°</string>
+    <string name="today_rain">Rain %1$d%%</string>
+    <string name="today_sunset">Sunset %1$s</string>
+    <string name="today_sunrise">Sunrise %1$s</string>
+</resources>

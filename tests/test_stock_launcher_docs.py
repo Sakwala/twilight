@@ -1,6 +1,6 @@
 """The README names every stock launcher the install scripts will disable.
 
-`launcher/build-and-install.sh` and its PowerShell twin only disable a stock launcher they recognise:
+`launcher/build-and-install.sh` only disables a stock launcher they recognise:
 `KNOWN_STOCK_LAUNCHERS` holds five packages (Android TV's `tvlauncher`, Google TV's `launcherx`, the
 older `leanbacklauncher`, Xiaomi's PatchWall `com.mitv.tvhome` and Amlogic's `com.droidlogic.mboxlauncher`). Anything else stops the script and
 asks for `STOCK_LAUNCHER=<package>`, which is what the README's "How the scripts protect Home" block
@@ -8,8 +8,8 @@ tells an owner to expect.
 
 That sentence named two of the four, so an owner of a Xiaomi Mi TV (a fourth of the lists here) or of
 a `leanbacklauncher` build read that their stock launcher was not recognised - when the script does
-disable it. The packages are read out of the two scripts rather than copied here, so a launcher added
-to the pair fails this test until the README names it.
+disable it. The packages are read out of the script rather than copied here, so a launcher added
+to it fails this test until the README names it. (The PowerShell twin was removed with the move to Thira.)
 """
 import re
 import unittest
@@ -18,8 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 SH = ROOT / "launcher" / "build-and-install.sh"
-PS1 = ROOT / "launcher" / "build-and-install.ps1"
-SUMMARY = "<summary><b>How the scripts protect Home</b></summary>"
+# A <details> block until 2026-12-06; the rewritten README gives it a heading of its own.
+SUMMARY = "### How the scripts protect Home"
 
 
 def sh_known(text=None):
@@ -29,21 +29,14 @@ def sh_known(text=None):
     return m.group(1).split() if m else []
 
 
-def ps1_known(text=None):
-    """The packages in the PowerShell twin's $knownStock array (single quoted)."""
-    text = PS1.read_text(encoding="utf-8") if text is None else text
-    m = re.search(r"\$knownStock\s*=\s*@\(([^)]*)\)", text)
-    return re.findall(r"'([^']+)'", m.group(1)) if m else []
-
-
 def home_section(text=None):
     """The README block about the Home guard, or None when the summary is gone."""
     text = README.read_text(encoding="utf-8") if text is None else text
     start = text.find(SUMMARY)
     if start == -1:
         return None
-    end = text.find("</details>", start)
-    return text[start:] if end == -1 else text[start:end]
+    end = text.find("\n#", start + len(SUMMARY))
+    return text[start:] if end == -1 else text[start:end + 1]
 
 
 class Scripts(unittest.TestCase):
@@ -52,10 +45,6 @@ class Scripts(unittest.TestCase):
         self.assertGreaterEqual(len(known), 2, "KNOWN_STOCK_LAUNCHERS did not read as a list")
         for pkg in known:
             self.assertRegex(pkg, r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")
-
-    def test_powershell_twin_recognises_the_same_ones(self):
-        self.assertEqual(sh_known(), ps1_known(),
-                         "build-and-install.sh and build-and-install.ps1 disagree on the stock launchers")
 
 
 class Readme(unittest.TestCase):
@@ -84,12 +73,8 @@ class Readers(unittest.TestCase):
         self.assertEqual(sh_known('KNOWN_STOCK_LAUNCHERS="a.b c.d"\n'), ["a.b", "c.d"])
         self.assertEqual(sh_known("# no list here\n"), [])
 
-    def test_powershell_reader(self):
-        self.assertEqual(ps1_known("$knownStock = @('a.b', 'c.d')\n"), ["a.b", "c.d"])
-        self.assertEqual(ps1_known("$other = @('a.b')\n"), [])
-
     def test_section_reader_stops_at_the_block(self):
-        text = f"{SUMMARY}\n\nbody\n</details>\n\nafter\n"
+        text = f"{SUMMARY}\n\nbody\n### Restoring\n\nafter\n"
         self.assertEqual(home_section(text), f"{SUMMARY}\n\nbody\n")
         self.assertIsNone(home_section("nothing here\n"))
 

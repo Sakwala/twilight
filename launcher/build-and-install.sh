@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 # Build the launcher APK and install it on the TV as the default home screen.
 set -euo pipefail
+# TV_CONFIG=<path to a config.json> (e.g. examples/<tv>/config.json) is built into the APK as its tv.json asset,
+# the per-TV options Thira reads (dock_apps, hidden_apps, source_panel_*, live_tv_package). Checked and made
+# absolute before the cd below, so a path relative to where the script was started works.
+if [ -n "${TV_CONFIG:-}" ]; then
+  if [ ! -f "$TV_CONFIG" ] || [ ! -r "$TV_CONFIG" ]; then
+    echo "ERROR: TV_CONFIG='$TV_CONFIG' is not a readable file; nothing was sent to the TV." >&2; exit 1
+  fi
+  TV_CONFIG="$(cd "$(dirname "$TV_CONFIG")" && (pwd -W 2>/dev/null || pwd))/$(basename "$TV_CONFIG")"
+fi
 cd "$(dirname "$0")"
 : "${TV_HOST:?set TV_HOST to the TV IP address, e.g. TV_HOST=192.168.1.50 $0}"
 TOOLS="$(cd ../tools && (pwd -W 2>/dev/null || pwd))"   # absolute (Windows form on Git Bash, for Windows Python), so the venv's Python doesn't warn about "../" in its prefix
@@ -9,19 +18,37 @@ PY=$TOOLS/venv/bin/python
 # No venv yet: say how to make one (as tools/disable.sh does) instead of failing on the Windows path (#1142).
 [ -x "$PY" ] || { echo "run: python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt" >&2; exit 1; }
 export MSYS_NO_PATHCONV=1
+# The Java launcher's optional helpers (accessibility key services, the WRITE_SECURE_SETTINGS grant that
+# restored them) have no counterpart in Thira. Stop before anything reaches the TV rather than ignore the ask.
+for v in HOME_KEY_SERVICE INPUT_KEY_SERVICE RESTORE_KEY_SERVICES; do
+  case "${!v:-0}" in 0|'') ;; *) echo "ERROR: $v is set, but Thira does not have that helper yet; nothing was sent to the TV." >&2; exit 1 ;; esac
+done
+# Package names end up inside commands run by the TV's shell, so only a package-shaped name passes
+# (the same pattern as tools/disable.sh).
+PACKAGE_RE='^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$'
+if [ -n "${STOCK_LAUNCHER:-}" ] && [ "$STOCK_LAUNCHER" != none ] && ! [[ $STOCK_LAUNCHER =~ $PACKAGE_RE ]]; then
+  echo "ERROR: STOCK_LAUNCHER='$STOCK_LAUNCHER' is not a package name (or none); nothing was sent to the TV." >&2; exit 1
+fi
 # Below minSdk, `pm install` refuses the APK with INSTALL_FAILED_OLDER_SDK - and only after gradle has
 # spent a minute building and b64push has pushed the APK to the TV (#576). Ask the TV first. The
 # number comes from the build file, so it follows the launcher instead of a hard-coded copy here.
-MIN_SDK=$(sed -n 's/^[[:space:]]*minSdk[[:space:]][[:space:]]*\([0-9]\{1,3\}\)[[:space:]]*$/\1/p' app/build.gradle 2>/dev/null | head -n 1 || true)
+MIN_SDK=$(sed -n 's/^[[:space:]]*minSdk[[:space:]]*=\{0,1\}[[:space:]]*\([0-9]\{1,3\}\)[[:space:]]*$/\1/p' app/build.gradle.kts 2>/dev/null | head -n 1 || true)
 TV_SDK=$("$PY" -I "$TOOLS/tv.py" 'getprop ro.build.version.sdk' 2>/dev/null | tr -dc '0-9' || true)
 if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ] && [ "$TV_SDK" -lt "$MIN_SDK" ]; then
-  echo "ERROR: this TV runs SDK $TV_SDK and the launcher is built with minSdk $MIN_SDK (app/build.gradle)," >&2
+  echo "ERROR: this TV runs SDK $TV_SDK and the launcher is built with minSdk $MIN_SDK (app/build.gradle.kts)," >&2
   echo "so pm install would answer INSTALL_FAILED_OLDER_SDK. Nothing was built, pushed or disabled." >&2
   echo "The debloat half of the repo still applies to that set, from its own home screen; the launcher" >&2
   echo "half would need your own build with a lower minSdk (docs/TROUBLESHOOTING.md)." >&2
   exit 1
 fi
-# The applicationId the APK is built under. Empty leaves app/build.gradle's default (com.gathin.tvhome),
+if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ]; then
+  echo "TV runs SDK $TV_SDK; Thira needs $MIN_SDK or newer."
+elif [ -z "$TV_SDK" ]; then
+  echo "WARNING: could not read the TV's Android version (getprop ro.build.version.sdk), so the version check was skipped; pm install will refuse the APK if the TV is older than Thira's minSdk ${MIN_SDK:-in app/build.gradle.kts}." >&2
+else
+  echo "WARNING: could not read minSdk from app/build.gradle.kts, so the version check was skipped; pm install will refuse the APK if the TV (SDK $TV_SDK) is older than it." >&2
+fi
+# The applicationId the APK is built under. Empty leaves app/build.gradle.kts's default (dev.sakwala.thira),
 # which is what every set but the ones below wants. LAUNCHER_APPLICATION_ID=<pkg> overrides it, for firmware
 # that only hands HOME to a launcher installed under a name on its allowlist: Xiaomi China sets on Android 14
 # (HyperOS TV 3) want com.ts.launcher, and the same APK under the default falls through to
@@ -30,25 +57,34 @@ fi
 # global one before the launcher is installed - the allowlist is a property of the installed launcher, not
 # something the TV reports - so guessing would rebuild working sets under a name they do not need.
 LAUNCHER_APPLICATION_ID="${LAUNCHER_APPLICATION_ID:-}"
-# The default in app/build.gradle, read from the file so this script does not keep a second copy of it. Every
-# step below (build, start, verify, grants) addresses this one value.
-DEFAULT_APPLICATION_ID=$(sed -n "s/.*gradleProperty('launcherApplicationId').getOrElse('\([^']*\)').*/\1/p" app/build.gradle 2>/dev/null | head -n 1 || true)
-[ -n "$DEFAULT_APPLICATION_ID" ] || DEFAULT_APPLICATION_ID=com.gathin.tvhome
-APP_ID="${LAUNCHER_APPLICATION_ID:-$DEFAULT_APPLICATION_ID}"
-# The activity and service classes stay in the Java namespace, which does not follow the applicationId.
-# With the default identity the two are the same package, and the shorthand component
-# "com.gathin.tvhome/.MainActivity" is what every existing doc and log shows. Under an allowlisted id they
-# differ, and the shorthand expands to a class that does not exist - `am start -n com.ts.launcher/.MainActivity`
-# answers "Error type 3: Activity class {com.ts.launcher/com.ts.launcher.MainActivity} does not exist" - so
-# the class has to be spelled out. Prefixing with this one value gives "$APP_ID/.MainActivity" in the default
-# case and "$APP_ID/com.gathin.tvhome.MainActivity" otherwise, and the same for the accessibility services.
-APP_CLASS_PKG=$(sed -n "s/^[[:space:]]*namespace[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" app/build.gradle 2>/dev/null | head -n 1 || true)
-[ -n "$APP_CLASS_PKG" ] || APP_CLASS_PKG=$DEFAULT_APPLICATION_ID
-if [ "$APP_ID" = "$APP_CLASS_PKG" ]; then
-  APP_CLASS_PREFIX=.
-else
-  APP_CLASS_PREFIX="$APP_CLASS_PKG."
+# Thira's build file does not read -PlauncherApplicationId yet, so an override would build the default id while
+# every step below addressed the other one. Refuse it until the build file supports it.
+if [ -n "$LAUNCHER_APPLICATION_ID" ] && ! grep -q launcherApplicationId app/build.gradle.kts 2>/dev/null; then
+  echo "ERROR: LAUNCHER_APPLICATION_ID is set, but Thira does not have that helper yet (app/build.gradle.kts has no launcherApplicationId); nothing was sent to the TV." >&2
+  exit 1
 fi
+# The default in app/build.gradle.kts, read from the file so this script does not keep a second copy of it. Every
+# step below (build, start, verify) addresses this one value.
+DEFAULT_APPLICATION_ID=$(sed -n 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts 2>/dev/null | head -n 1 || true)
+APP_ID="${LAUNCHER_APPLICATION_ID:-$DEFAULT_APPLICATION_ID}"
+if ! [[ $APP_ID =~ $PACKAGE_RE ]]; then
+  echo "ERROR: the applicationId '$APP_ID' (LAUNCHER_APPLICATION_ID or app/build.gradle.kts) is not a package name; nothing was sent to the TV." >&2
+  exit 1
+fi
+# The activity classes stay in the Kotlin namespace, which does not follow the applicationId, so the component
+# is always spelled out in full: "$APP_ID/<class>". The class is the activity the manifest gives the HOME
+# category (dev.sakwala.thira.home.HomeActivity today); a name starting with "." is relative to the namespace.
+APP_CLASS_PKG=$(sed -n 's/^[[:space:]]*namespace[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts 2>/dev/null | head -n 1 || true)
+[ -n "$APP_CLASS_PKG" ] || APP_CLASS_PKG=$DEFAULT_APPLICATION_ID
+HOME_CLASS=$(awk '/<activity/ { grab = 1; name = "" }
+  grab && match($0, /android:name="[^"]*"/) { name = substr($0, RSTART + 14, RLENGTH - 15); grab = 0 }
+  /android\.intent\.category\.HOME"/ && name != "" { print name; exit }' app/src/main/AndroidManifest.xml 2>/dev/null || true)
+case "$HOME_CLASS" in .*) HOME_CLASS="$APP_CLASS_PKG$HOME_CLASS" ;; esac
+if ! [[ $HOME_CLASS =~ $PACKAGE_RE ]]; then
+  echo "ERROR: could not read the HOME activity from app/src/main/AndroidManifest.xml (got '$HOME_CLASS'); nothing was sent to the TV." >&2
+  exit 1
+fi
+HOME_COMPONENT="$APP_ID/$HOME_CLASS"
 if [ -n "$LAUNCHER_APPLICATION_ID" ]; then
   echo "Building under applicationId $APP_ID (LAUNCHER_APPLICATION_ID; classes stay in $APP_CLASS_PKG)"
 fi
@@ -83,17 +119,19 @@ export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetool
 export PATH="$JAVA_HOME/bin:$PATH"
 # local.properties is a Java properties file, where a backslash is an escape. Git Bash on Windows hands us
 # C:\Users\...\Sdk, which Gradle then reads as a broken path ("The filename, directory name, or volume label
-# syntax is incorrect"), and since the file is only written when missing, build-and-install.ps1 kept failing
-# on it too. Forward slashes work everywhere.
+# syntax is incorrect"), and since the file is only written when missing, cleanyourtv's Windows installer kept
+# failing on it too (Thira has no Windows installer yet; on Windows this script runs under Git Bash). Forward slashes work everywhere.
 [ -f local.properties ] || echo "sdk.dir=$(printf '%s' "$ANDROID_HOME" | tr '\\' '/')" > local.properties
-if [ -n "$LAUNCHER_APPLICATION_ID" ]; then
-  ./gradlew assembleRelease -q --console=plain -PlauncherApplicationId="$APP_ID"
-else
-  ./gradlew assembleRelease -q --console=plain
-fi
+GRADLE_ARGS=(assembleRelease -q --console=plain)
+if [ -n "$LAUNCHER_APPLICATION_ID" ]; then GRADLE_ARGS+=("-PlauncherApplicationId=$APP_ID"); fi
+if [ -n "${TV_CONFIG:-}" ]; then GRADLE_ARGS+=("-PtvConfig=$TV_CONFIG"); fi
+./gradlew "${GRADLE_ARGS[@]}"
 elif [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
   echo "ERROR: SKIP_BUILD=1 but there is no app/build/outputs/apk/release/app-release.apk; build it first (tools/docker-build.sh)." >&2
   exit 1
+fi
+if [ "${SKIP_BUILD:-}" = 1 ] && [ -n "${TV_CONFIG:-}" ]; then
+  echo "WARNING: SKIP_BUILD=1 installs the APK already built; TV_CONFIG only takes effect if that build was given it (-PtvConfig)." >&2
 fi
 # Which app owns Home differs by build (com.google.android.tvlauncher on Android TV,
 # com.google.android.apps.tv.launcherx on newer Google TV), so ask the TV instead of guessing.
@@ -155,17 +193,17 @@ HOME_QUERY='cmd package resolve-activity --brief -a android.intent.action.MAIN -
 if [ "$STOCK_LAUNCHER" = none ]; then DISABLE_STOCK="echo stock launcher left alone"
 else DISABLE_STOCK="pm disable-user --user 0 $STOCK_LAUNCHER"; fi
 APK=app/build/outputs/apk/release/app-release.apk
-"$PY" -I ../tools/b64push.py "$APK" /data/local/tmp/tvhome.apk
+"$PY" -I ../tools/b64push.py "$APK" /data/local/tmp/thira.apk
 # Install on its own: in the batch below a failed install (e.g. "not enough space" on a full /data)
 # would not stop the stock launcher from being disabled.
-OUT=$("$PY" -I ../tools/tv.py 'pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk')
+OUT=$("$PY" -I ../tools/tv.py 'pm install -r /data/local/tmp/thira.apk; rm -f /data/local/tmp/thira.apk')
 echo "$OUT"
 case "$OUT" in
   *Success*) ;;
   *INSTALL_FAILED_OLDER_SDK*)
     # The pre-flight above missed it (a TV whose getprop did not answer, or an APK built elsewhere):
     # name the real cause instead of leaving the raw Failure line to be read as an ADB problem.
-    echo "ERROR: pm install refused the APK as too new for this set (INSTALL_FAILED_OLDER_SDK): the TV runs an older SDK than the launcher's minSdk ${MIN_SDK:-in app/build.gradle}." >&2
+    echo "ERROR: pm install refused the APK as too new for this set (INSTALL_FAILED_OLDER_SDK): the TV runs an older SDK than the launcher's minSdk ${MIN_SDK:-in app/build.gradle.kts}." >&2
     echo "The stock launcher was left untouched. Read both numbers and see docs/TROUBLESHOOTING.md." >&2
     exit 1 ;;
   *) echo "ERROR: pm install failed; the stock launcher was left untouched." >&2; exit 1 ;;
@@ -173,9 +211,8 @@ esac
 # Replacing the launcher while it is Home lets Android restart it mid-update, and on a TCL G03
 # (Android 11) that instance came up with mOccludesParent=false: Home then left the previous app or
 # HDMI picture on screen (#1101). `am start` below would only reuse it, so stop it first; the start
-# then creates a fresh one. A force stop also takes the key helpers off the enabled list, so a helper
-# that was on is written back (cleared first: Android binds again only when the list changes).
-"$PY" -I ../tools/tv.py "s=\$(settings get secure enabled_accessibility_services); a=\$(settings get secure accessibility_enabled); am force-stop $APP_ID; case \"\$s\" in *$APP_ID*) settings put secure enabled_accessibility_services ''; settings put secure enabled_accessibility_services \"\$s\"; settings put secure accessibility_enabled \"\$a\" ;; esac" >/dev/null
+# then creates a fresh one.
+"$PY" -I ../tools/tv.py "am force-stop $APP_ID" >/dev/null
 # Start the launcher on its own, before the stock Home is touched. In the batch below a start that
 # fails only prints an "Error:" line, and the stock launcher would be disabled anyway, leaving the TV
 # with no usable Home (#239). "Status: ok" from `am start -W` means the activity really came up;
@@ -184,9 +221,9 @@ esac
 # make this launcher the home process until a restart, and Android then blocks the stock launcher's
 # remote-button launches (BAL_BLOCK, #1274). The component alone still proves the activity comes up.
 if [ "$STOCK_LAUNCHER" = none ]; then
-  START_CMD="am start -W -n $APP_ID/${APP_CLASS_PREFIX}MainActivity"
+  START_CMD="am start -W -n $HOME_COMPONENT"
 else
-  START_CMD="am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $APP_ID/${APP_CLASS_PREFIX}MainActivity"
+  START_CMD="am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $HOME_COMPONENT"
 fi
 START_OUT=$("$PY" -I ../tools/tv.py "$START_CMD")
 echo "$START_OUT"
@@ -197,7 +234,6 @@ if ! printf '%s' "$START_OUT" | grep -qF 'Status: ok' || printf '%s' "$START_OUT
   exit 1
 fi
 printf '%s\n' \
-  "pm grant $APP_ID android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted" \
   "cmd package compile -m speed -f $APP_ID" \
   "$DISABLE_STOCK" \
   | "$PY" -I ../tools/tv.py --batch
@@ -206,7 +242,7 @@ printf '%s\n' \
 # is installed, so the chooser check below cannot tell a successful switch from a failed one on its
 # own (#4068). `cmd package set-home-activity` prints "Success" when the preference took; anything
 # else (a SecurityException, "Failure", an empty answer from a dropped link) means it did not.
-SET_HOME_OUT=$("$PY" -I ../tools/tv.py "cmd package set-home-activity --user 0 $APP_ID/${APP_CLASS_PREFIX}MainActivity" 2>/dev/null || true)
+SET_HOME_OUT=$("$PY" -I ../tools/tv.py "cmd package set-home-activity --user 0 $HOME_COMPONENT" 2>/dev/null || true)
 case "$SET_HOME_OUT" in
   *Success*) SET_HOME_OK=yes ;;
   *) SET_HOME_OK=no ;;
@@ -273,9 +309,7 @@ case "$HOME_NOW" in
   *)
     if [ -n "$HOME_NOW" ] && [ "$KEEP_STOCK_HOME" = 1 ]; then
       echo "Home stays $HOME_NOW, as STOCK_LAUNCHER=none disabled nothing (stock_home_redirect)."
-      if [ "${HOME_KEY_SERVICE:-0}" != 1 ]; then
-        echo "Without HOME_KEY_SERVICE=1 nothing sends Home here; run again with it for stock_home_redirect."
-      fi
+      echo "Thira has no Home-key helper yet, so nothing sends the Home button here."
     else
       if [ -z "$HOME_NOW" ]; then
         echo "ERROR: the TV stopped answering while Home was being switched, so the outcome is unknown." >&2
@@ -283,7 +317,13 @@ case "$HOME_NOW" in
         echo "ERROR: Home resolves to $HOME_NOW, not to the new launcher." >&2
       fi
       rollback_home || true
+      # The setupwraith hint only where that package is installed: a read-only query, and nothing is
+      # printed when the TV does not answer it.
+      SETUPWRAITH=""
       if [ -n "$HOME_NOW" ]; then
+        SETUPWRAITH=$("$PY" -I ../tools/tv.py 'pm list packages com.google.android.tungsten.setupwraith' 2>/dev/null | tr -d '\r' || true)
+      fi
+      if grep -qx 'package:com.google.android.tungsten.setupwraith' <<<"$SETUPWRAITH"; then
         echo "On Google TV this usually means com.google.android.tungsten.setupwraith also claims Home: add it to" >&2
         echo "your debloat list (see README, Troubleshooting), apply the list, then run this script again." >&2
       fi
@@ -291,57 +331,4 @@ case "$HOME_NOW" in
     fi ;;
 esac
 
-# Optional accessibility services. Off unless asked for, and Android switches them off again on
-# every reinstall, so pass the flag each time you run this script.
-#   INPUT_KEY_SERVICE=1   the remote's Input button (KEYCODE_TV or TV_INPUT) opens the input switcher from any
-#                         app; Google TV needs this once the stock launcher is gone (InputKeyService).
-#                         It also handles input_key_keycodes and app_keys (config.xml or a theme; a YouTube button)
-#   HOME_KEY_SERVICE=1    remotes whose Home button sends KEYCODE_ALL_APPS instead of HOME, e.g. Xiaomi
-#                         sticks: the key is routed to the launcher (HomeKeyService)
-#   RESTORE_KEY_SERVICES=1  grants WRITE_SECURE_SETTINGS (a run without it revokes it), so that with restore_key_services (config.xml or a
-#                         theme) Home puts these helpers back after a force stop of the launcher
-# TCL firmware (TclAppBoot) refuses to bind an app's accessibility service while the app is not running unless it
-# holds the AUTO_START app-op, so grant it first; other TVs do not know the op and ignore it. Builds name it
-# AUTO_START (G08, AU02) or APP_AUTO_START (G10), so set both. App-ops reach the disk lazily: without
-# `appops write-settings` the next reboot drops the grant, TclAppBoot refuses the service again and Home falls back
-# to the stock launcher (TCL 55Q6C, Google TV 14, UTT2.250416.001 AU02). A service that is
-# already listed was refused while the APK was replaced, and binds again only once the list changes, so clear it,
-# switch accessibility off and write it back (as tools/theme.sh does).
-enable_service() {   # appends to enabled_accessibility_services without dropping other services
-  svc=$APP_ID/$APP_CLASS_PREFIX$1
-  "$PY" -I ../tools/tv.py "cmd appops set $APP_ID AUTO_START allow 2>/dev/null; cmd appops set $APP_ID APP_AUTO_START allow 2>/dev/null; appops write-settings 2>/dev/null; s=\$(settings get secure enabled_accessibility_services); case \"\$s\" in *$1*) settings put secure enabled_accessibility_services ''; settings put secure accessibility_enabled 0; sleep 1; settings put secure enabled_accessibility_services \"\$s\" ;; null|'') settings put secure enabled_accessibility_services $svc ;; *) settings put secure enabled_accessibility_services \"\$s:$svc\" ;; esac; settings put secure accessibility_enabled 1; echo $1 enabled"
-}
-if [ "${INPUT_KEY_SERVICE:-0}" = 1 ]; then enable_service InputKeyService; fi
-if [ "${HOME_KEY_SERVICE:-0}" = 1 ]; then enable_service HomeKeyService; fi
-# The grant follows the switch on every install: pm install -r keeps a grant, so a run without the switch takes it
-# back. WRITE_SECURE_SETTINGS opens every secure and global setting, not only the accessibility list.
-# tv.py does not hand back the TV shell's exit status, so each side prints its marker only once dumpsys shows the
-# state it wants, and the install stops when the marker is missing. The revoke is judged by the package's
-# permission state rather than pm's exit status, so a permission that was never granted counts as revoked; on
-# Android 8 to 11 a revoked install permission leaves only the requested-permissions entry. A dumpsys that does
-# not list the permission at all, fails, or ran out of time (it says DUMP TIMEOUT and still exits 0, cut off
-# before the granted line) prints nothing.
-SECURE=android.permission.WRITE_SECURE_SETTINGS
-READ="s=\$(dumpsys package $APP_ID) && case \"\$s\" in *\"DUMP TIMEOUT\"*) ;; *\"$SECURE: granted=true\"*)"
-if [ "${RESTORE_KEY_SERVICES:-0}" = 1 ]; then
-  STEP="pm grant $APP_ID $SECURE && $READ echo restore-granted ;; esac"; MARK=restore-granted
-  HINT="the launcher does not hold it, so restore_key_services cannot put the helpers back"
-else
-  STEP="pm revoke $APP_ID $SECURE; $READ ;; *\"$SECURE\"*) echo secure-settings-revoked ;; esac"
-  MARK=secure-settings-revoked
-  HINT="the launcher may still hold it; run again with RESTORE_KEY_SERVICES=1 to keep it on purpose"
-fi
-# A tv.py that cannot reach the TV fails here too, and gets the same message instead of stopping the script bare.
-OUT=$("$PY" -I ../tools/tv.py "$STEP") || OUT=""
-echo "$OUT"
-# Only a line that is the marker and nothing else counts: the step's own text contains it too.
-ACK_FOUND=0
-while IFS= read -r line; do
-  if [ "${line%$'\r'}" = "$MARK" ]; then ACK_FOUND=1; break; fi
-done <<< "$OUT"
-if [ "$ACK_FOUND" != 1 ]; then
-  echo "ERROR: WRITE_SECURE_SETTINGS is not in the state this install asked for ($MARK missing): $HINT." >&2
-  echo "The launcher is installed and is Home. Check by hand: tools/tv.py 'dumpsys package $APP_ID' | grep $SECURE" >&2
-  exit 1
-fi
 echo "Installed. Press Home on the remote to see it."

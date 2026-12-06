@@ -29,7 +29,9 @@ if that package is already installed, stop rather than overwrite another applica
 The alternate ID belongs to another application; keep this compatibility build local,
 and expect a signing conflict if that application's APK is installed later.
 
-From the repository root, with the normal Java/SDK and Python prerequisites installed:
+From the repository root, with the normal Java/SDK and Python prerequisites installed. This was done with
+cleanyourtv's launcher: `-PlauncherApplicationId` below was its build flag and is not available in this
+fork, whose build does not read it.
 
 ```bash
 export TV_HOST=192.168.1.50

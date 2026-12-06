@@ -70,7 +70,7 @@ The report listed 165 system apps and 19 other apps by count only. Those 19 are 
 
 Same unit and the same build (`UKN6.260116.134`, incremental `15692712`). One sitting, not a few days, so this is still not a list to apply and there is no `examples/` folder.
 
-`pm install` of the reference launcher succeeded (SDK 34, above `minSdk` 26). The first `launcher/build-and-install.ps1` run started `com.gathin.tvhome`, disabled `com.google.android.apps.tv.launcherx`, then found Home on `com.google.android.tungsten.setupwraith/.RecoveryActivity` and re-enabled `launcherx`. That rollback left the projector on the stock home.
+`pm install` of the reference launcher succeeded (SDK 34, above `minSdk` 26). The first run of cleanyourtv's Windows launcher installer (not in this fork) started `com.gathin.tvhome`, disabled `com.google.android.apps.tv.launcherx`, then found Home on `com.google.android.tungsten.setupwraith/.RecoveryActivity` and re-enabled `launcherx`. That rollback left the projector on the stock home.
 
 The saved Wi-Fi was then forgotten and joined again in Settings. `dumpsys wifi` showed `cname=android.uid.system:1000` and no `setupwraith` owner. `pm disable-user --user 0 com.google.android.tungsten.setupwraith` after that check left ADB up (`--probe` still answered on port 5555). A second install then left Home on `com.gathin.tvhome/.MainActivity`, confirmed with `mFocusedApp`.
 

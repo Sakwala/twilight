@@ -32,7 +32,7 @@ services, Play services, voice and Cast.
 enabled. The reporter used a **locally modified** launcher: `HomeKeyService` redirecting the stock launcher's
 window events, with key filtering off and several stock packages as targets. That change is not in this repo, so
 this report does not show how an unmodified build behaves. The repo's own route for a stock launcher that keeps
-Home is `stock_home_redirect` with `HOME_KEY_SERVICE=1` (see [themes/README.md](../../themes/README.md)), which
+Home is `stock_home_redirect` with `HOME_KEY_SERVICE=1` (see themes/README.md), which
 takes one package; it was not tried here.
 
 With the local build, injected Home from Settings, Live TV and TCL's update screen returned to the launcher, and

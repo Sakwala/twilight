@@ -120,7 +120,7 @@ install script again; it works out which launcher to disable even when Home has 
 Android's chooser. If the TV is unreachable, its own Settings → Apps page can re-enable packages too.
 
 The screensaver is not in the record either. If you picked the Clock screensaver
-([`docs/launcher.md`](launcher.md)), or a folder's notes told you to set another one, the undo leaves
+(`docs/launcher.md`), or a folder's notes told you to set another one, the undo leaves
 that choice as it is: the record carries the packages, the Home component and the three animation
 scales, and no other setting. Remove the new launcher after that and the screensaver still names
 `com.gathin.tvhome/.ClockDream`, an app the TV no longer has - set the one you want in the TV's

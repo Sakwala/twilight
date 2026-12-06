@@ -35,6 +35,7 @@ still resolved to PatchWall: the same package-name HOME allowlist as the MiTV-AE
 ([`xiaomi-mitv-aetp0-dofus.md`](xiaomi-mitv-aetp0-dofus.md),
 [`xiaomi-mitv-mteq0-baymax.md`](xiaomi-mitv-mteq0-baymax.md)). A build from the same source with
 `-PlauncherApplicationId=com.ts.launcher` became the resolved Home, with PatchWall still installed and enabled.
+`-PlauncherApplicationId` was cleanyourtv's launcher build flag and is not available in this fork.
 
 - Check `pm path com.ts.launcher` prints nothing before installing under that identity.
 - Install it with `STOCK_LAUNCHER=none` (or by hand as in the MTEQ0 note): the default

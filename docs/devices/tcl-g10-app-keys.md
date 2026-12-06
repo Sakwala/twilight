@@ -97,7 +97,7 @@ is not in this repository. The parts that matter, for anyone building one:
   as numbers and known ones as names (`KEYCODE_NOTIFICATION` for the gear). `-T 1` starts at the newest
   line, so a restarted reader does not replay old presses.
 - **Opening apps from the background:** `appops set <package> SYSTEM_ALERT_WINDOW allow`, as
-  [`addons/wake-app`](../../addons/wake-app/build-and-install.sh) does.
+  `addons/wake-app` does.
 - **`APP_AUTO_START`** allowed and saved with `appops write-settings`, as for the launcher's helpers.
 - **Enable the service a few seconds after `pm install -r`.** Written straight after the install,
   `enabled_accessibility_services` came back empty: Android dropped the not-yet-registered service.
@@ -109,7 +109,7 @@ The same idea, reading the window manager's key lines with `READ_LOGS`, was note
 [`tcl-beyondtv-rt2851.md`](tcl-beyondtv-rt2851.md). This is the first unit where it was built and used.
 A built version for Hisense firmware, which logs `interceptKeyTi keyCode=N down=true repeatCount=0` instead of
 `handleKeyBeforeQueueing`, is [Remote buttons](https://github.com/Abner97/remote-buttons) (tested on a Hisense
-65Q6N, Google TV 12), listed in [SHOWCASE.md](../../SHOWCASE.md). It does not parse TCL's lines yet.
+65Q6N, Google TV 12), listed in SHOWCASE.md. It does not parse TCL's lines yet.
 
 ## Limits
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The ambient screen (ambient/AmbientDream.kt). Since 2026-12-06 the block is small and sits in the bottom right corner (on one TV the large moving block looked too prominent over photos). -->
+    <dimen name="ambient_clock_size">88sp</dimen>
+    <dimen name="ambient_date_size">22sp</dimen>
+    <dimen name="ambient_weather_size">18sp</dimen>
+    <dimen name="ambient_today_size">16sp</dimen>
+    <dimen name="ambient_line_gap">6dp</dimen>
+    <dimen name="ambient_weather_gap">14dp</dimen>
+    <dimen name="ambient_text_inset">4dp</dimen>
+    <dimen name="ambient_block_pad">20dp</dimen>
+    <!-- The block's margins from the corner, and the small box it drifts in, a step each minute, against image retention. -->
+    <dimen name="ambient_safe_x">64dp</dimen>
+    <dimen name="ambient_safe_y">36dp</dimen>
+    <dimen name="ambient_scrim_radius">20dp</dimen>
+    <dimen name="ambient_drift_x">40dp</dimen>
+    <dimen name="ambient_drift_y">24dp</dimen>
+    <!-- What is playing, shown in the block while a media session plays. -->
+    <dimen name="ambient_cover">64dp</dimen>
+    <dimen name="ambient_media_gap">16dp</dimen>
+    <dimen name="ambient_media_text_gap">14dp</dimen>
+    <dimen name="ambient_media_max">380dp</dimen>
+    <dimen name="ambient_media_title_size">20sp</dimen>
+    <dimen name="ambient_media_artist_size">16sp</dimen>
+</resources>

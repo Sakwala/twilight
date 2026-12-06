@@ -194,7 +194,7 @@ power off and on with the remote it came back to Home too.
 **setupwraith.** As on the 55QM751G, it owned one saved network that the TV was not using.
 `cmd wifi forget-network <id>` removed it, `tools/disable.ps1` then disabled setupwraith without
 `FORCE_SETUPWRAITH=1` while launcherx was still Home, Wi-Fi stayed connected, and the new launcher became
-Home on the first run of `launcher/build-and-install.ps1`.
+Home on the first run of cleanyourtv's Windows launcher installer (not in this fork).
 
 **The remote's keys.**
 

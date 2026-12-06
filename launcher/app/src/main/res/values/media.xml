@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown in the TV's notification access list; access lets the home screen see what is playing. -->
+    <string name="media_listener_label">Thira now playing</string>
+    <string name="media_kicker">NOW PLAYING</string>
+    <!-- Spoken description of the now-playing card: %1$s is the title. -->
+    <string name="desc_media_playing">Pause %1$s</string>
+    <string name="desc_media_paused">Play %1$s</string>
+    <!-- Settings: how the home screen shows what is playing. -->
+    <string name="row_now_playing">Now playing</string>
+    <string name="now_playing_card">Card</string>
+    <string name="now_playing_tile">On the tile</string>
+    <string name="now_playing_both">Both</string>
+    <string name="now_playing_off">Off</string>
+</resources>

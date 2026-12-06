@@ -50,6 +50,10 @@ SCRIPTS = (ROOT / "tools" / "disable.sh", ROOT / "tools" / "disable.ps1")
 HEADING = "Isn't ADB access a security hole?"
 SUMMARY = f"<summary><b>{HEADING}</b></summary>"
 LINK = "docs/TROUBLESHOOTING.md#connecting"
+# Since 2026-12-06 the README carries the by-hand commands under this heading, and the two close-up
+# steps under "## Safety" rather than in a <details> FAQ; the FAQ heading itself lives in docs/faq.md.
+BY_HAND = "## Debloating with the kept tools"
+SAFETY = "## Safety"
 
 
 def flat(text):
@@ -83,7 +87,7 @@ def steps(answer):
 
 class DoingItByHandTest(unittest.TestCase):
     def test_the_section_says_how_a_wireless_debugging_tv_gets_port_5555(self):
-        by_hand = flat(section(README, "## Doing it by hand"))
+        by_hand = flat(section(README, BY_HAND))
         self.assertIn("port 5555", by_hand)
         self.assertIn("Wireless debugging", by_hand)
         self.assertIn("adb tcpip 5555", by_hand)
@@ -91,7 +95,7 @@ class DoingItByHandTest(unittest.TestCase):
 
     def test_the_note_comes_before_the_first_command(self):
         # A reader who runs `tools/tv.py --probe` first has already hit the refused port.
-        by_hand = flat(section(README, "## Doing it by hand"))
+        by_hand = flat(section(README, BY_HAND))
         self.assertIn("tools/tv.py --probe", by_hand)
         self.assertIn("Wireless debugging", by_hand)
         self.assertLess(by_hand.index("Wireless debugging"), by_hand.index("tools/tv.py --probe"))
@@ -115,8 +119,8 @@ def long_answer(text, heading=HEADING):
 
 class ReadmeShortAnswerTest(unittest.TestCase):
     def test_the_readme_keeps_two_steps_and_links_the_full_ones(self):
-        answer = faq_answer(README, SUMMARY)
-        self.assertIsNotNone(answer, f"README.md has no {SUMMARY!r}")
+        self.assertIn(SAFETY, README.splitlines(), f"README.md has no {SAFETY!r}")
+        answer = section(README, SAFETY)
         short = steps(answer)
         self.assertEqual(sorted(short), [1, 2])
         self.assertIn("**Wireless debugging**", short[1])
@@ -187,12 +191,39 @@ class CloseUpStepsTest(unittest.TestCase):
         self.assertLess(advice.index("check again"), advice.index("reboot"), advice)
 
 
+# The printed pointer `(<page>: "<heading>")`; the quotes are escaped as \" in sh and `" in PowerShell.
+POINTER = re.compile(r'\(([\w./-]+\.md): [\\`]?"(.+?)[\\`]?"\)')
+
+
+def pointers(text):
+    """Every (page, heading) pair a script prints as `(<page>: "<heading>")`."""
+    return POINTER.findall(text)
+
+
 class QuotedHeadingTest(unittest.TestCase):
-    def test_the_scripts_quote_a_heading_the_readme_still_has(self):
-        self.assertEqual(README.count(SUMMARY), 1)
+    def test_the_page_each_script_names_has_the_heading_it_quotes(self):
+        # Read both sides from the script: a pointer that names the wrong page, or a heading renamed on
+        # either side, fails here.
         for script in SCRIPTS:
             with self.subTest(script=script.name):
-                self.assertIn(HEADING, script.read_text(encoding="utf-8"))
+                found = pointers(script.read_text(encoding="utf-8"))
+                self.assertEqual(len(found), 1, f"{script.name}: expected one pointer, got {found}")
+                page, heading = found[0]
+                self.assertEqual(heading, HEADING)
+                target = ROOT / page
+                self.assertTrue(target.is_file(), f"{script.name} names {page}, which does not exist")
+                self.assertEqual(target.read_text(encoding="utf-8").count(f"## {heading}\n"), 1,
+                                 f"{page} does not have '## {heading}' exactly once")
+
+    def test_the_pointer_reader_sees_both_quotings_and_their_page(self):
+        sh = 'echo "TV and reboot it (docs/faq.md: \\"A heading?\\")." >&2'
+        ps1 = 'Write-Warning "reboot it (README.md: `"A heading?`")."'
+        self.assertEqual(pointers(sh), [("docs/faq.md", "A heading?")])
+        self.assertEqual(pointers(ps1), [("README.md", "A heading?")])
+
+    def test_a_page_without_the_heading_is_caught(self):
+        # README.md no longer has the heading: a pointer naming it would now fail the check above.
+        self.assertEqual(README.count(f"## {HEADING}\n"), 0)
 
 
 class StepReaderTest(unittest.TestCase):

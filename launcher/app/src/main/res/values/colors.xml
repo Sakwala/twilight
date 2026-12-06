@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#07080C</color>
+    <color name="tile">#12FFFFFF</color>
+    <color name="tile_focused">#2A2D35</color>
+    <color name="text">#F4F5F7</color>
+    <color name="text_secondary">#B8F4F5F7</color>
+    <color name="accent_warm">#FFF3EA</color>
+    <color name="accent_ice">#6FC3DF</color>
+    <color name="accent_amber">#F2B544</color>
+    <color name="ink">#111318</color>
+    <color name="menu_bg">#1A1D24</color>
+    <color name="text_disabled">#5B626C</color>
+
+    <color name="pill_fill">#12FFFFFF</color>
+    <color name="pill_edge">#1FFFFFFF</color>
+    <color name="round_fill">#14FFFFFF</color>
+    <color name="tile_edge">#1AFFFFFF</color>
+    <color name="tile_highlight">#47FFFFFF</color>
+
+<!--Thedesign'sneutralladder,forappswhoseiconhasnocolour.-->
+    <color name="ladder_neutral_dark1">#33353B</color>
+    <color name="ladder_neutral_dark2">#474B52</color>
+    <color name="ladder_neutral_light">#BFC4CD</color>
+    <color name="ladder_neutral_mid">#686D78</color>
+    <color name="ladder_neutral_bright">#8C939E</color>
+
+    <color name="sky_dusk_0">#0B1131</color>
+    <color name="sky_dusk_1">#1C1946</color>
+    <color name="sky_dusk_2">#3A1F4F</color>
+    <color name="sky_dusk_3">#5A2448</color>
+    <color name="sky_dusk_glow_0">#FFFF9158</color>
+    <color name="sky_dusk_glow_1">#8CFF9158</color>
+    <color name="sky_dusk_glow_2">#00FF9158</color>
+
+    <color name="sky_night_0">#04060E</color>
+    <color name="sky_night_1">#081227</color>
+    <color name="sky_night_2">#0C1C38</color>
+    <color name="sky_night_glow_0">#526FA8D8</color>
+    <color name="sky_night_glow_1">#1F6FA8D8</color>
+    <color name="sky_night_glow_2">#006FA8D8</color>
+
+    <color name="sky_dawn_0">#0D1736</color>
+    <color name="sky_dawn_1">#232E5E</color>
+    <color name="sky_dawn_2">#3F4473</color>
+    <color name="sky_dawn_3">#594F7E</color>
+    <color name="sky_dawn_glow_0">#F2FFC994</color>
+    <color name="sky_dawn_glow_1">#80FFC994</color>
+    <color name="sky_dawn_glow_2">#00FFC994</color>
+
+    <color name="glow_0">#FFFFFFFF</color>
+    <color name="glow_1">#73FFFFFF</color>
+    <color name="glow_2">#2EFFFFFF</color>
+    <color name="glow_3">#00FFFFFF</color>
+    <color name="sky_star">#FFFAF0</color>
+    <color name="scrim_top">#9907080C</color>
+    <color name="scrim_clear">#0007080C</color>
+    <color name="scrim_bottom">#6607080C</color>
+
+    <!-- The design's colour rows for the apps it names: dark1, dark2, light tint, mid, bright. -->
+    <color name="ladder_youtube_dark1">#5F1B14</color>
+    <color name="ladder_youtube_dark2">#82241C</color>
+    <color name="ladder_youtube_light">#FFA393</color>
+    <color name="ladder_youtube_mid">#BE352A</color>
+    <color name="ladder_youtube_bright">#F05848</color>
+    <color name="ladder_netflix_dark1">#5C1B24</color>
+    <color name="ladder_netflix_dark2">#802533</color>
+    <color name="ladder_netflix_light">#FFA2A9</color>
+    <color name="ladder_netflix_mid">#B9374B</color>
+    <color name="ladder_netflix_bright">#EB596C</color>
+    <color name="ladder_prime_dark1">#003A5B</color>
+    <color name="ladder_prime_dark2">#00507E</color>
+    <color name="ladder_prime_light">#7BCFFF</color>
+    <color name="ladder_prime_mid">#0076B8</color>
+    <color name="ladder_prime_bright">#009DE8</color>
+    <color name="ladder_apple_tv_dark1">#33353B</color>
+    <color name="ladder_apple_tv_dark2">#474B52</color>
+    <color name="ladder_apple_tv_light">#BFC4CD</color>
+    <color name="ladder_apple_tv_mid">#686D78</color>
+    <color name="ladder_apple_tv_bright">#8C939E</color>
+    <color name="ladder_spotify_dark1">#02411E</color>
+    <color name="ladder_spotify_dark2">#005A2A</color>
+    <color name="ladder_spotify_light">#8CD9A1</color>
+    <color name="ladder_spotify_mid">#00843E</color>
+    <color name="ladder_spotify_bright">#26AD5E</color>
+    <color name="ladder_dialog_dark1">#3E275E</color>
+    <color name="ladder_dialog_dark2">#563682</color>
+    <color name="ladder_dialog_light">#D0B2FF</color>
+    <color name="ladder_dialog_mid">#7E50BD</color>
+    <color name="ladder_dialog_bright">#A573EE</color>
+    <color name="ladder_radio_fm_dark1">#592300</color>
+    <color name="ladder_radio_fm_dark2">#7B3000</color>
+    <color name="ladder_radio_fm_light">#FFAD77</color>
+    <color name="ladder_radio_fm_mid">#B44700</color>
+    <color name="ladder_radio_fm_bright">#E46A00</color>
+    <color name="tile_glyph_focused">#FFFFFF</color>
+</resources>

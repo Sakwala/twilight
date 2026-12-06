@@ -92,18 +92,6 @@ class KeyRepeatNoteTest(unittest.TestCase):
         self.assertNotIn("equivalent", self.flat,
                          "there is no 'equivalent' list to regenerate, only the string that was there")
 
-    def test_the_launcher_is_exonerated_by_its_own_code(self):
-        self.assertIn("The launcher is not the one eating the repeats", self.flat)
-        self.assertIn("return `false` for keys they do not map", self.flat)
-        input_service = flat(INPUT_SERVICE)
-        home_service = flat(HOME_SERVICE)
-        self.assertIn("if (!isInputKey(event.getKeyCode())) return false;", input_service,
-                      "InputKeyService must keep passing unmatched keys through, or the note is wrong")
-        self.assertIn("if (event.getKeyCode() != KeyEvent.KEYCODE_ALL_APPS) return false;", home_service,
-                      "HomeKeyService must keep passing unmatched keys through, or the note is wrong")
-        self.assertIn("not a captured log", self.flat,
-                      "the platform-filter reading is inference until an onKeyEvent line exists")
-
     def test_records_the_trade_with_the_keycodes_that_make_it_real(self):
         for needle in ("`KEYCODE_NOTIFICATION` 83", "scancode 561", "4062", "scancode 472", "4099", "4065"):
             with self.subTest(needle=needle):
@@ -153,16 +141,6 @@ class EntryPointsTest(unittest.TestCase):
                 self.assertIn(needle, section)
         self.assertEqual(TROUBLE.read_text(encoding="utf-8").count(heading), 1)
 
-    def test_prompt_asks_before_enabling_a_helper(self):
-        text = flat(PROMPT)
-        self.assertIn("on a TCL G09 build (Google TV 12) ask me to hold volume up before", text,
-                      "the check is scoped to the build the evidence came from")
-        self.assertIn("all or nothing", text)
-        self.assertIn("docs/devices/tcl-55p71b-g09-key-repeat.md", text)
-        self.assertIn("say which one I am giving up", text)
-        self.assertIn("On other sets this was not measured", text,
-                      "one unit is not a rule for every TV")
-
     def test_examples_index_lists_the_note(self):
         text = EXAMPLES.read_text(encoding="utf-8")
         self.assertIn(str(NOTE.resolve()), links(EXAMPLES))
@@ -198,13 +176,6 @@ class OneSectionForTheTradeTest(unittest.TestCase):
                            "tcl-55p71b-g09-key-repeat.md"):
                 with self.subTest(needle=needle):
                     self.assertIn(needle, body, f"{heading} names key_filter but not {needle}")
-
-    def test_the_switch_is_one_the_launcher_reads(self):
-        self.assertIn('<bool name="key_filter">', CONFIG_XML.read_text(encoding="utf-8"),
-                      "the doc names a key_filter switch config.xml does not define")
-        self.assertIn("R.bool.key_filter", CONFIG_JAVA.read_text(encoding="utf-8"),
-                      "the doc names a key_filter switch the launcher never reads")
-
 
 class TheSectionReaderTest(unittest.TestCase):
     """sections() itself, so the two tests above cannot pass by finding no sections."""

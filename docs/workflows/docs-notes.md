@@ -34,7 +34,7 @@
   left out by hand: `docs/devices/coop-cotv-0001.md` once printed one in its Device table while the notes around it
   said they left the serial out (taken out since). Both guards read the same AGENTS.md sentence as the lists do.
   A command a note prints is held to two rules that are not about the address. One that hands
-  `tools/disable.sh`, `restore.sh` or `theme.sh` a list, a theme folder or `--reset` has to name the TV, or
+  `tools/disable.sh` or `restore.sh` a list has to name the TV, or
   `tests/test_sh_commands_name_the_tv.py` fails it as a command that stops before anything is sent, with
   `Set TV_HOST to your TV's IP address`. One that starts a Python tool has to name an interpreter in front
   of it, or `tests/test_documented_tool_commands.py` answers `Permission denied` (exit 126): the tools are
@@ -53,7 +53,7 @@
   cases fail against the old bullet's requirements (#1489, `TV_PORT`, `over USB`): add yours below it, or name
   only one of the two commands.
 - Docs and the README stay in step: a new list gets its `tv.json` (the TV tables are generated from it), and a
-  theme, add-on or tool its row where the others are.
+  tool its row where the others are.
 
 Then run the tests with the checkout's venv: `tools/venv/bin/python -m unittest discover -s tests -v`.
 [`README.md`'s by-hand block](../../README.md) builds it, and it is where `tools/requirements.txt` puts the

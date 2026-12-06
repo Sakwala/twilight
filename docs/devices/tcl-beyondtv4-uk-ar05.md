@@ -49,7 +49,7 @@ The 15 `uk.co.freeview.*` packages and `tv.wuaki.apptv` were already disabled at
 
 ## Launcher
 
-Built with `launcher/build-and-install.ps1`, Home handed over after verification. Dock: Netflix, Prime Video,
+Built with cleanyourtv's Windows launcher installer (not in this fork), Home handed over after verification. Dock: Netflix, Prime Video,
 YouTube, Play Store; `live_tv_package` `com.tcl.tv`; a theme with `reduced_motion: true` and
 `focus_overshoot: false`.
 

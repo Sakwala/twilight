@@ -73,7 +73,7 @@ The optics and remote are assumed to depend on the packages the N1S list keeps: 
 
 The reference launcher from this repo was built (AGP 8.5.2 / Gradle 8.9 / JDK 17, `assembleRelease`,
 470 KB) and installed over ADB with `tools/b64push.py` plus `pm install -r`. On Android 11 everything in
-`launcher/build-and-install.ps1` worked as written, with `-StockLauncher com.jmgo.launcher`:
+cleanyourtv's Windows launcher installer (not in this fork) worked as written, with `-StockLauncher com.jmgo.launcher`:
 
 1. `cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity` succeeded.
 2. The launcher started cold in 652 ms (`am start -W`).

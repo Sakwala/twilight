@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/settings_width"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_menu"
+    android:orientation="vertical"
+    android:padding="@dimen/menu_pad">
+
+    <TextView
+        android:id="@+id/menu_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:paddingStart="@dimen/menu_entry_pad_h"
+        android:paddingEnd="@dimen/menu_entry_pad_h"
+        android:paddingBottom="@dimen/menu_title_gap"
+        android:text="@string/row_location"
+        android:textColor="@color/text_secondary"
+        android:textSize="@dimen/menu_title_size" />
+
+    <TextView
+        android:id="@+id/location_query"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="start"
+        android:maxLines="1"
+        android:paddingStart="@dimen/menu_entry_pad_h"
+        android:paddingTop="@dimen/menu_entry_pad_v"
+        android:paddingEnd="@dimen/menu_entry_pad_h"
+        android:paddingBottom="@dimen/menu_entry_pad_v"
+        android:textColor="@color/text"
+        android:textColorHint="@color/text_secondary"
+        android:hint="@string/location_hint"
+        android:textSize="@dimen/location_query_size" />
+
+    <LinearLayout
+        android:id="@+id/location_keys"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <LinearLayout
+        android:id="@+id/location_results"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/location_results_height"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/menu_title_gap" />
+
+    <TextView
+        android:id="@+id/location_detect"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingStart="@dimen/menu_entry_pad_h"
+        android:paddingTop="@dimen/menu_entry_pad_v"
+        android:paddingEnd="@dimen/menu_entry_pad_h"
+        android:paddingBottom="@dimen/menu_entry_pad_v"
+        android:text="@string/location_detect"
+        android:textColor="@color/menu_entry_text"
+        android:textSize="@dimen/menu_entry_size" />
+</LinearLayout>

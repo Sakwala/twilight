@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Last opened: a small accent dot centred under the home-row tile of the app opened last. -->
+    <dimen name="last_opened_dot">6dp</dimen>
+    <!-- Extra room under each home-row tile for the dot; the chips row moves up by as much, so nothing else shifts. -->
+    <dimen name="last_opened_room">12dp</dimen>
+    <!-- From the tile's bottom edge to the dot's centre (below the focus ring, which ends 7dp under the tile). -->
+    <dimen name="last_opened_dot_offset">12dp</dimen>
+    <!-- apps_row_height + last_opened_room, and chip_row_top - last_opened_room. -->
+    <dimen name="apps_row_height_marked">178dp</dimen>
+    <dimen name="chip_row_top_marked">1dp</dimen>
+    <!-- Now playing card: cover square (56dp, 84 px at 240 dpi), face width and corners, the ring 7dp outside the face. -->
+    <dimen name="media_cover">56dp</dimen>
+    <dimen name="media_cover_glyph_pad">16dp</dimen>
+    <dimen name="media_card_width">400dp</dimen>
+    <dimen name="media_card_radius">14dp</dimen>
+    <dimen name="media_card_ring_radius">21dp</dimen>
+    <!-- screen_pad_side - ring_space: the face's right edge sits on the content margin. -->
+    <dimen name="media_card_end">57dp</dimen>
+    <dimen name="media_card_text_gap">14dp</dimen>
+    <dimen name="media_card_line_gap">5dp</dimen>
+    <dimen name="media_card_title_size">18sp</dimen>
+    <dimen name="media_card_sub_size">15sp</dimen>
+    <dimen name="media_card_state">18dp</dimen>
+    <dimen name="media_card_progress">3dp</dimen>
+    <!-- Equaliser mark in the top-right corner of the playing app's home-row tile. -->
+    <dimen name="eq_height">14dp</dimen>
+    <dimen name="eq_bar">3dp</dimen>
+    <dimen name="eq_gap">2dp</dimen>
+    <dimen name="eq_inset">9dp</dimen>
+</resources>

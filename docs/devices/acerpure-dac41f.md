@@ -20,7 +20,7 @@ TV_HOST=<tv ip> tools/tv.py 'pm enable --user 0 com.google.android.apps.tv.launc
 
 then a power cycle. Their conclusion, kept here rather than widened: keep the stock launcher enabled on this set and open `com.gathin.tvhome` from it, instead of handing Home over and disabling launcherx.
 
-That is the shape of the "Black screen at every boot after the launcher change" entry in [TROUBLESHOOTING](../TROUBLESHOOTING.md), and the two commands it prints are what settle it before anything is disabled: one asks whether an activity answers HOME while the user is still locked, the other whether this launcher declares that it can start in that state. Where nothing answers, the stock launcher stays and the new one is reached from it; `stock_home_redirect` in [themes/README.md](../../themes/README.md) is the switch that keeps the stock Home enabled while Home presses land on this launcher.
+That is the shape of the "Black screen at every boot after the launcher change" entry in [TROUBLESHOOTING](../TROUBLESHOOTING.md), and the two commands it prints are what settle it before anything is disabled: one asks whether an activity answers HOME while the user is still locked, the other whether this launcher declares that it can start in that state. Where nothing answers, the stock launcher stays and the new one is reached from it; `stock_home_redirect` in themes/README.md is the switch that keeps the stock Home enabled while Home presses land on this launcher.
 
 ## What the two checks print
 

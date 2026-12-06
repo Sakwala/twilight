@@ -4,8 +4,8 @@ Paste this into Claude Code (or another coding assistant with shell access) on a
 on the same Wi-Fi as the TV. Works on Android TV / Google TV sets (Xiaomi, TCL, Hisense, Sony,
 OnePlus, Realme, Nvidia Shield and most others). It will not work on Samsung Tizen, LG webOS or
 Fire TV. For Samsung, LG, Roku and other non-Android TVs, use https://cleanyour.tv/not-android instead:
-it turns off the tracking with the remote. If you cloned this repo, mention that: the assistant can reuse `tools/` and `launcher/`
-instead of writing them from scratch, and only needs to edit `launcher/.../values/config.xml`.
+it turns off the tracking with the remote. If you cloned this repo, mention that: the assistant can reuse `tools/` and Thira in `launcher/`
+instead of writing them from scratch; a TV's options go in its `examples/<tv>/config.json`.
 
 Before you start, on the TV: Settings → Device Preferences → About → press OK on "Build" 7 times,
 then go back → Developer options → turn on USB debugging (and Network/ADB debugging if your TV
@@ -15,12 +15,12 @@ adapter on that port can drop the same way, so plan to do the whole session in o
 
 ---
 
-I want to debloat my Android TV and replace its launcher with a clean Apple TV style home screen.
+I want to debloat my Android TV and replace its launcher with Thira, the home screen in this repo's `launcher/`.
 My TV model is: <MODEL NAME HERE>. Work on the real device, step by step, and verify everything you
 do with screenshots pulled from the TV. Ask me before anything that depends on my preferences.
 Where these steps name a file under `tools/`, `docs/` or `examples/` that is not in your working
 folder, you are running without this repo: clone it first with
-`git clone https://github.com/Gathin23/cleanyourtv` and work from there, so `tools/disable.sh` and the
+`git clone https://github.com/seevali/thira` and work from there, so `tools/disable.sh` and the
 rest keep their safety checks, rather than stopping or writing your own.
 
 Connect
@@ -140,16 +140,16 @@ Launcher
   hit either, do the debloat half, say plainly that the launcher half is impossible here, and stop
   retrying installs. The matching `examples/` header says which case your TV is.
 - Check the TV's SDK level before promising the launcher, too: `tools/tv.py 'getprop
-  ro.build.version.sdk'` against `grep minSdk launcher/app/build.gradle` (26 = Android 8.0). A set
+  ro.build.version.sdk'` against `grep minSdk launcher/app/build.gradle.kts` (26 = Android 8.0). A set
   below it answers `INSTALL_FAILED_OLDER_SDK`; lowering `minSdk` is a source change you would then
   maintain yourself, and an APK rebuilt elsewhere is nothing this repo can verify. On those sets offer
   the debloat half and say the launcher cannot be installed. With no launcher to hand over to, the
   stock one stays: `cmd package` does not exist before Android 7, so `tools/disable.sh` asks `dumpsys
   activity` for Home there and warns when neither answers - that warning means nothing was checked,
   and a set with no recovery has no way back (#795).
-- Don't install a third-party launcher that charges for basics like wallpapers. Build a small native
-  Android TV launcher instead (Java, AndroidX RecyclerView, minSdk matching the TV, debug build is fine),
-  install it over ADB, set it as the default home and disable the stock launcher. If several apps claim
+- Install Thira from `launcher/` with `launcher/build-and-install.sh` (`TV_HOST` set, and
+  `TV_CONFIG=examples/<tv>/config.json` when the TV's folder has one): it builds, installs, disables the
+  stock launcher, makes Thira Home, and puts the stock launcher back if Home does not take. If several apps claim
   the HOME intent, list them with `cmd package query-activities -a android.intent.action.MAIN -c
   android.intent.category.HOME` and set the default with `cmd package set-home-activity`. Those two
   commands can both name your launcher while Home still opens something else: on some Google TV builds
@@ -164,47 +164,28 @@ Launcher
   does, ask me to forget the network and re-join it in Settings first.
 - On a CVTE board (any `com.cvte.*` package), leave its stock launcher (`com.cvte.tv.launcher.*`) enabled
   unless the `examples/` folder for that exact board disables it: make your launcher Home with
-  `set-home-activity`, reboot once, and confirm Home and ADB come back before anything else. Don't enable a
-  remote-key helper in the same pass. A JVC LT-43N7115 (`TP.SK706S.PC822`, Android 11) hung on its boot
-  animation with ADB gone after both were done before one reboot (#741).
+  `set-home-activity`, reboot once, and confirm Home and ADB come back before anything else.
 - On Google TV the stock launcher also answers the remote's app buttons (Netflix, YouTube and the like),
-  Input and Settings/dashboard buttons, so after disabling it ask me to press each one, and remap any that
-  do nothing with the launcher's key services: `input_key_keycodes` and `app_keys` with
-  INPUT_KEY_SERVICE=1, `settings_key_keycodes` with HOME_KEY_SERVICE=1 (`config.xml` or the theme).
-  Enabling either helper can cost more than the buttons it maps: on a TCL G09 build (Google TV 12) ask me
-  to hold volume up before and after, because a bound key-filtering service there drops the key repeats -
-  a ramping volume becomes one step per press, one helper or both, all or nothing - so say which one I am
-  giving up instead of enabling it quietly (`docs/devices/tcl-55p71b-g09-key-repeat.md` has the bisect and
-  the three ways out). On other sets this was not measured; if holding a button stops repeating once a
-  helper is on, it is the same trade and not a broken remote.
-  A button the TV logs as `KEY_UNKNOWN` or `KEY_PROGRAM` cannot be matched by keycode, since every
-  unmapped button shares it: read the scancode with `getevent -lt` and use `settings_key_scancodes`,
-  which only `config.xml` carries (a theme can set keycodes, not scancodes).
+  Input and Settings/dashboard buttons, so after disabling it ask me to press each one and tell me which
+  do nothing. Thira has no key helper yet, so it cannot remap them, and a remote whose Home button only
+  works through such a helper is not served yet: say so before disabling the stock launcher.
 - After the first reboot with the new Home, check what the TV opens at power-on
-  (`logcat -b events -d | grep wm_set_resumed_activity`). If the firmware puts the Live TV app on screen by
-  itself, ask me which I want to land on, Home or Live TV: Home is `power_on_home` with HOME_KEY_SERVICE=1,
-  Live TV is `boot_to_live_tv` (`config.xml` or the theme). Never set both.
+  (`logcat -b events -d | grep wm_set_resumed_activity`) and tell me.
 - On Android 11 and newer the launcher must declare `<queries>` for `android.intent.category.LEANBACK_LAUNCHER`,
   or package visibility silently hides every app and the grid comes up empty; target a recent SDK, some
   Google TV 14 sets refuse older targets at install.
 - If you write the launcher yourself, make its theme explicitly opaque (`windowIsTranslucent`,
   `windowIsFloating` and `windowSwipeToDismiss` false): on some firmware `Theme.DeviceDefault` comes out
   translucent, the TV app keeps running under Home, and after an HDMI input the picture stays on screen.
-- Ask how many dock slots I want (4, 5, 6 or 7), which apps, and their order; keep four if I have no
-  preference. The reference launcher already supports this: use `columns` and `dock_apps` in
-  `launcher/app/src/main/res/values/config.xml` or a theme's `config.json`, without adding a new layout.
-- Design, Apple TV 4K style: pitch black background; a dock row at the bottom of the screen inside a
-  slightly lighter rounded band holding the apps I pick; the rest of the apps in a grid with the same
-  number of columns below that scrolls up when I press Down; one translucent "glass" highlight
-  that springs from tile to tile instead of per-tile borders; the focused tile scales up slightly and
-  shows its name underneath; above the dock, the focused dock app's name in large light type with an
-  ambient glow in a colour sampled from its banner; frosted pill buttons top right for Inputs, Wi-Fi
-  (showing the network name) and Settings; a greeting, a large thin clock and the date top left in a
-  downloaded open-licence typeface such as Outfit. Inputs opens a compact glass dropdown under the pill
-  listing the HDMI ports, AV and Live TV, switching via the TV input framework.
-- Make D-pad navigation deterministic: Up/Down move exactly one row, Up from the dock goes to the top
-  bar, the ends of the top bar don't fall through to tiles. Remember the last focused tile.
-- Keep it light: the TV has about 1 GB of RAM. No blur, no video, no network polling.
+- Ask which apps I want in Thira's pinned row, and their order. Put them as `dock_apps` (and apps to
+  hide as `hidden_apps`) in the TV's `examples/<tv>/config.json` and build with `TV_CONFIG` pointing at it.
+- After install, offer me these optional setup commands, one at a time, and run only the ones I want:
+  notification access for the "now playing" card
+  (`cmd notification allow_listener dev.sakwala.thira/dev.sakwala.thira.media.MediaListener`); the idle
+  time setting (`appops set dev.sakwala.thira WRITE_SETTINGS allow`); the ambient screen as screensaver
+  (`settings put secure screensaver_components dev.sakwala.thira/dev.sakwala.thira.ambient.AmbientDream`);
+  the TV's photos on the ambient screen (`pm grant dev.sakwala.thira android.permission.READ_MEDIA_IMAGES`
+  on Android 13 and newer, `android.permission.READ_EXTERNAL_STORAGE` below).
 
 Verify
 - After each change, inject remote key presses over ADB, take a screenshot from the TV and look at it:
@@ -223,13 +204,10 @@ Verify
   wrong on some MediaTek Sony firmware, is not a launcher bug. An empty
   `settings get secure display_density_forced` is a normal default, not damage - read all three
   values first and put them back if you undo (`docs/TROUBLESHOOTING.md`).
-- If a remote button relies on an accessibility helper, check that the service is enabled and bound
-  for the current user, then ask me to press the real button; an injected key is not proof (see
-  `docs/TROUBLESHOOTING.md`).
 - When done, give me a restore script, a build-and-install script, and a README that explains how to
-  re-enable any app and how to change the dock order or the wallpaper.
+  re-enable any app and how to change the pinned apps.
 
 ---
 
-Expect to answer three or four checklist questions (which apps you use, the dock size and app order,
+Expect to answer three or four checklist questions (which apps you use, the pinned apps and their order,
 whether to keep the voice assistant, Chromecast and firmware updates). Everything is reversible.

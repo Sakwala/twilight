@@ -93,9 +93,10 @@ class RepositoryImages(unittest.TestCase):
                          "or a pull that came back damaged")
 
     def test_the_walk_finds_the_repositorys_images(self):
-        # themes/ requires a screenshot.jpg each, docs/ carries the card art: a walk that found
-        # nothing would pass the test above without reading anything.
-        self.assertGreaterEqual(len(list(image_files(ROOT))), 80)
+        # A walk that found nothing would pass the test above without reading anything.
+        # 2026-12-06: 17 images in the repository after themes/ and the docs/ card art left with the old
+        # launcher (the floor was 80); floor 15, a margin of 2.
+        self.assertGreaterEqual(len(list(image_files(ROOT))), 15)
 
 
 class TheChecker(unittest.TestCase):

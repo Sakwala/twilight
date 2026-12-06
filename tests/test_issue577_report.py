@@ -158,9 +158,13 @@ class FireOsLimitTest(unittest.TestCase):
 
 class PointersTest(unittest.TestCase):
     def test_readme_no_longer_promises_a_fire_tv_debloat(self):
-        text = flat(README.read_text(encoding="utf-8"))
-        self.assertIn("on the 2015 Fire TV Box (Fire OS 5) even that half fails", text)
-        self.assertIn("every `pm` route is refused", text)
+        # The README no longer has a per-platform row; the Fire OS 5 refusal lives in the
+        # troubleshooting bullet the README links.
+        self.assertNotIn("Fire OS 5", README.read_text(encoding="utf-8"))
+        text = flat(bullet(TROUBLE.read_text(encoding="utf-8"),
+                           "- **Every way of disabling a package is refused**"))
+        self.assertIn("On a Fire TV Box 2015 (`sloane`, Fire OS 5 / Android 5.1)", text)
+        self.assertIn("this firmware does not take a debloat list at all", text)
 
     def test_examples_readme_lists_the_note(self):
         text = EXAMPLES_README.read_text(encoding="utf-8")

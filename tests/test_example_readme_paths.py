@@ -40,6 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_agents_md import ignored_prefixes  # noqa: E402  (the .gitignore folders both walks skip)
+from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -90,8 +91,9 @@ def missing(root=ROOT):
         for path in named_paths(readme.read_text(encoding="utf-8")):
             if any(path == prefix or path.startswith(prefix + "/") for prefix in ignored):
                 continue
-            if not (root / path).exists():
-                problems.append((readme.relative_to(root).as_posix(), path))
+            where = readme.relative_to(root).as_posix()
+            if not (root / path).exists() and not excused(where, path):
+                problems.append((where, path))
     return problems
 
 
@@ -206,6 +208,29 @@ class TheReaderTest(unittest.TestCase):
             (root / "examples" / "demo-1" / "README.md").write_text(
                 "Run `tools/theme.sh examples/demo-1` then `launcher/build-and-install`.\n", encoding="utf-8")
             self.assertEqual([("examples/demo-1/README.md", "launcher/build-and-install")], missing(root))
+
+    def test_a_path_this_fork_removed_is_accepted_only_under_examples(self):
+        # tests/removed_in_thira.py: a list README may still name tools/theme.sh, which the Thira port removed;
+        # a path that never existed is still reported, and the same removed path named outside examples/
+        # is not excused.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "examples" / "demo-1").mkdir(parents=True)
+            (root / "examples" / "demo-1" / "README.md").write_text(
+                "Run `tools/theme.sh` with `themes/aurora`, then `tools/never-was.sh` and `themes/never-was.md`.\n",
+                encoding="utf-8")
+            self.assertEqual([("examples/demo-1/README.md", "tools/never-was.sh"),
+                              ("examples/demo-1/README.md", "themes/never-was.md")], missing(root))
+        self.assertTrue(excused("examples/demo-1/README.md", "tools/theme.sh"))
+        self.assertTrue(excused("examples/demo-1/README.md", "themes/aurora"))
+        # Exact paths only: under themes/ is not enough, and only the scripts are excused by bare name.
+        self.assertFalse(excused("examples/demo-1/README.md", "themes/never-was.md"))
+        self.assertFalse(excused("examples/demo-1/README.md", "addons/nothing/x.sh"))
+        self.assertTrue(excused("examples/demo-1/README.md", "theme.ps1"))
+        for bare in ("switches.md", "launcher.md", "config.xml"):
+            self.assertFalse(excused("examples/demo-1/README.md", bare), bare)
+        self.assertFalse(excused("docs/devices/demo.md", "tools/theme.sh"))
+        self.assertFalse(excused("docs/devices/demo.md", "tools/never-was.sh"))
 
     def test_a_file_argument_is_reported(self):
         # hy320's page handed theme.sh examples/hy320/config.json: a file where the script reads a folder.

@@ -183,8 +183,10 @@ class DockerBuildGuideTest(unittest.TestCase):
         cls.dockerfile = DOCKERFILE.read_text(encoding="utf-8")
 
     def test_the_guide_and_the_files_it_describes_are_all_there(self):
-        for path in (GUIDE, SH, PS1, DOCKERFILE, INSTALL_SH, INSTALL_PS1):
+        for path in (GUIDE, SH, PS1, DOCKERFILE, INSTALL_SH):
             self.assertTrue(path.is_file(), f"{path.relative_to(ROOT)} is gone")
+        # Thira has no Windows install script; the launcher's install is the bash one only.
+        self.assertFalse(INSTALL_PS1.exists(), "launcher/build-and-install.ps1 was removed with the move to Thira")
         self.assertIn("tools/docker-build.sh", self.page)
         self.assertIn("tools/docker-build.ps1", self.page)
         self.assertIn("tools/docker/Dockerfile", self.page)
@@ -272,19 +274,15 @@ class DockerBuildGuideTest(unittest.TestCase):
     def test_the_install_commands_name_what_the_install_scripts_read(self):
         shell_names, windows_names = install_commands(self.page)
         install_sh = INSTALL_SH.read_text(encoding="utf-8")
-        install_ps1 = INSTALL_PS1.read_text(encoding="utf-8")
         self.assertEqual({"SKIP_BUILD", "TV_HOST"}, shell_names,
                          f"tools/docker-build.md's bash install line writes {sorted(shell_names)}")
-        self.assertEqual({"SKIP_BUILD", "-TvHost"}, windows_names,
-                         f"tools/docker-build.md's PowerShell install line writes "
-                         f"{sorted(windows_names)}")
+        # launcher/build-and-install.ps1 is gone, so the page may not give a PowerShell install line for it.
+        self.assertEqual(set(), windows_names,
+                         f"tools/docker-build.md still gives a PowerShell install line for the removed "
+                         f"launcher\\build-and-install.ps1 (it writes {sorted(windows_names)})")
         for name in ("SKIP_BUILD", "TV_HOST"):
             self.assertIn(f"${{{name}", install_sh,
                           f"launcher/build-and-install.sh never reads {name}, which the page sets")
-        self.assertIn("$env:SKIP_BUILD", install_ps1,
-                      "launcher/build-and-install.ps1 never reads SKIP_BUILD, which the page sets")
-        self.assertIn("$TvHost = $env:TV_HOST", install_ps1,
-                      "launcher/build-and-install.ps1 no longer takes -TvHost")
 
 
 class ReaderTest(unittest.TestCase):

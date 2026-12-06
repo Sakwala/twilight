@@ -160,7 +160,7 @@ and its owner chose to keep the YouTube mapping. The model is not limited to tha
 `volume_pauses_filter` (off by default) makes a volume change stop the key helpers filtering for four
 seconds, so the first press steps once, a press or hold inside those four seconds repeats as usual, and the
 buttons answer again when the pause ends. It needs `key_filter` on, and
-[`themes/README.md`](../../themes/README.md) documents it with the rest of the theme keys.
+`themes/README.md` documents it with the rest of the theme keys.
 
 An owner of another `MiTV-MZTU0` / `river` set reported the result on
 [#3360](https://github.com/Gathin23/cleanyourtv/issues/3360) on 17 November 2026: Google TV 14, build

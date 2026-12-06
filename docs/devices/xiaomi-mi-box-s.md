@@ -14,7 +14,7 @@ Nothing broke between batches.
 
 - Home: `com.google.android.tvlauncher` before, as on the first unit. The only other HOME claimant was
   `com.android.tv.settings/.system.FallbackHome`; no setupwraith claim.
-- `launcher/build-and-install.ps1` worked first time: `set-home-activity` with the component, the stock
+- cleanyourtv's Windows launcher installer (not in this fork) worked first time: `set-home-activity` with the component, the stock
   launcher disabled, `mResumedActivity` on `com.gathin.tvhome/.MainActivity`.
 - After a reboot the same 25 packages were disabled: nothing is re-enabled at boot. Home and Wi-Fi came
   back by themselves. `MemAvailable` was 1.08 GB before (box running for a while) and 1.23 GB right after
@@ -36,7 +36,7 @@ Nothing broke between batches.
   `Vendor_2717_Product_32b9.kl` maps to `ALL_APPS`. Android sends that to `com.android.tv.settings`,
   which does nothing with it (the first unit saw the same, also on the stock launcher). The launcher's
   `HomeKeyService` catches `KEYCODE_ALL_APPS`, so enabling it (`-HomeKeyService` on
-  `launcher/build-and-install.ps1`) turns the Apps button into a second Home button. Checked with the
+  cleanyourtv's Windows launcher installer) turns the Apps button into a second Home button. Checked with the
   real remote from inside VLC: the press started `com.gathin.tvhome/.MainActivity`.
 - **The remote's Live button opens Google Play if not overridden.** On remotes with a dedicated "Live"
   button (MDZ-22-AB remote revisions), it sends scancode 399 (mapped to `BUTTON_4` in `Vendor_2717_Product_32b9.kl`).
@@ -52,8 +52,8 @@ Nothing broke between batches.
   voice (`KEY_VOICECOMMAND`, Assistant kept) and Netflix (`KEY_VIDEO`, scancode 393 is `NETFLIX` in
   the same `.kl`) all work with the stock launcher disabled.
 
-An empty `live_tv_package` (no tuner) can be pushed as a theme `config.json` with `tools/theme.ps1`,
-so `config.xml` stays at its defaults.
+An empty `live_tv_package` (no tuner) was pushed as a theme `config.json` with cleanyourtv's theme script,
+which this fork does not have.
 
 ## Fourth unit (2026-10-24)
 
@@ -89,8 +89,8 @@ What differed from the other units:
 - **Apps button.** Turned into a second Home button without the script switch: with
   `enabled_accessibility_services` unset (`null`), `settings put secure enabled_accessibility_services
   com.gathin.tvhome/.HomeKeyService` and `settings put secure accessibility_enabled 1` (the owner confirmed the
-  button opens Home). `theme.ps1` keeps the service across its Home restart. The `AUTO_START` appop line in
-  `build-and-install.ps1` prints `Unknown operation string` here; harmless.
+  button opens Home). cleanyourtv's theme script kept the service across its Home restart. The `AUTO_START` appop line in
+  that Windows installer printed `Unknown operation string` here; harmless.
 - **Screensaver.** `screensaver_components` was `com.google.android.backdrop/...Backdrop`. Switched to
   `com.gathin.tvhome/.ClockDream` first, then disabled Backdrop. `service call dreams 1` is refused to the shell
   (`WRITE_DREAM_STATE`); `am start -n com.android.systemui/.Somnambulator` starts the chosen screensaver
@@ -133,7 +133,7 @@ A fifth Mi Box S, done on Windows with `tools/tv.py` and the `.ps1` scripts. Sam
   so the Apps button does nothing, as on the stock launcher.
 - **Projectivy Launcher was Home**, holding the Home key through its own accessibility service
   (`ProjectivyAccessibilityService`, also a key filter). `resolve-activity` still named
-  `com.google.android.tvlauncher`, so `build-and-install.ps1` took that as the stock launcher. Projectivy was
+  `com.google.android.tvlauncher`, so cleanyourtv's Windows launcher installer took that as the stock launcher. Projectivy was
   disabled afterwards, in a later batch, once `mResumedActivity` showed the new launcher after Home.
 - **Two Play auto-install configs:** besides the list's `android.autoinstalls.config.xioami.mibox3` in
   `/system/app`, an update in `/data/app` had installed `android.autoinstalls.config.xiaomi.mibox3`, spelled
@@ -147,7 +147,7 @@ A fifth Mi Box S, done on Windows with `tools/tv.py` and the `.ps1` scripts. Sam
 
 ## Building on Windows without Android Studio
 
-`launcher/build-and-install.ps1` looks for a JDK only in `JAVA_HOME` or Android Studio's `jbr`. A
+cleanyourtv's Windows launcher installer (not in this fork) looked for a JDK only in `JAVA_HOME` or Android Studio's `jbr`. A
 Temurin JDK 17 zip plus the Android command-line tools (`sdkmanager "platforms;android-34"
 "build-tools;34.0.0"`, SDK in `%LOCALAPPDATA%\Android\Sdk`) worked with `JAVA_HOME` set to the JDK.
 

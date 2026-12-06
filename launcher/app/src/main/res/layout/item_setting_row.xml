@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/menu_entry_pad_h"
+    android:paddingTop="@dimen/menu_entry_pad_v"
+    android:paddingEnd="@dimen/menu_entry_pad_h"
+    android:paddingBottom="@dimen/menu_entry_pad_v">
+
+    <TextView
+        android:id="@+id/row_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:duplicateParentState="true"
+        android:textColor="@color/menu_entry_text"
+        android:textSize="@dimen/menu_entry_size" />
+
+    <TextView
+        android:id="@+id/row_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        android:textColor="@color/menu_entry_text"
+        android:textSize="@dimen/menu_entry_size" />
+</LinearLayout>

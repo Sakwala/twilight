@@ -42,9 +42,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
 # Imported by other tools, run by none of them: no command line, so no --help to answer.
 LIBRARY = {"picture_file.py"}
-# The three card scripts the sweep used to call libraries: each takes `<font> <out>` and is run as a
-# process by gen_tables.py, so a help word is a reader asking for the usage line, not a font path.
-CARD = {"readme_stats.py", "readme_card.py", "readme_featured.py"}
 # Pinned at 2 by tests/test_adb_closed_address_words.py, which says why; see the module docstring.
 EXCLUDED = {"adb-closed.py"}
 # The four this rule was written for.
@@ -103,13 +100,15 @@ class EveryToolsScriptTest(unittest.TestCase):
 
     def test_the_sweep_reads_the_scripts_it_is_meant_to(self):
         """A glob that answered nothing, or that grew to skip the folder, would leave the test above
-        green and empty. The folder holds 24 scripts with a command line: twenty-three are read here -
-        the sixteen that already answered this way, the four this rule was written for and the three
-        card scripts - and adb-closed.py is pinned in tests/test_adb_closed_address_words.py."""
+        green and empty. The folder holds 18 scripts with a command line: seventeen are read here -
+        among them the four this rule was written for - and adb-closed.py is pinned in
+        tests/test_adb_closed_address_words.py. (It held 24 before the Thira port removed manage.py and
+        the three wallpaper scripts with the themes, and 21 before 2026-12-06, when the three README
+        card scripts left with the card.)"""
         read = {path.name for path in scripts(TOOLS)}
-        self.assertGreaterEqual(len(read), 23, sorted(read))
+        # 2026-12-06: 17 today (the three card scripts removed); floor 16, a margin of 1.
+        self.assertGreaterEqual(len(read), 16, sorted(read))
         self.assertTrue(FIXED <= read, FIXED - read)
-        self.assertTrue(CARD <= read, CARD - read)
         self.assertIn("tv.py", read)
         # And the exclusions are exclusions, not an empty folder: the one library is in tools/ and is
         # not read here.

@@ -32,8 +32,7 @@
 #   on the BGH set). power_on_home with HOME_KEY_SERVICE=1 sent it back to Home about 2 s later, checked
 #   on a reboot. The real remote's Home, Input, app and Settings buttons were checked before the helper was
 #   on; whether a held Volume Up still repeats with it on was not checked.
-# - screensaver_components still names com.google.android.backdrop after it is disabled; point it at
-#   com.gathin.tvhome/.ClockDream (docs/launcher.md, Clock screensaver).
+# - screensaver_components still names com.google.android.backdrop after it is disabled.
 # - Private DNS has no row in this firmware's Settings; the settings keys from the README work.
 
 # Skyworth content, ads and preloads

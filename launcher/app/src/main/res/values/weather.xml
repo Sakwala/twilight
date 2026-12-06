@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The weather place is searched for in Thira settings (menu/LocationPanel.kt) and saved by weather/Place.kt. -->
+</resources>

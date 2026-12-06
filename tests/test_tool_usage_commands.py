@@ -217,8 +217,10 @@ class ToolUsageTest(unittest.TestCase):
                        for word in words[1:])
 
         read = [path.name for path in TOOLS.glob("*.py") if names_a_script(path)]
-        self.assertGreaterEqual(len(read), 8, f"fewer usage blocks read than the tree has: {read}")
-        for name in ("screendiff.py", "flamechart.py", "trace.py", "trace_report.py", "readme_card.py"):
+        # 2026-12-06: 6 today (readme_card.py, readme_stats.py and readme_featured.py removed with the
+        # README card); floor 5, a margin of 1.
+        self.assertGreaterEqual(len(read), 5, f"fewer usage blocks read than the tree has: {read}")
+        for name in ("screendiff.py", "flamechart.py", "trace.py", "trace_report.py"):
             self.assertIn(name, read)
 
     def test_every_install_hint_names_the_venv_pip(self):

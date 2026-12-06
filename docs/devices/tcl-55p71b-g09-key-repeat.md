@@ -321,7 +321,7 @@ you do.
   opens the app, and the system binds it again after each boot. See
   [`tcl-g10-app-keys.md`](tcl-g10-app-keys.md); it was not tried on this G09.
   A ready-made one for Hisense sets that log `interceptKeyTi keyCode=N down=true repeatCount=0` is
-  [Remote buttons](https://github.com/Abner97/remote-buttons), its own repo listed in [SHOWCASE.md](../../SHOWCASE.md):
+  [Remote buttons](https://github.com/Abner97/remote-buttons), its own repo listed in SHOWCASE.md:
   tested on a Hisense 65Q6N (`lushan`, Google TV 12), where the gear, YouTube, Prime Video, Disney+, Apps and
   Live TV buttons opened their apps and held volume still ramped. It needs `READ_LOGS` over ADB, which lets it
   read every app's log, so ask before installing it. It does not parse TCL's lines yet.
@@ -339,7 +339,7 @@ you do.
   the theme, the owner held Volume Up and Down on the real remote and both ramped, a single tap moved exactly
   one step, and the mapped buttons kept working (Netflix was the one pressed to confirm). The switch makes the
   helpers swallow Volume Up/Down and repeat a held one themselves (after 500 ms, every 60 ms; see
-  [`themes/README.md`](../../themes/README.md)), so the ramp here is the launcher's, not the dispatcher's, and
+  `themes/README.md`), so the ramp here is the launcher's, not the dispatcher's, and
   it needs `key_filter` on: with filtering off the helper never sees the key. The G08 above is the opposite
   result, where the helpers did not seem to receive the volume key and the switch had nothing to repeat, so
   hold volume after setting it rather than assume. Not checked: a reboot after the switch, or a soundbar or

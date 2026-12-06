@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/chip_gap"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/ring_space">
+
+    <FrameLayout
+        android:id="@+id/chip_face"
+        android:layout_width="@dimen/chip_width"
+        android:layout_height="@dimen/chip_height"
+        android:duplicateParentState="true">
+
+        <ImageView
+            android:id="@+id/chip_icon"
+            android:layout_width="@dimen/chip_icon"
+            android:layout_height="@dimen/chip_icon"
+            android:layout_gravity="center"
+            android:duplicateParentState="true"
+            android:importantForAccessibility="no"
+            android:tint="@color/glyph_on_pill" />
+    </FrameLayout>
+</FrameLayout>

@@ -18,7 +18,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK_HOME = "com.google.android.tvlauncher/.MainActivity"
-NEW_HOME = "com.gathin.tvhome/.MainActivity"
+NEW_HOME = "dev.sakwala.thira/.home.HomeActivity"
 FOREIGN_HOME = "com.unknown.oem.launcher/.Home"
 
 # Stands in for tools/tv.py: a TV that answers shell commands and keeps the state the script changes.
@@ -52,16 +52,12 @@ def run(command):
     if "pm install" in command:
         state["home"] = state.get("home_after_install", state["home"])
         return "Success\n"
-    # A TV that never held WRITE_SECURE_SETTINGS: the revoke step finds it denied. The step itself is run
-    # against fake pm and dumpsys in test_launcher_min_sdk; here only the handover is under test.
-    if "pm revoke" in command and "WRITE_SECURE_SETTINGS" in command:
-        return "secure-settings-revoked\n"
     if "am start" in command:
         if state["start_fails"]:
-            return ("Starting: Intent { cmp=com.gathin.tvhome/.MainActivity }\n"
+            return ("Starting: Intent { cmp=dev.sakwala.thira/.home.HomeActivity }\n"
                     "Error: Activity not started, unable to resolve Intent\n")
-        return ("Starting: Intent { cmp=com.gathin.tvhome/.MainActivity }\n"
-                "Status: ok\nActivity: com.gathin.tvhome/.MainActivity\n")
+        return ("Starting: Intent { cmp=dev.sakwala.thira/.home.HomeActivity }\n"
+                "Status: ok\nActivity: dev.sakwala.thira/.home.HomeActivity\n")
     if "pm disable-user" in command:
         if state["disable_fails"]:
             return "Error: java.lang.SecurityException\n"
@@ -108,6 +104,9 @@ def run(command):
         if state["stock_disabled"] and state["home"] == STOCK:
             return "android\n"
         return state["home"] + "\n"
+    if "pm list packages com.google.android.tungsten.setupwraith" in command:
+        # Read only for the hint after a failed switch: Google TV has the package, Android TV not.
+        return "package:com.google.android.tungsten.setupwraith\n" if state.get("setupwraith") else ""
     return ""
 
 
@@ -140,6 +139,25 @@ sys.exit(main())
 '''.replace("STOCK", repr(STOCK_HOME)).replace("NEW", repr(NEW_HOME)).replace("FOREIGN", repr(FOREIGN_HOME))
 
 
+# Thira's build file and HOME activity, in the shape launcher/app has them; the script reads both.
+GRADLE_KTS = ('android {\n    namespace = "dev.sakwala.thira"\n    defaultConfig {\n'
+              '        applicationId = "dev.sakwala.thira"\n        minSdk = 26\n    }\n}\n')
+MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".home.HomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+"""
+
+
 class HandoverTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -148,6 +166,9 @@ class HandoverTest(unittest.TestCase):
         self.launcher = self.base / "launcher"
         self.launcher.mkdir()
         shutil.copy2(ROOT / "launcher" / "build-and-install.sh", self.launcher)
+        (self.launcher / "app" / "src" / "main").mkdir(parents=True)
+        (self.launcher / "app" / "build.gradle.kts").write_text(GRADLE_KTS)
+        (self.launcher / "app" / "src" / "main" / "AndroidManifest.xml").write_text(MANIFEST)
         # No JDK and no Android SDK here: the build step only has to produce a file to push.
         gradlew = self.launcher / "gradlew"
         gradlew.write_text('#!/bin/sh\n'
@@ -236,12 +257,20 @@ class HandoverTest(unittest.TestCase):
         self.assertIn("pm enable --user 0 com.google.android.tvlauncher", text or "")
 
     def test_home_that_stays_on_another_launcher_is_rolled_back(self):
+        result, state = self.handover(set_home_fails=True, setupwraith=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("owns Home again", result.stderr)
+        self.assertIn("setupwraith also claims Home", result.stderr)
+        self.assertFalse(state["stock_disabled"])
+        self.assertIsNone(self.record())
+
+    def test_the_setupwraith_hint_needs_setupwraith_on_the_tv(self):
+        # The same failed switch on a TV without the package: the hint would point at nothing.
         result, state = self.handover(set_home_fails=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("owns Home again", result.stderr)
-        self.assertIn("setupwraith", result.stderr)
-        self.assertFalse(state["stock_disabled"])
-        self.assertIsNone(self.record())
+        self.assertNotIn("setupwraith", result.stderr)
+        self.assertIn("pm list packages com.google.android.tungsten.setupwraith", state["commands"])
 
     def test_failed_rollback_is_not_reported_as_recovered(self):
         result, state = self.handover(set_home_fails=True, enable_fails=True)
@@ -251,42 +280,38 @@ class HandoverTest(unittest.TestCase):
         self.assertTrue(any("pm enable --user 0" in c for c in state["commands"]))
         self.assertIsNotNone(self.record())
 
-    def test_stock_launcher_none_keeps_stock_home_and_enables_home_key_service(self):
-        # #4070: tvlauncher holds HOME at priority 2 on a TCL Android TV 8, so set-home-activity leaves it Home.
+    def test_stock_launcher_none_with_home_key_service_is_refused(self):
+        # Thira has no Home-key accessibility service, so asking for one stops before anything reaches the TV.
         result, state = self.handover(set_home_fails=True,
                                       env_extra={"STOCK_LAUNCHER": "none", "HOME_KEY_SERVICE": "1"})
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"Home stays {STOCK_HOME}", result.stdout)
-        self.assertIn("Installed.", result.stdout)
-        commands = state["commands"]
-        self.assertTrue(any("enabled_accessibility_services" in c and "HomeKeyService" in c for c in commands))
-        self.assertTrue(any("WRITE_SECURE_SETTINGS" in c for c in commands))
-        self.assertFalse(any("pm disable-user" in c or "pm enable" in c for c in commands))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ERROR: HOME_KEY_SERVICE is set, but Thira does not have that helper yet; "
+                      "nothing was sent to the TV.", result.stderr)
+        self.assertEqual(state["commands"], [])
+        self.assertFalse(state["stock_disabled"])
         self.assertIsNone(self.record())
 
-    def test_stock_launcher_none_without_home_key_service_says_what_is_missing(self):
+    def test_stock_launcher_none_keeps_stock_home_and_says_what_is_missing(self):
+        # #4070: tvlauncher holds HOME at priority 2 on a TCL Android TV 8, so set-home-activity leaves it Home.
         result, state = self.handover(set_home_fails=True, env_extra={"STOCK_LAUNCHER": "none"})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("HOME_KEY_SERVICE=1", result.stdout)
-        self.assertFalse(any("HomeKeyService" in c for c in state["commands"]))
+        self.assertIn(f"Home stays {STOCK_HOME}", result.stdout)
+        self.assertIn("Thira has no Home-key helper yet, so nothing sends the Home button here.", result.stdout)
+        self.assertIn("Installed.", result.stdout)
+        commands = state["commands"]
+        self.assertFalse(any("HomeKeyService" in c or "accessibility" in c for c in commands))
+        self.assertFalse(any("WRITE_SECURE_SETTINGS" in c for c in commands))
+        self.assertFalse(any("pm disable-user" in c or "pm enable" in c for c in commands))
+        self.assertIsNone(self.record())
 
     def test_none_picked_because_home_was_ours_still_stops(self):
         # An upgrade: Home already belonged to this launcher, so the script picks none itself. A Home that
         # then lands elsewhere is not a stock_home_redirect setup.
-        result, state = self.handover(home=NEW_HOME, home_after_install=STOCK_HOME, set_home_fails=True,
-                                      env_extra={"HOME_KEY_SERVICE": "1"})
+        result, state = self.handover(home=NEW_HOME, home_after_install=STOCK_HOME, set_home_fails=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Home already belongs to this launcher", result.stdout)
         self.assertIn("not to the new launcher", result.stderr)
         self.assertFalse(any("HomeKeyService" in c for c in state["commands"]))
-
-    def test_ps1_keeps_the_stock_home_only_for_a_none_passed_in(self):
-        ps1 = (ROOT / "launcher" / "build-and-install.ps1").read_text(encoding="utf-8")
-        code = "\n".join(line for line in ps1.splitlines() if not line.lstrip().startswith("#"))
-        self.assertLess(code.index("$keepStockHome = $StockLauncher -eq 'none'"), code.index("if (-not $StockLauncher)"))
-        kept = code.index("-and $keepStockHome) {")
-        self.assertLess(kept, code.index("$restored = Undo-Handover"))
-        self.assertLess(kept, code.index("if ($HomeKeyService) { Enable-Service 'HomeKeyService' }"))
 
     def test_second_launcher_tie_is_not_rolled_back(self):
         # A second launcher (e.g. Projectivy) keeps claiming HOME, so after a successful handover

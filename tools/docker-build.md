@@ -57,12 +57,7 @@ Docker:
 SKIP_BUILD=1 TV_HOST=<tv ip> launcher/build-and-install.sh
 ```
 
-```powershell
-$env:SKIP_BUILD = '1'; launcher\build-and-install.ps1 -TvHost <tv ip>
-```
-
-Everything else the script does (the SDK check, the Home guard, the stock launcher) is unchanged. An add-on's APK
-is pushed and installed as [`addons/README.md`](../addons/README.md) shows, without its build step.
+Everything else the script does (the SDK check, the Home guard, the stock launcher) is unchanged.
 
 ## The signing key
 

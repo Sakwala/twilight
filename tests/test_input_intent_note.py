@@ -1,4 +1,4 @@
-"""The Inputs-menu hijack note (#805), and the theme key it explains.
+"""The Inputs-menu hijack note (#805). The theme-key tests went with themes/ (removed 2026-12-06).
 
 Documentation only, so the tests pin what a reader has to be able to act on: the intent the launcher
 sends for an HDMI row, the command that names the app which would take it, why `live_tv_package`
@@ -13,7 +13,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 TROUBLE = ROOT / "docs" / "TROUBLESHOOTING.md"
-THEMES = ROOT / "themes" / "README.md"
 ISSUE = "https://github.com/Gathin23/cleanyourtv/issues/805"
 START = "- **Picking HDMI 1 in the Inputs menu opened an unrelated app**"
 CHANNEL = "vnd.android.cursor.item/channel"
@@ -48,7 +47,6 @@ class InputIntentNoteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.trouble_text = TROUBLE.read_text(encoding="utf-8")
-        cls.theme_text = THEMES.read_text(encoding="utf-8")
         cls.note = bullet(cls.trouble_text, START)
 
     def test_bullet_exists_once(self):
@@ -92,22 +90,8 @@ class InputIntentNoteTest(unittest.TestCase):
     def test_bullet_does_not_promise_a_launcher_fix(self):
         self.assertIn("needs\n  a source change, not a setting", self.note.replace("\r", ""))
 
-    def test_theme_row_says_when_input_action_is_reached(self):
-        rows = [line for line in self.theme_text.split("\n")
-                if line.startswith("| `input_action` |")]
-        self.assertEqual(len(rows), 1, "the input_action row moved or was duplicated")
-        row = rows[0]
-        self.assertIn("nothing handles the standard `VIEW`", row)
-        self.assertIn("query-activities", row)
-        self.assertIn(f"[#805]({ISSUE})", row)
-
-    def test_theme_readme_still_lists_the_workaround_keys(self):
-        self.assertIn("| `source_panel_service`, `source_panel_action` |", self.theme_text)
-        self.assertIn("| `live_tv_package`, `live_tv_action` |", self.theme_text)
-
     def test_no_broken_relative_links(self):
         self.assertEqual(broken_links(TROUBLE), [])
-        self.assertEqual(broken_links(THEMES), [])
 
 
 if __name__ == "__main__":

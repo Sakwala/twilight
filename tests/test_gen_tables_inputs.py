@@ -40,35 +40,8 @@ def run(*args, cwd=None):
 
 
 def valid(tmp):
-    """The small checkout tests/test_gen_tables.py builds: examples/ with two folders and the three files."""
+    """The small checkout tests/test_gen_tables.py builds: examples/ with two folders and the two files."""
     return tree(tmp, [("tcl-a", tv("TCL A", "TCL")), ("sony-b", tv("Sony B", "Sony"))])
-
-
-class FontTest(unittest.TestCase):
-    def test_an_empty_font_is_refused_before_writing_tables_or_adopting_metadata(self):
-        # An unset shell variable in --font "$FONT" is an explicit unusable path, not an omitted option.
-        for mode in ("rewrite", "check", "adopt"):
-            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
-                root = valid(tmp)
-                args = ["--root", str(root), "--font", ""]
-                if mode == "adopt":
-                    add(root, "tcl-d", None)
-                    patch = root / "pr.diff"
-                    patch.write_text("| `tcl-d/` | TCL D | Android TV 11 | ads off |\n", encoding="utf-8")
-                    args += ["--adopt", str(patch)]
-                else:
-                    add(root, "tcl-c", tv("TCL C", "TCL"))
-                    if mode == "check":
-                        args += ["--check"]
-                before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
-                code, out, err = run(*args, cwd=root)
-                after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
-                self.assertEqual(after, before, "a refused font must not publish tables or metadata")
-                self.assertEqual(code, 2, err)
-                self.assertEqual(out, "")
-                self.assertIn("font", err)
-                self.assertIn("''", err)
-                self.assertNotIn("Traceback", err)
 
 
 class RootTest(unittest.TestCase):
@@ -141,7 +114,7 @@ class RootTest(unittest.TestCase):
             root.mkdir()
             code, out, err = run("--root", str(root), "--check")
             self.assertEqual(code, 2, err)
-            for name in ("examples/", "README.md", "examples/README.md", "tools/readme_stats.py"):
+            for name in ("examples/", "README.md", "examples/README.md"):
                 with self.subTest(missing=name):
                     self.assertIn(name, err)
             self.assertEqual(out, "")
@@ -149,11 +122,11 @@ class RootTest(unittest.TestCase):
     def test_one_missing_file_is_named_and_the_others_are_not(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = valid(tmp)
-            (root / "tools" / "readme_stats.py").unlink()
+            (root / "README.md").unlink()   # 2026-12-06: was tools/readme_stats.py, removed with the card
             code, out, err = run("--root", str(root), "--check")
             self.assertEqual(code, 2, err)
-            self.assertIn("no tools/readme_stats.py in it", err)
-            # The other four paths must not be named as missing: pin the phrase, not a bare "examples/",
+            self.assertIn("no README.md in it", err)
+            # The other paths must not be named as missing: pin the phrase, not a bare "examples/",
             # since the line also carries the root, whose path a runner could one day spell with it.
             self.assertNotIn("no examples/", err)
 

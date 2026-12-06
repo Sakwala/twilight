@@ -2,7 +2,7 @@
 
 A set older than the launcher's minSdk used to cost a gradle build, a push and a `pm install` that
 answered INSTALL_FAILED_OLDER_SDK - a Failure line that reads like an ADB problem. The scripts now
-read minSdk from launcher/app/build.gradle (so a lower-minSdk build follows without touching the
+read minSdk from launcher/app/build.gradle.kts (so a lower-minSdk build follows without touching the
 shell script) and stop before the build. Both halves are pinned here: the guard against a fake TV,
 and the text that explains what is left to do on such a set (#576).
 
@@ -21,7 +21,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK_HOME = "com.google.android.tvlauncher/.MainActivity"
-NEW_HOME = "com.gathin.tvhome/.MainActivity"
+NEW_HOME = "dev.sakwala.thira/.home.HomeActivity"
 TROUBLE = ROOT / "docs" / "TROUBLESHOOTING.md"
 README = ROOT / "README.md"
 EXAMPLES = ROOT / "examples" / "README.md"
@@ -87,7 +87,7 @@ exit 0
 # install-permissions line is there only while it is granted. A failed readback stops after the requested
 # list with a non-zero exit; a timed-out one stops there too, says so, and exits 0 as dumpsys does.
 DUMPSYS = """#!/bin/sh
-echo "  Package [com.gathin.tvhome] (1a2b3c):"
+echo "  Package [dev.sakwala.thira] (1a2b3c):"
 echo "    requested permissions:"
 echo "      android.permission.WRITE_SECURE_SETTINGS"
 case "$(cat "$FAKE_SECURE.readback")" in
@@ -156,6 +156,28 @@ sys.exit(main())
 '''.replace("NEW", repr(NEW_HOME))
 
 
+# Thira's build file and manifest, in the shape launcher/app has them (Kotlin DSL, `minSdk = 26`).
+def gradle_kts(min_sdk):
+    return ('android {\n    namespace = "dev.sakwala.thira"\n    defaultConfig {\n'
+            f'        applicationId = "dev.sakwala.thira"\n        minSdk = {min_sdk}\n    }}\n}}\n')
+
+
+MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".home.HomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+"""
+
+
 class MinSdkGuardTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -164,8 +186,12 @@ class MinSdkGuardTest(unittest.TestCase):
         self.launcher = self.base / "launcher"
         (self.launcher / "app").mkdir(parents=True)
         shutil.copy2(ROOT / "launcher" / "build-and-install.sh", self.launcher)
-        self.gradle = self.launcher / "app" / "build.gradle"
-        self.gradle.write_text("android {\n    defaultConfig {\n        minSdk 26\n    }\n}\n")
+        self.gradle = self.launcher / "app" / "build.gradle.kts"
+        self.gradle.write_text(gradle_kts(26))
+        # The script reads the HOME activity from the manifest (Thira's, as launcher/app has it).
+        manifest = self.launcher / "app" / "src" / "main" / "AndroidManifest.xml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(MANIFEST)
         # The build step only has to leave a marker: no JDK or SDK is involved here.
         self.marker = self.base / "built"
         gradlew = self.launcher / "gradlew"
@@ -185,7 +211,7 @@ class MinSdkGuardTest(unittest.TestCase):
         self.home = self.base / "home"
         self.home.mkdir()
 
-    def install(self, restore=False, **overrides):
+    def install(self, restore=False, env_vars=None, **overrides):
         state = {
             "sdk": "34",
             "home": STOCK_HOME,
@@ -207,6 +233,7 @@ class MinSdkGuardTest(unittest.TestCase):
         env.pop("RESTORE_KEY_SERVICES", None)
         if restore:
             env["RESTORE_KEY_SERVICES"] = "1"
+        env.update(env_vars or {})
         if os.name != "posix" or not shutil.which("bash"):
             raise unittest.SkipTest("build-and-install.sh is a POSIX script; it needs bash")
         result = subprocess.run(
@@ -234,54 +261,33 @@ class MinSdkGuardTest(unittest.TestCase):
         self.assertIn("Installed.", result.stdout)
         self.assertTrue(self.marker.exists())
         self.assertTrue(any("pm install" in c for c in state["commands"]))
+        self.assertIn("TV runs SDK 26; Thira needs 26 or newer.", result.stdout, "a passed check says so")
 
-    def test_a_grant_the_tv_keeps_stops_the_install(self):
+    def test_the_install_sends_nothing_about_secure_settings_or_location(self):
+        # Thira has no WRITE_SECURE_SETTINGS grant or revoke and no location grant: a TV that still holds
+        # the Java launcher's grant installs without the script touching it.
         result, state = self.install(secure="granted", revoke_works=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("secure-settings-revoked missing", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Installed.", result.stdout)
+        for command in state["commands"]:
+            self.assertNotRegex(command, r"WRITE_SECURE_SETTINGS|LOCATION|pm grant|pm revoke")
         self.assertEqual(state["secure"], "granted")
 
-    def test_a_failed_or_timed_out_readback_stops_the_revoke(self):
-        for readback in ("fail", "timeout"):
-            with self.subTest(readback=readback):
-                result, state = self.install(secure="granted", revoke_works=False, readback=readback)
+    def test_the_key_service_helpers_are_refused_before_the_tv(self):
+        # RESTORE_KEY_SERVICES (and the two services it restored) are the Java launcher's helpers; the
+        # script refuses them before the SDK probe, the build or anything else reaches the TV.
+        for name in ("RESTORE_KEY_SERVICES", "HOME_KEY_SERVICE", "INPUT_KEY_SERVICE"):
+            with self.subTest(name=name):
+                result, state = self.install(env_vars={name: "1"})
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("secure-settings-revoked missing", result.stderr)
-                self.assertEqual(state["secure"], "granted")
-
-    def test_a_refused_grant_stops_the_install(self):
-        result, state = self.install(restore=True, grant_works=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("restore-granted missing", result.stderr)
-        self.assertEqual(state["secure"], "denied")
-
-    def test_a_grant_whose_readback_fails_or_times_out_stops_the_install(self):
-        for readback in ("fail", "timeout"):
-            with self.subTest(readback=readback):
-                result, _ = self.install(restore=True, readback=readback)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("restore-granted missing", result.stderr)
-
-    def test_a_tv_that_cannot_be_reached_gets_the_message(self):
-        # tv.py exits non-zero for this step only; set -e must not stop the script before the error.
-        result, _ = self.install(link_fails=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("secure-settings-revoked missing", result.stderr)
-
-    def test_a_granted_tv_is_revoked(self):
-        result, state = self.install(secure="granted")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(state["secure"], "denied")
-
-    def test_restore_key_services_grants(self):
-        result, state = self.install(restore=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("restore-granted", result.stdout)
-        self.assertEqual(state["secure"], "granted")
+                self.assertIn(f"ERROR: {name} is set, but Thira does not have that helper yet; "
+                              "nothing was sent to the TV.", result.stderr)
+                self.assertEqual(state["commands"], [])
+                self.assertFalse(self.marker.exists())
 
     def test_the_number_comes_from_the_build_file(self):
         # What #608 (minSdk 24) changes: the guard has to follow the build file, not a copy of it.
-        self.gradle.write_text("android {\n    defaultConfig {\n        minSdk 24\n    }\n}\n")
+        self.gradle.write_text(gradle_kts(24))
         result, _ = self.install(sdk="25")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.marker.exists())
@@ -290,11 +296,25 @@ class MinSdkGuardTest(unittest.TestCase):
         result, _ = self.install(sdk="")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.marker.exists())
+        # ... but it says the check was skipped and who refuses an older TV instead.
+        self.assertIn("version check was skipped", result.stderr)
+        self.assertIn("pm install will refuse", result.stderr)
+        self.assertNotIn("TV runs SDK", result.stdout)
 
-    def test_a_missing_build_file_does_not_block_the_install(self):
-        self.gradle.unlink()
+    def test_a_build_file_without_min_sdk_does_not_block_the_install(self):
+        # The guard only stops on a number it read: no minSdk line leaves the install to pm.
+        self.gradle.write_text(re.sub(r"\n *minSdk = \d+", "", self.gradle.read_text()))
         result, _ = self.install(sdk="25")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_missing_build_file_stops_before_the_tv_is_changed(self):
+        # The build file is also where the applicationId comes from; without it nothing addressed an app.
+        self.gradle.unlink()
+        result, state = self.install(sdk="25")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("is not a package name; nothing was sent to the TV.", result.stderr)
+        self.assertEqual(state["commands"], ["getprop ro.build.version.sdk"])
+        self.assertFalse(self.marker.exists())
 
     def test_install_refused_for_the_sdk_names_the_cause(self):
         result, state = self.install(
@@ -335,9 +355,10 @@ class Android7DocsTest(unittest.TestCase):
         self.assertIn("build-and-install.sh", bullet)
 
     def test_readme_states_the_launcher_requirement_with_a_pointer(self):
-        start = self.readme.index("## The launcher")
+        # "## The launcher" became "## Install" with Thira; it states the floor as "`minSdk` (26)".
+        start = self.readme.index("## Install")
         section = self.readme[start:start + 1600]
-        self.assertIn("API 26", section)
+        self.assertIn("`minSdk` (26)", section)
         self.assertIn("launcher/app/build.gradle", section)
         self.assertIn("docs/TROUBLESHOOTING.md", section)
 

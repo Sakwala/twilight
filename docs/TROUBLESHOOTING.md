@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Things that bit us or contributors, so they don't bite you. Commands use `tools/tv.py`; see the
-[README](../README.md#doing-it-by-hand) for setting it up.
+[README](../README.md#debloating-with-the-kept-tools) for setting it up.
 
 ## Connecting
 
@@ -262,8 +262,8 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   setup instructions; the owner should configure the profile and parental controls on the TV.
   If the owner wants the obsolete Home shortcut hidden, remove `com.google.android.youtube.tvkids`
   from `dock_apps` and add it to `hidden_apps` in
-  [config.xml](../launcher/app/src/main/res/values/config.xml), then rebuild and reinstall with the
-  existing launcher installer. An active [theme](../themes/README.md) can override those same keys.
+  config.xml, then rebuild and reinstall with the
+  existing launcher installer. An active theme can override those same keys.
   This hides Home tiles without disabling the package or clearing app data; it is not a parental-control
   restriction. Undo by removing it from `hidden_apps` and restoring its dock entry, then rebuilding
   (or restoring the theme's keys). Seen on Xiaomi MiTV-AXSO0 (`dangal`, Android TV 9, `PI.6036`),
@@ -635,7 +635,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   ```powershell
   subst X: 'C:\Users\<user>\OneDrive\桌面\sideproject'
   Set-Location X:\cleanyourtv
-  powershell -ExecutionPolicy Bypass -File launcher\build-and-install.ps1 -TvHost <tv ip>
+  # Thira has no Windows installer yet: from X:\cleanyourtv, run launcher/build-and-install.sh under Git Bash
   Set-Location C:\
   subst X: /D  # after the build is finished
   ```
@@ -646,10 +646,9 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   `minSdk` is a compile-time floor, so a TV on Android 7.0/7.1 (SDK 24/25) cannot take the published
   build at all ([#576](https://github.com/Gathin23/cleanyourtv/issues/576)). Read both numbers before
   changing anything: `tools/tv.py 'getprop ro.build.version.sdk'` and
-  `grep minSdk launcher/app/build.gradle` (26, i.e. Android 8.0, at the time of writing).
+  `grep minSdk launcher/app/build.gradle.kts` (26, i.e. Android 8.0, at the time of writing).
   `launcher/build-and-install.sh` now asks the TV first and stops with both numbers, so nothing is
-  built or pushed for a set that will refuse it; `build-and-install.ps1` only reports it after
-  `pm install`, which fails safely with the stock launcher untouched. Lowering `minSdk` is a source
+  built or pushed for a set that will refuse it. Lowering `minSdk` is a source
   change, not a setting, and it means maintaining your own copy: the launcher uses AndroidX and
   framework calls newer than API 25, so expect compile errors or a launcher that starts and then
   crashes. An APK produced by rebuilding the project elsewhere (an assistant, an online builder, a
@@ -860,13 +859,11 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   enabled - disabling it leaves only `FallbackHome` - and see the
   [device notes](devices/xiaomi-nemo-laser-cinema2.md) for the queries and the firmware code.
 - **ColorOS TV refuses a HOME install, or boots only a launcher that declares its own category**,
-  verified on an OPPO K9 55 (`OPPOCNM632`), Android 9. The default `com.gathin.tvhome` build is not
-  accepted as Home. The working build is
-  `-PlauncherApplicationId=com.oneplus.tv.launcher2`, and `MainActivity`'s HOME filter also declares
-  `com.heytap.tv.launcher.category.MODERN_HOME` (without that category, ColorOS boot waits on the
-  brand animation). Leave `com.heytap.tv.launcher` installed and enabled: it is the stock home, and
-  building over that package name replaces it. `launcher/build-and-install.sh` installs
-  `com.gathin.tvhome` and would disable a stock launcher it was told to, so do not name
+  verified on an OPPO K9 55 (`OPPOCNM632`), Android 9, with cleanyourtv's launcher. ColorOS accepted it
+  as Home only when built under the allowlisted id `com.oneplus.tv.launcher2` with its HOME filter also
+  declaring `com.heytap.tv.launcher.category.MODERN_HOME` (without that category, ColorOS boot waits on
+  the brand animation). Thira is built as `dev.sakwala.thira` and declares no such category. Leave `com.heytap.tv.launcher` installed and enabled: it is the stock home, and
+  building over that package name replaces it. `launcher/build-and-install.sh` would disable a stock launcher it was told to, so do not name
   `com.heytap.tv.launcher` as `STOCK_LAUNCHER`. The other allowlisted ids are
   `com.heytap.tv.launcher` (stock, do not overwrite) and `com.oppo.tv.launcher2`. The list is at
   [`examples/oppo-k9-55-oppocnm632/`](../examples/oppo-k9-55-oppocnm632/) and the full note is
@@ -985,14 +982,10 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   details). With file-based encryption (`getprop ro.crypto.type` says `file`) Android starts Home before
   the first unlock, and only a direct-boot-aware activity can start then. Most firmwares have a
   `FallbackHome` that stands in until the unlock; some, like this CVTE board, do not, and then boot
-  never completes. This repo's launcher is only partly direct-boot-aware: `HomeKeyService` declares
-  the flag, so Android binds it while the user is still locked, and `GuardRevival` declares it too
-  (neither that listener nor [the standby opt-in](#the-power-key-does-not-wake-the-tv-while-the-key-helper-is-bound)
-  is on in an ordinary install). `MainActivity`, the activity that
-  answers HOME, does not declare it. The second command below therefore prints
-  `PARTIALLY_DIRECT_BOOT_AWARE` for this launcher and cannot say whether Home exists before the
-  unlock; on a set with no `FallbackHome`, the first command is the one that decides. Check both
-  before disabling the stock launcher:
+  never completes. A package with only some components marked makes the second command below print
+  `PARTIALLY_DIRECT_BOOT_AWARE`, which cannot say whether Home exists before the unlock; on a set with
+  no `FallbackHome`, the first command is the one that decides. Check both before disabling the stock
+  launcher:
   ```sh
   tools/tv.py 'cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME'
   tools/tv.py 'dumpsys package <new.launcher.package> | grep -o "[A-Z_]*DIRECT_BOOT_AWARE"'
@@ -1606,14 +1599,10 @@ turned off in Settings stays off.
   press as `handleAction<keycode>` in `logcat`. TCL Google TV firmware logs it as
   `TclPhoneWindowManager: handleKeyBeforeQueueing, key = 4099, down = true` (a TCL 55C728, Google TV 11);
   read the log straight after the press, as its main buffer there holds well under a minute.
-  Put it in `input_key_keycodes` (opens Inputs) or
-  `app_keys` (`keycode:package`, or `hold:keycode:package` for a long press), reinstall with
-  `INPUT_KEY_SERVICE=1` and press the real button.
   A press that `logcat` reports as `KEY_UNKNOWN` or `KEY_PROGRAM` cannot be matched by keycode at all,
   because every unmapped button shares those codes: use the Linux scancode from
   `tools/tv.py 'getevent -t'` in `settings_key_scancodes` - the hex number after `0001` on the press's
-  line, in decimal (`00f0` is 240), since `-l` prints the key's name in place of that number - and
-  install with `HOME_KEY_SERVICE=1`
+  line, in decimal (`00f0` is 240), since `-l` prints the key's name in place of that number
   (an RC-36 remote sends its gear on scancode 240 and its notifications button on 362 that way; see
   [the FPD CG50-C3 note](devices/fpd-cg50-c3.md)).
   Not every set answers those two routes, though ([#853](https://github.com/Gathin23/cleanyourtv/issues/853),
@@ -1624,7 +1613,7 @@ turned off in Settings stays off.
   two spellings of it, did anything), and `logcat -v time -s InputReader:D`, the filter `config.xml`
   suggests, printed no key line at all there, for any button, only `Reconfiguring input devices`. What
   Android really delivers comes from a temporary `Log.d` at the top of the helper's `onKeyEvent` printing
-  `getKeyCode()`, `getScanCode()` and `getDeviceId()`, rebuilt with `HOME_KEY_SERVICE=1` and read with
+  `getKeyCode()`, `getScanCode()` and `getDeviceId()`, read with
   `tools/tv.py "logcat -s TvHomeKeys:D"` while pressing the real button: that set reported
   `action=0 keyCode=83 scanCode=240 deviceId=9`, and `settings_key_keycodes = [83]` opened the TV's
   Settings at once. So a `getevent` code that matches nothing is not proof the press never arrived, and
@@ -1717,11 +1706,7 @@ turned off in Settings stays off.
   [#1047](https://github.com/Gathin23/cleanyourtv/issues/1047)) a reboot left
   `enabled_accessibility_services` naming `com.gathin.tvhome/com.gathin.tvhome.HomeKeyService` while
   `accessibility_enabled` read `0`, `dumpsys accessibility` showed `Bound services:{}` and the Home
-  button opened Google TV. With `restore_key_services` on, Home now repairs this state itself for a
-  helper that had connected before: when the flag reads a confirmed `0`, `ServiceRepair` takes the
-  helpers off the list, puts them back and writes `accessibility_enabled 1`
-  ([#3404](https://github.com/Gathin23/cleanyourtv/issues/3404), a Hisense whose standby leaves exactly
-  this). Without that key, write the flag back, then read the dump again; toggling the service off and on
+  button opened Google TV. Write the flag back, then read the dump again; toggling the service off and on
   in Accessibility, which is what the owner did, brought the redirect back for that session. Whether
   that manual flag change survived the next reboot was not retested; the cold-boot follow-up below
   tests the fork's separate opt-in startup repair. In one cold-boot test of that repair, TCL had reset
@@ -1877,7 +1862,7 @@ gone after every reboot and has to be started again from a debugging session you
 things fail silently when you do: the script must be detached from the `adb shell` session or it dies with
 it, and a supervisor must not start a second copy. Do not solve the reboot by leaving TCP ADB on so
 something local can restart it — port 5555 reachable from the LAN is a shell on the TV for anything on the
-network, which is why the closing step in [README](../README.md#questions-people-ask) turns it off.
+network, which is why the closing step in [README](../README.md#safety) turns it off.
 
 ## The Netflix button still opens Netflix, and a key helper never sees it (TCL UnionTV)
 
@@ -1986,8 +1971,7 @@ input service on a verified, signed partition.
 
 Fix: `inputs_cec_state_only` true in `config.xml` and rebuild, or `"inputs_cec_state_only": true` in a theme's
 `config.json`. Bare HDMI ports then show no state and only CEC device rows show theirs ("Steam Deck · HDMI 2",
-Connected). The trade: a device without CEC, such as a laptop, shows no state either. The switch and its
-screenshot: [docs/switches.md](switches.md).
+Connected). The trade: a device without CEC, such as a laptop, shows no state either.
 
 ## Every clock stops after the power button, until a reboot (TCL UnionTV)
 
@@ -2308,7 +2292,7 @@ VH2 and do nothing from an app: Android's system-audio setting, volume nudges, a
 service. What does work is an app that keeps Network debugging on and connects to the TV's own ADB on
 `127.0.0.1:5555` with its own key, which the TV asks to allow once, and runs only that one command when
 an app opens or media starts while no `TYPE_HDMI_ARC`/`TYPE_HDMI_EARC` output is listed. The
-[Sony BRAVIA Launcher](https://github.com/udeshvirk/sony-bravia-launcher) in [`SHOWCASE.md`](../SHOWCASE.md)
+[Sony BRAVIA Launcher](https://github.com/udeshvirk/sony-bravia-launcher) in `SHOWCASE.md`
 does this (`SoundbarWaker.java`). It is a trade-off: Network debugging stays on and the port is open on
 the home network, which the PROMPT's last step closes on purpose; on a set with `ro.adb.secure=0` an open port is a shell for anyone on the network, so only consider it where the TV asks to allow each new key. On Sony, an app can instead open the
 Home Theatre Control panel (`com.sony.dtv.HomeTheatreControl`) for about half a second, which also

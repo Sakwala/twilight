@@ -44,9 +44,13 @@ parameter fails the pages that still pass the old one instead of letting them go
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -149,16 +153,19 @@ def invocations(text):
             yield token, (rest[:stop.start()] if stop else rest)
 
 
-def lines_problems(text, resolve, block_of):
+def lines_problems(text, resolve, block_of, excuse=None):
     """What is wrong with the PowerShell commands in this text, as human-readable lines.
 
     `resolve(token)` returns the script source texts a documented path could mean (empty when the
-    repository has no such file), and `block_of(text)` its param block.
+    repository has no such file), and `block_of(text)` its param block. `excuse(token)` is true for a
+    script this fork removed when the page is under examples/ (tests/removed_in_thira.py).
     """
     found = []
     for token, rest in invocations(text):
         sources = resolve(token)
         if not sources:
+            if excuse is not None and excuse(token):
+                continue
             found.append(f"{token}: no such script in the repository")
             continue
         blocks = [block_of(source) for source in sources]
@@ -297,8 +304,8 @@ def shell_parameter_problems(text, resolve):
     return found
 
 
-def problems(text):
-    return (lines_problems(text, resolve_in_repo, param_block_of)
+def problems(text, page=""):
+    return (lines_problems(text, resolve_in_repo, param_block_of, lambda token: excused(page, token))
             + host_problems(text, resolve_in_repo, param_block_of)
             + shell_parameter_problems(text, resolve_in_repo))
 
@@ -342,7 +349,7 @@ class WindowsCommandTest(unittest.TestCase):
                 read += 1
                 if resolve_in_repo(token):
                     scripts.add(token)
-            for problem in problems(text):
+            for problem in problems(text, page=path.relative_to(ROOT).as_posix()):
                 findings.append(f"{path.relative_to(ROOT)}: {problem}")
         self.assertEqual([], findings, "\n".join(findings))
         # Cannot pass by reading nothing: the repo documents plenty of these commands, against the
@@ -477,6 +484,22 @@ class ProblemReaderTest(unittest.TestCase):
     def test_a_script_with_no_tv_parameter_is_quiet(self):
         self.assertEqual([], self.host_reader(r"tools\docker-build.ps1 -Project launcher"))
         self.assertFalse(needs_tv(param_block_of(self.SCRIPTS["tools/docker-build.ps1"])))
+
+    def test_a_removed_script_is_accepted_only_under_examples(self):
+        # tests/removed_in_thira.py: the Thira port removed tools/theme.ps1 and launcher/build-and-install.ps1,
+        # which examples/ still names; the same line outside examples/ is reported, and a script that never
+        # existed is reported in both.
+        for text in (r"tools\theme.ps1 -TvHost 1.2.3.4 themes\aurora",
+                     r"powershell -File .\build-and-install.ps1 -TvHost 1.2.3.4"):
+            self.assertEqual([], problems(text, page="examples/demo-1/README.md"), text)
+            outside = problems(text, page="docs/devices/demo.md")
+            self.assertEqual(1, len(outside), outside)
+            self.assertIn("no such script", outside[0])
+        for page in ("examples/demo-1/README.md", "docs/devices/demo.md"):
+            # The match is exact: a script under the removed themes/ that it never held is reported too.
+            for ghost_line in (r"tools\never-was.ps1 -TvHost 1.2.3.4", r"themes\never-was.ps1 -TvHost 1.2.3.4"):
+                ghost = problems(ghost_line, page=page)
+                self.assertEqual(1, len(ghost), (page, ghost_line, ghost))
 
     # The other crossing: the Windows parameter written after the shell script.
 

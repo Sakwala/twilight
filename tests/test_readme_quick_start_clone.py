@@ -110,7 +110,8 @@ class TheCloneStep(unittest.TestCase):
 
     def test_all_readmes_are_read(self):
         found = pages()
-        self.assertEqual(17, len(found), f"expected README.md and sixteen translations, read {[p.name for p in found]}")
+        # The sixteen translations were removed on 2026-12-06; README.md is the only front page.
+        self.assertEqual(1, len(found), f"expected README.md alone, read {[p.name for p in found]}")
         for page in found:
             self.assertGreaterEqual(len(rows(page.read_text(encoding="utf-8"))), 3,
                                     f"{page.name} parses as fewer than three table rows")

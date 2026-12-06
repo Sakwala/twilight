@@ -84,6 +84,10 @@ Before installing CleanYourTV or redirecting properties, switch the television's
 
 ### Step 1: Build the launcher under Coocaa package ID
 
+This was done with cleanyourtv's launcher. `-PlauncherApplicationId` below was cleanyourtv's launcher
+build flag and is not available in this fork: Thira's build does not read it (`launcher/build-and-install.sh`
+refuses an override), so this step does not apply to it as written.
+
 Compile the launcher with the Coocaa application ID so it is recognized as a privileged OEM package by the process manager:
 
 ```bash

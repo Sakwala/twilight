@@ -19,6 +19,7 @@ tests/test_markdown_links.py's own `anchors()`, so GitHub's slug rule lives in o
 
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
+import posixpath
 import re
 import sys
 import unittest
@@ -28,6 +29,7 @@ from pathlib import Path
 # slug changes it for both readers at once.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_markdown_links import anchors
+from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -70,6 +72,10 @@ def reference_problems(root=ROOT):
             for page, section in references(line):
                 target = resolved(path, page, root)
                 name = page + ("#" + section if section else "")
+                where = path.relative_to(root).as_posix()
+                if target is None and any(excused(where, candidate) for candidate in (
+                        posixpath.normpath(posixpath.join(posixpath.dirname(where), page)), page)):
+                    continue      # a list header under examples/ naming a page this fork removed
                 if target is None:
                     problems.append((path.relative_to(root).as_posix(), number, name, "no such page"))
                 elif section and section not in anchors(target):
@@ -162,6 +168,18 @@ class ReaderTest(unittest.TestCase):
                    "https://example.com/docs/x.md\n")
         self.assertEqual([], references("# https://example.com/docs/x.md\n"))
         self.assertEqual([], reference_problems(self.root))
+
+    def test_a_removed_page_is_accepted_only_under_examples(self):
+        # tests/removed_in_thira.py: a list header may still name docs/switches.md, which the Thira port
+        # removed; a tool naming it is reported, and a page that never existed is reported in both.
+        # The match is exact: a page under the removed themes/ that it never held is reported too.
+        self.write("examples/one/debloat.txt", "# see docs/switches.md and themes/README.md\n# docs/never-was.md\n"
+                   "# themes/never-was.md\n")
+        self.write("tools/other.py", "# see docs/switches.md\n")
+        self.assertEqual([("examples/one/debloat.txt", 2, "docs/never-was.md", "no such page"),
+                          ("examples/one/debloat.txt", 3, "themes/never-was.md", "no such page"),
+                          ("tools/other.py", 1, "docs/switches.md", "no such page")],
+                         reference_problems(self.root))
 
     def test_a_list_header_and_a_tool_are_both_read(self):
         self.page()

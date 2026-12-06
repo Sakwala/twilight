@@ -22,7 +22,6 @@ TV_JSON = ROOT / "examples" / "oppo-k9-55-oppocnm632" / "tv.json"
 INDEX = ROOT / "examples" / "README.md"
 MANIFEST = ROOT / "launcher" / "app" / "src" / "main" / "AndroidManifest.xml"
 INSTALL_SH = ROOT / "launcher" / "build-and-install.sh"
-INSTALL_PS1 = ROOT / "launcher" / "build-and-install.ps1"
 TROUBLESHOOTING = ROOT / "docs" / "TROUBLESHOOTING.md"
 
 MODERN_HOME = "com.heytap.tv.launcher.category.MODERN_HOME"
@@ -69,17 +68,9 @@ class OppoK9ColorOsTest(unittest.TestCase):
         # tv.json is not a markdown page. test_docs_pages_reachable only counts a markdown link.
         self.assertIn(f"]({NOTE_LINK})", INDEX.read_text(encoding="utf-8"))
 
-    def test_home_filter_declares_modern_home(self):
-        blocks = FILTER.findall(MANIFEST.read_text(encoding="utf-8"))
-        homes = [CATEGORY.findall(block) for block in blocks if HOME in CATEGORY.findall(block)]
-        self.assertTrue(homes, "MainActivity's HOME intent-filter was not found")
-        self.assertIn(MODERN_HOME, homes[0])
-
     def test_install_scripts_leave_the_stock_home_out(self):
         sh = known_line(INSTALL_SH.read_text(encoding="utf-8"), 'KNOWN_STOCK_LAUNCHERS="')
-        ps1 = known_line(INSTALL_PS1.read_text(encoding="utf-8"), "$knownStock = @(")
         self.assertNotIn(STOCK, sh)
-        self.assertNotIn(STOCK, ps1)
 
     def test_troubleshooting_names_the_category_and_the_note(self):
         text = TROUBLESHOOTING.read_text(encoding="utf-8")

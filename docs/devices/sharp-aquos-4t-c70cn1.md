@@ -157,14 +157,14 @@ Nothing about module cards was observed on this set in this pass; the mechanism 
 not Sharp's. With `module_cards` on (the default), an app that declares a `com.gathin.tvhome.card`
 meta-data on an activity that also carries a `MAIN` + `DOCK_CARD` filter is offered **once** as a card
 and the owner answers Show or Hide on the TV; a Hide is remembered. The decision is keyed on package +
-signer digest + folded label (`Cards.java:312`-`:317`, [`card.md`](../specs/card.md) §3-5), so it
+signer digest + folded label (`Cards.java:312`-`:317`, `card.md` §3-5), so it
 survives an update that changes neither, and the same card re-asks when either the signer or the label
 changes. The `DOCK_CARD` category is what discovery queries by, so a card without it is never seen at
 all (`card.md:24`). Reserved names — the launcher's own UI names and the input names `HDMI*` and `AV` —
 are enforced on the **label**, not the caption (`Cards.java:325`); captions are checked only for
 length, characters, resource references and the words `verified`/`official` (`Cards.java:452`-`:459`),
 and `logcat -s TvHomeCards` prints one line per rejection. The contract is
-[`docs/specs/card.md`](../specs/card.md) and the short version is [`docs/modules.md`](../modules.md).
+`docs/specs/card.md` and the short version is `docs/modules.md`.
 
 ## What was not tested
 

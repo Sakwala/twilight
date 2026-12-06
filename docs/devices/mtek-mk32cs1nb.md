@@ -6,10 +6,10 @@ Android 7.0 (SDK 24), firmware `20171230_042214`, 1 GB of RAM and 8 GB of flash,
 `com.cvte.tv.launcher`. The board is CVTE's `TP.MT5510I.PB801` on a MediaTek MT5863.
 
 This is one session on one set: the launcher ran there from a local build, and no debloat list was
-kept. The repo's launcher stays at Android 8.0 - `minSdk 26` in `launcher/app/build.gradle` - so an
+kept. The repo's launcher stays at Android 8.0 - `minSdk 26` in `launcher/app/build.gradle.kts` - so an
 Android 7 set answers `INSTALL_FAILED_OLDER_SDK`, and `PROMPT.md` says to offer the debloat half and
-say the launcher cannot be installed. What follows is the fork the owner built instead, kept here
-because it is the part another owner of this board would have to redo.
+say the launcher cannot be installed. What follows is the fork the owner built of cleanyourtv's launcher, which this
+repository no longer carries, kept for what it found out about the board.
 
 ## ADB, with no Developer options
 
@@ -37,22 +37,10 @@ afterwards.
 
 ## A local build for Android 7
 
-`minSdk 24` alone installs and then crashes on start with `NoClassDefFoundError: java.time.LocalDate`:
-the launcher reads `java.time` in `MainActivity.java`, `Sun.java`, `Festival.java`, `SkyView.java` and
-`ClockScene.java`. Two changes made the fork run on this set:
-
-- core library desugaring - `coreLibraryDesugaringEnabled true` in `compileOptions` and a
-  `coreLibraryDesugaring` dependency on `com.android.tools:desugar_jdk_libs`;
-- the four API-26+ calls `lintRelease` reports, each replaced:
-
-| in | call | replaced with |
-|---|---|---|
-| `MainActivity.java` | `PackageManager.getChangedPackages` | compare the installed package count |
-| `UiFont.java` | `Resources.getFont` | `ResourcesCompat.getFont` |
-| `WallpaperCaptions.java` | `Files.readAllLines(file.toPath())` | a plain `BufferedReader` |
-| `WallpaperPlayer.java` | `Bitmap.Config.HARDWARE` | the same bitmap without it, `HARDWARE` being Android 8 and up |
-
-`lintRelease` then reports no NewApi errors on the fork. Home, the dock, the tile menu, the app
+`minSdk 24` alone installed and then crashed on start with `NoClassDefFoundError: java.time.LocalDate`,
+because that launcher read `java.time`. Core library desugaring - `coreLibraryDesugaringEnabled true` in
+`compileOptions` and a `coreLibraryDesugaring` dependency on `com.android.tools:desugar_jdk_libs` -
+together with replacing the API-26+ calls `lintRelease` reported made the fork run on this set. Home, the dock, the tile menu, the app
 library, and the Settings and network buttons work, a reboot comes back to the launcher, and it takes
 about 28 MB of heap.
 
@@ -71,10 +59,7 @@ lists ports whose rows do nothing. It switches when the intent names
 `com.cvte.tv.androidsetting/.TvSettingActivity` and carries the input's id as the int extra
 `MTK_EXTRA_INPUT_ID`.
 
-The launcher's own vendor route - `input_sources` in [`themes/README.md`](../../themes/README.md) -
-sends the configured `input_action` with the source number as an int extra named `input`
-(`MainActivity.openInput`), which is not what this app answers, so that route needs the fork's change
-on this set. With it, the Inputs menu lists HDMI 1 to 3 as `HW4` to `HW6`, and all three switch with a
+With the fork's change to send that, the Inputs menu lists HDMI 1 to 3 as `HW4` to `HW6`, and all three switch with a
 device plugged in.
 
 ## Limits

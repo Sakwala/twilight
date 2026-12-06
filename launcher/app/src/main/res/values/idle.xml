@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thira settings: how long the TV sits idle before the ambient screen starts (ambient/IdleTime.kt). -->
+    <string name="row_ambient_after">Ambient screen after</string>
+    <string name="ambient_after_minutes">%1$d min</string>
+    <string name="ambient_after_hour">1 hour</string>
+    <string name="ambient_after_no_permission">Needs permission</string>
+</resources>

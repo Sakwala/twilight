@@ -64,31 +64,13 @@
    exists, and a row that names a list the folder does not ship is refused the same way -
    `tests/test_second_lists_named_in_row.py` holds both directions. Any other
    wording after the name claims nothing, which is
-   how `notes` stays free prose. `readme_os` is the one optional key: it is the OS cell of the two-column
-   table in `README.nl.md`,
-   for a set whose row there should read shorter than the same set's row in `examples/README.md` - that table
-   has room for `Google TV launcher on Android TV 11`, the short one for `Google TV 11`.
+   how `notes` stays free prose. `readme_os` is the one optional key: `tools/gen_tables.py` still accepts it, as
+   the OS cell of a two-column README table this fork no longer carries (the translations are gone), so leave
+   it out.
    `tests/test_examples.py` checks the file.
-5. Change nothing outside the folder. The tables in `examples/README.md` and `README.nl.md`, the brand grid in
-   `README.md`, `README.nl.md`, `README.de.md`, `README.uk.md` and `README.tr.md`, and the counts (the
-   `TV models` number in the card's alt text) are generated from every `tv.json` by `tools/gen_tables.py`,
-   which a maintainer runs after merging; CI compares them only on `main`.
-   One copy of those counts is outside the generated blocks: the story sentence that shows the card on the same
-   five front pages ("The lists now cover 387 TV models from 103 brands") is prose, so a regeneration moves the
-   picture and leaves the sentence where it was - the round that took the tree to 387 models shipped 380 in the
-   story two screens below the card. `tests/test_press_counts.py` reads the pair out of the sentence and holds it
-   to the alt text beside it (`README.de.md states (TV models, brands) (380, 101) in its story sentence and its
-   card states (387, 103)`), so they move in the same commit. The sentence is not only on the pages that show
-   the card: `README.pt-BR.md`, `README.he.md`, `README.uz.md`, `README.fr.md`, `README.es.md` and
-   `README.el.md` carry the story paragraph without it, so `tools/gen_tables.py` writes nothing there and the
-   same check holds their pair to `README.md`'s alt text in the same words a card page's pair is held to - a
-   regeneration that bumps the pages above and stops leaves those pages red. A translation that copies the
-   story paragraph joins them the day it lands.
-   The brand grid itself is hand-kept on one page:
-   `README.he.md` carries neither the card nor the `tv-brands` markers, so `tools/gen_tables.py` cannot write
-   it and `tests/test_readme_he_brand_block.py` reads its grid, its two-list line, its single-list names and
-   its `<summary>` numbers against README.md's copy - a regeneration moves the Hebrew page with it, while a
-   list PR, which touches only its own folder, leaves both pages where they were and stays green.
+5. Change nothing outside the folder. The table in `examples/README.md` and the brand grid in `README.md` are
+   generated from every `tv.json` by `tools/gen_tables.py`, which a maintainer runs after merging; CI compares
+   them only on `main`.
 6. A `README.md` for TV-specific notes and a `config.json` with the dock are welcome in the folder. So is a
    picture, while a page shows it: a screenshot left beside the list that no page links is one a reader never
    sees, and `tests/test_example_pictures_linked.py` names every one of them
@@ -96,20 +78,8 @@
    `docs/devices/` note that displays it - otherwise screenshots belong in the pull request, not the tree. The
    suffix has to be true as well: `tests/test_image_files.py` reads the first bytes of every image-named file,
    so a PNG saved as base64 text is refused by name rather than drawing a broken picture on GitHub (two had
-   landed that way). A theme subfolder's `wallpapers/` is the exception to the first check, because the
-   launcher picks one picture out of that folder and no page names it.
+   landed that way).
    Notes are free prose; three things in a README are read back, two of them against the list beside it.
-   A whole theme may sit in a theme/ subfolder beside the list instead of a `config.json` at the folder's
-   root: six folders do (`motorola-mt4310`, `nokia-streaming-box-8000`, `philips-google-tv-ta7`,
-   `tivo-stream-4k`, `xiaomi-mi-box-s`, `xiaomi-mitv-afmu0`), a wallpaper and a wallpapers/ collection
-   included, and the folder's own `README.md` is where the owner is told to edit it and push it with
-   `TV_HOST=<tv ip> tools/theme.sh examples/philips-google-tv-ta7/theme`. Both checks that read a shipped `config.json`
-   (`tests/test_shipped_config_keys_are_read.py` and `tests/test_shipped_config_values.py`) walk
-   `examples/` at any depth, so a key or a value in that subfolder is judged where it sits rather than
-   skipped. `tools/theme.sh` is handed the folder that holds the `config.json` you are pushing, which for
-   a theme is the subfolder. `examples/xiaomi-mitv-afmu0` is the one of the six that also keeps a
-   `config.json` at the folder's own root, from a second unit of the same board: the subfolder is the
-   theme its `README.md` has the owner push, and the root file is that other unit's dock and button map.
    A package count ("The 38 packages that were disabled", "the debloat list disables 71 packages", "The
    list disables **N packages**", "The list contains N packages", "`debloat.txt` is the list: N
    packages") is compared with what `tools/disable.sh` would send for the list, so a line added or
@@ -129,13 +99,10 @@
    file `launcher/build-and-install.sh` with its suffix, never the bare name, and
    `tests/test_example_readme_paths.py` reads every folder's README and names each path this tree does not have
    (a Windows twin written with backslashes, a placeholder such as `examples/<your tv>/debloat.txt` and the
-   folders `.gitignore` lists are not read as paths). That
-   `config.json` takes only the keys `themes/README.md`'s Keys table says a theme can set: the rows it marks
-   `config.xml` only - the vendor settings screens, the icon tiles - are never read out of a pushed file, so
-   `theme.sh` drops them without a word and the launcher keeps its own value. A set that needs one wants that
-   line in the folder's `README.md`, for the owner to set in `launcher/app/src/main/res/values/config.xml`
-   before building. `tests/test_shipped_config_keys_are_read.py` holds every shipped `config.json` to the
-   table. Do not add install or restore scripts, Private DNS or AdGuard setup, or `pm uninstall` steps: the
+   folders `.gitignore` lists are not read as paths). A
+   `config.json` is built into Thira with `TV_CONFIG`, and Thira reads only `dock_apps`, `hidden_apps`,
+   `source_panel_service`, `source_panel_action`, `source_panel_extra` and `live_tv_package` from it; other
+   keys are ignored. Do not add install or restore scripts, Private DNS or AdGuard setup, or `pm uninstall` steps: the
    folder only disables, and `tools/disable.sh` and `tools/restore.sh` do the rest.
    `tests/test_list_folders_ship_lists_only.py` holds every folder under `examples/` to that, so a script
    in the folder is a red suite rather than a second answer to the undo every list already has.

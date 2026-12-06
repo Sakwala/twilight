@@ -81,8 +81,10 @@ class TheTreeTest(unittest.TestCase):
 
     def test_the_wrapper_is_the_one_exception_and_it_still_ships(self):
         wrappers = [p for p in clone() if p.endswith("/" + WRAPPER)]
-        self.assertGreaterEqual(len(wrappers), 20,
-                                "the exceptions read %d wrapper jars; every add-on ships one" % len(wrappers))
+        # The add-ons (each with its own wrapper) left with the Thira port: the launcher's is the one
+        # every clone still gets.
+        self.assertIn("launcher/" + WRAPPER, wrappers,
+                      "the exceptions read %d wrapper jars; the launcher ships one" % len(wrappers))
         self.assertEqual([], problems(wrappers), "the Gradle wrapper is the one binary the rule passes")
         # The exception is the wrapper's path, not "a .jar is fine": a jar anywhere else is reported.
         self.assertEqual(1, len(problems(["addons/quiet-hours/gradle/tool.jar"])))

@@ -180,7 +180,8 @@ def call_sites(root=JAVA):
     Java's Formatter, so both are taken off here and what is left is what the format string must fit.
     """
     out = []
-    for path in sorted(Path(root).rglob("*.java")):
+    # Thira's launcher is Kotlin; a `.java` file beside it is read the same way.
+    for path in sorted(p for p in Path(root).rglob("*") if p.suffix in (".java", ".kt")):
         text = path.read_text(encoding="utf-8")
         for match in CALL.finditer(text):
             kind, name, closer = match.group(2), match.group(3), match.group(4)
@@ -237,27 +238,21 @@ class ShippedStringsTest(unittest.TestCase):
         # for content - and for the one relation below, without pinning any string's own text: a rewrite
         # of a sentence or a call that moves its arguments together stays green.
         default_strings, default_plurals = catalog(RES / "values" / "strings.xml")
-        self.assertGreaterEqual(len(default_strings), 140, "values/strings.xml was not read")
-        self.assertTrue(default_plurals, "the plurals were not read")
+        # Thira's values/strings.xml holds 71 strings (2026-12-06), against the Java launcher's 140+, so the
+        # floor follows it; it still fails a reader that read nothing or only a fragment of the file.
+        self.assertGreaterEqual(len(default_strings), 60, "values/strings.xml was not read")
         self.assertTrue(any(specifiers(body) for body in default_strings.values()),
                         "no specifier was read out of values/strings.xml")
-        folders = [p for p in RES.iterdir() if p.is_dir() and p.name.startswith("values-")]
-        self.assertGreaterEqual(len(folders), 30, "the language folders were not read")
-        pairs = with_specifiers = 0
-        for folder in folders:
-            strings, _ = catalog(folder / "strings.xml")
-            for name, body in strings.items():
-                if name in default_strings:
-                    pairs += 1
-                    if specifiers(default_strings[name]):
-                        with_specifiers += 1
-        self.assertGreaterEqual(pairs, 3000, "the translated strings were not read")
-        self.assertGreaterEqual(with_specifiers, 500, "the strings with specifiers were not found")
+        # Thira has one language and no <plurals> (2026-12-06), so the floors on plurals, on the
+        # values-* language folders and on the translated pairs and their specifiers are gone; the
+        # translation check above still runs over whatever values-* folders the tree gains.
         calls = call_sites()
-        self.assertGreaterEqual(len(calls), 40, "the call sites were not read")
-        # The call reader has to count arguments, not only find calls: several calls in the launcher hand
-        # two or three, and a reader that stopped at the resource id would report none of them.
-        self.assertGreaterEqual(len([1 for _, _, _, given in calls if given >= 2]), 3,
+        # The Kotlin sources hold 28 getString calls on R.string (2026-12-06).
+        self.assertGreaterEqual(len(calls), 25, "the call sites were not read")
+        # The call reader has to count arguments, not only find calls: two calls in the launcher hand
+        # two or three (weather_line, ambient_weather), and a reader that stopped at the resource id
+        # would report none of them.
+        self.assertGreaterEqual(len([1 for _, _, _, given in calls if given >= 2]), 2,
                                 "no call was read as handing the string it formats two arguments")
 
 

@@ -33,7 +33,7 @@ stock HOME component. These existing settings were used together:
 }
 ```
 
-See [launcher and remote-key guidance](../launcher.md#remote-keys) for enabling
+See launcher and remote-key guidance for enabling
 the helper; configuration alone does not enable the accessibility service.
 `InputKeyService` was not enabled. The TV's original input handling was retained.
 

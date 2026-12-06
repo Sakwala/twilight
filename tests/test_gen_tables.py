@@ -4,8 +4,8 @@ Every list PR used to add rows to the same two tables, so each merge made the ot
 Now a PR adds only its folder and the script writes the rows. These tests run it on this repository (running
 it twice changes nothing, the tables come out in the same alphabetical order, the brand grid counts every
 folder once) and on small trees written here (a new folder gets its rows, the brand grid and the brands under
-it come out right, a README without a table is fine, a bad tv.json is refused, a --font path given from
-another folder reaches the card scripts, an old-style PR's rows become a tv.json).
+it come out right, a README without a table is fine, a bad tv.json is refused, an old-style
+ PR's rows become a tv.json).
 
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
@@ -26,7 +26,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_tables  # noqa: E402  (needs tools/ on the path first)
-from test_card_font_argument import shadow_dir  # noqa: E402  (a PIL that cannot be imported)
 
 START = "<!-- {}:start: generated -->"
 END = "<!-- {}:end -->"
@@ -72,17 +71,13 @@ EXAMPLES = f"""# Examples
 Notes for models that have no tested list yet: hand-written.
 """
 
-STATS = 'STATS = [("2", "TV MODELS"), ("2", "BRANDS"), ("2", "LANGUAGES"), ("1 KB", "LAUNCHER")]\n'
-
-
 def tree(tmp, lists):
-    """A small repository: the three files the script writes parts of, and one folder per (name, tv.json)."""
+    """A small repository: the two files the script writes parts of, and one folder per (name, tv.json)."""
     root = Path(tmp)
     (root / "examples").mkdir()
     (root / "tools").mkdir()
     (root / "README.md").write_text(README, encoding="utf-8")
     (root / "examples" / "README.md").write_text(EXAMPLES, encoding="utf-8")
-    (root / "tools" / "readme_stats.py").write_text(STATS, encoding="utf-8")
     for lang in ("de", "fr"):
         (root / f"launcher/app/src/main/res/values-{lang}").mkdir(parents=True)
         (root / f"launcher/app/src/main/res/values-{lang}/strings.xml").write_text("<resources/>\n")
@@ -160,7 +155,8 @@ class ThisRepositoryTest(unittest.TestCase):
         projector_lists = sum(1 for _, d in entries if d["brand"] in names)
         self.assertEqual(sum(n for _, _, n in top) + sum(bold) + len(plain) + projector_lists, len(entries))
         brands = len(top) + len(bold) + len(plain) + len(names)
-        self.assertIn(f"{len(entries)} TV models · {brands} brands · ", readme)
+        # README.md lost its card and count line on 2026-12-06; the grid still names every brand once.
+        self.assertEqual(brands, len(gen_tables.brands(entries)))
         self.assertEqual(summary, f"<summary>+{len(bold) + len(plain)} more brands and "
                                   f"{len(names)} projector brands</summary>")
 
@@ -179,23 +175,22 @@ class ThisRepositoryTest(unittest.TestCase):
         for brand, query, _ in top:
             self.assertEqual(query, gen_tables.quote(brand, safe=""))
 
-    def test_the_readme_has_no_table_and_the_translation_keeps_its_block(self):
+    def test_the_readme_has_no_table_only_its_brand_block(self):
+        # The translated READMEs, which carried the short table, were removed on 2026-12-06.
         texts = gen_tables.render(ROOT)
+        self.assertEqual(sorted(texts), sorted(gen_tables.OWNED))
         self.assertFalse(gen_tables.has_markers(texts["README.md"], "tv-table"))
-        self.assertIn("README.nl.md", texts)
-        self.assertEqual(section(texts["README.nl.md"], "tv-brands"), section(texts["README.md"], "tv-brands"))
+        self.assertTrue(section(texts["README.md"], "tv-brands"))
 
-    def test_both_tables_are_in_the_same_alphabetical_order(self):
+    def test_the_examples_table_is_in_alphabetical_order(self):
         texts = gen_tables.render(ROOT)
-        readme = [r.split(" | ")[0][2:] for r in section(texts["README.nl.md"], "tv-table")[2:]]
         examples = [r.split(" | ")[1] for r in section(texts["examples/README.md"], "tv-table")[2:]]
-        self.assertEqual(readme, examples)
-        self.assertEqual(readme, sorted(readme, key=str.casefold))
+        self.assertEqual(examples, sorted(examples, key=str.casefold))
 
     @unittest.skipUnless(os.environ.get("CLEANYOURTV_STRICT"), "tables are generated on merge; strict on main only")
     def test_the_committed_tables_are_sorted(self):
         # What main shows a reader, not only what the script would write.
-        for path, header, cell in (("README.nl.md", "| TV | OS |", 1), ("examples/README.md", "| Folder |", 2)):
+        for path, header, cell in (("examples/README.md", "| Folder |", 2),):
             with self.subTest(path=path):
                 lines = (ROOT / path).read_text(encoding="utf-8").split("\n")
                 start = next(i for i, l in enumerate(lines) if l.startswith(header))
@@ -207,12 +202,11 @@ class ThisRepositoryTest(unittest.TestCase):
                 self.assertGreaterEqual(len(rows), 200)
                 self.assertEqual(rows, sorted(rows, key=str.casefold), f"{path}: rows out of order")
 
-    def test_every_folder_has_a_row_in_both_tables(self):
+    def test_every_folder_has_a_row_in_the_examples_table(self):
         texts = gen_tables.render(ROOT)
         names = sorted(p.name for p in (ROOT / "examples").iterdir() if p.is_dir())
         rows = section(texts["examples/README.md"], "tv-table")[2:]
         self.assertEqual(sorted(re.match(r"\| `([^`]+)/`", r).group(1) for r in rows), names)
-        self.assertEqual(len(section(texts["README.nl.md"], "tv-table")) - 2, len(names))
 
 
 class GeneratorTest(unittest.TestCase):
@@ -237,8 +231,6 @@ class GeneratorTest(unittest.TestCase):
                 "|  |  |  |  |"])
             self.assertIn('"3 TV models · 2 brands · 3 languages · 1 KB launcher"', readme)
             self.assertIn("| **3 languages** | yes |", readme)
-            self.assertIn('("3", "TV MODELS"), ("2", "BRANDS"), ("3", "LANGUAGES")',
-                          (root / "tools/readme_stats.py").read_text(encoding="utf-8"))
             self.assertTrue(readme.endswith("Hand-written text stays.\n"))
             self.assertTrue(examples.endswith("Notes for models that have no tested list yet: hand-written.\n"))
 
@@ -284,7 +276,7 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn("<summary>+1 projector brands</summary>", block)
         self.assertIn("XGIMI projectors", block)
 
-    def test_a_readme_without_a_table_and_a_translation_are_written(self):
+    def test_a_readme_without_a_table_is_written_and_a_translation_is_not(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = tree(tmp, [("tcl-a", tv("TCL A", "TCL"))])
             no_table = README.replace(README[README.index("<details>"):README.index("</details>") + 10], "")
@@ -294,10 +286,9 @@ class GeneratorTest(unittest.TestCase):
             readme = (root / "README.md").read_text(encoding="utf-8")
             dutch = (root / "README.nl.md").read_text(encoding="utf-8")
             self.assertNotIn("tv-table", readme)
-            self.assertEqual(section(dutch, "tv-brands"), section(readme, "tv-brands"))
-            self.assertEqual(section(dutch, "tv-table")[2:], ["| TCL A | Android TV 11 |"])
+            # The translated READMEs were removed on 2026-12-06: one left in a checkout is not written.
+            self.assertEqual(dutch, README)
             self.assertEqual(run(root, "--check")[0], 0)
-            # Without the translation the run is the same for the other files.
             (root / "README.nl.md").unlink()
             self.assertEqual(run(root, "--check")[0], 0)
 
@@ -406,7 +397,7 @@ class GeneratorTest(unittest.TestCase):
                 data[key] = f"X [note]({target})"
                 root = tree(tmp, [("x-1", data)])
                 (root / "examples" / target).write_text("Not the URL's decoded target.\n", encoding="utf-8")
-                pages = [root / "README.md", root / "examples/README.md", root / "tools/readme_stats.py"]
+                pages = [root / "README.md", root / "examples/README.md"]
                 before = [p.read_bytes() for p in pages]
                 code, output = run(root)
                 self.assertEqual(code, 2)
@@ -444,30 +435,6 @@ class GeneratorTest(unittest.TestCase):
             (root / "examples/README.md").write_text("# Examples\n", encoding="utf-8")
             with self.assertRaisesRegex(gen_tables.Problem, "tv-table:start"):
                 gen_tables.render(root)
-
-
-class FontTest(unittest.TestCase):
-    def test_a_font_path_from_another_folder_reaches_the_card_scripts(self):
-        # --font is checked from where the script is run, and the card scripts run in the checkout.
-        with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "repo").mkdir()
-            root = tree(Path(tmp) / "repo", [("tcl-a", tv("TCL A", "TCL"))])
-            # The real script, whose counts this tree changes, so --font hands it the font. It publishes
-            # through tools/picture_file.py, imported from beside it.
-            shutil.copy(ROOT / "tools" / "readme_stats.py", root / "tools" / "readme_stats.py")
-            shutil.copy(ROOT / "tools" / "picture_file.py", root / "tools" / "picture_file.py")
-            # A checkout has docs/, where the picture goes: the script names the folder it cannot find.
-            (root / "docs").mkdir()
-            caller = Path(tmp) / "caller"
-            caller.mkdir()
-            (caller / "Fredoka.ttf").write_bytes(b"")
-            (Path(tmp) / "no-pillow").mkdir()
-            env = dict(os.environ, PYTHONPATH=shadow_dir(Path(tmp) / "no-pillow"))
-            done = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_tables.py"), "--root", str(root),
-                                   "--font", "Fredoka.ttf"], cwd=caller, env=env, capture_output=True, text=True)
-        self.assertNotIn("cannot open the font at", done.stderr, "the card script looked for the font in the checkout")
-        # Pillow is hidden, so the script stops at its Pillow line: it got past the font.
-        self.assertIn("needs Pillow", done.stderr, done.stderr)
 
 
 class AdoptTest(unittest.TestCase):

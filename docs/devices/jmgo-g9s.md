@@ -17,7 +17,7 @@ commented out below until the remote's Input key has been checked with it off.
   Because `com.jmgo.tv` answers HOME, the Home guard would count it as a usable fallback. Do **not**
   put `com.jmgo.launcher` in a debloat list: install the replacement first, confirm it owns Home,
   then disable the stock launcher
-  (`launcher/build-and-install.ps1 -StockLauncher com.jmgo.launcher`).
+  (cleanyourtv's Windows launcher installer, not in this fork, with `-StockLauncher com.jmgo.launcher`).
 - No antenna or tuner. `com.jmgo.tv` only opens HDMI/AV sources; there is no Live TV tuner app to
   point `live_tv_package` at.
 - Pass `com.jmgo.launcher` to `tools/restore.sh` / `restore.ps1 -Stock` when undoing.

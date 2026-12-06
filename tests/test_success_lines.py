@@ -1,4 +1,4 @@
-"""b64push.py and manage.py take the TV's success marker only as a line of its own.
+"""b64push.py takes the TV's success marker only as a line of its own.
 
 b64push.py moves the verified copy with `mv -f <part> <target> && echo moved` and counted the move as done
 when "moved" appeared anywhere in the answer. A refused move names its paths, so a target such as
@@ -10,9 +10,7 @@ The fake tools/tv.py answers in Python, with no shell, so these cases also run o
 
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
-import contextlib
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
@@ -21,11 +19,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
-import manage  # noqa: E402
 
 # Answers b64push.py's commands the way toybox does, without running them; the move is refused.
 FAKE_TV = r'''
@@ -88,45 +83,6 @@ class B64PushMovedLineTest(unittest.TestCase):
         self.assertTrue(any(c.startswith("cp ") for c in self.commands()),
                         "a refused move goes on to the copy fallback")
         self.assertIn("may be incomplete", result.stderr)
-
-
-class ManagePmSuccessLineTest(unittest.TestCase):
-    def call(self, operation, *args):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            return operation(*args)
-
-    def install(self, answer):
-        item = {"id": "jewish-calendar", "script": None}
-        with mock.patch.object(manage, "run", return_value=0), \
-                mock.patch.object(manage, "tv_python", return_value="fake-python"), \
-                mock.patch.object(manage, "tv", return_value=answer):
-            return self.call(manage.install_addon, item, [])
-
-    def test_a_failure_that_names_a_success_package_is_a_failure(self):
-        answer = ("Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.example.Success signatures do "
-                  "not match previously installed version; ignoring!]\n")
-        self.assertEqual(self.install(answer), 1)
-
-    def test_pm_success_line_still_counts(self):
-        self.assertEqual(self.install("Success\n"), 0)
-        self.assertEqual(self.install("\tpkg: /data/local/tmp/addon.apk\r\nSuccess\r\n"), 0)
-
-    def test_the_success_line_is_trimmed_of_the_whitespace_around_it(self):
-        self.assertEqual(self.install("  Success \t\n"), 0)
-
-    def remove(self, answer):
-        item = {"id": "x", "kind": "add-on", "package": "com.example.addon"}
-        with mock.patch.object(manage, "find", return_value=item), \
-                mock.patch.object(manage, "tv", return_value=answer):
-            return self.call(manage.cmd_remove, "x")
-
-    def test_remove_reads_the_same_line(self):
-        self.assertEqual(self.remove("Failure [DELETE_FAILED_INTERNAL_ERROR]\n"), 1)
-        self.assertEqual(self.remove("Success\n"), 0)
-
-    def test_a_removal_failure_that_names_a_success_package_is_a_failure(self):
-        self.assertEqual(self.remove("Failure [DELETE_FAILED_DEVICE_POLICY_MANAGER: com.example.Success]\n"), 1)
 
 
 if __name__ == "__main__":

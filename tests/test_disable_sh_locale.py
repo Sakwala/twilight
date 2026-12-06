@@ -34,8 +34,8 @@ SYNC = ROOT / "addons" / "photo-screensaver" / "sync.sh"
 PUSH = ROOT / "addons" / "startup-branding" / "push-image.sh"
 
 # The five scripts that judge a name with an ASCII range today: three under tools/, two in the add-ons.
-PINNED = ("addons/photo-screensaver/sync.sh", "addons/startup-branding/push-image.sh",
-          "tools/disable.sh", "tools/restore.sh", "tools/theme.sh")
+# theme.sh and the add-ons' sync.sh and push-image.sh left the tree with the Thira port.
+PINNED = ("tools/disable.sh", "tools/restore.sh")
 
 # The marks that make a line an ASCII-range regex rather than a `case` glob: a `=~` match, a grep or sed
 # run, or a variable holding a pattern (PKG_RE=, NAME_RE=). A drive-letter glob such as
@@ -132,53 +132,6 @@ class ShellLocale(unittest.TestCase):
             out = subprocess.run(["bash", str(SCRIPT), str(lst)], capture_output=True, text=True,
                                  env=env, timeout=60)
         self.assertNotIn("not a package name", out.stdout + out.stderr)
-
-    @unittest.skipIf(sys.platform == "win32", "needs bash and a POSIX locale")
-    def test_turkish_locale_does_not_refuse_a_wallpaper_name_with_an_i(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            locale = turkish_locale(tmp)
-            if locale is None:
-                self.skipTest("tr_TR.UTF-8 is neither generated here nor buildable with localedef")
-            theme = Path(tmp) / "aerial"
-            (theme / "wallpapers").mkdir(parents=True)
-            (theme / "config.json").write_text("{}", encoding="utf-8")
-            # A shipped theme's own caption, with the i in "sunrise" that the range dropped.
-            (theme / "wallpapers" / "01-northern-europe-sunrise.jpg").write_bytes(b"\xff\xd8\xff")
-            env = dict(os.environ, LC_ALL="tr_TR.UTF-8", LANG="tr_TR.UTF-8", TV_HOST="tv.local", **locale)
-            out = subprocess.run(["bash", str(THEME), str(theme)], capture_output=True, text=True,
-                                 env=env, timeout=120)
-        self.assertNotIn("unsupported wallpaper filename", out.stdout + out.stderr)
-
-    @unittest.skipIf(sys.platform == "win32", "needs bash and a POSIX locale")
-    def test_turkish_locale_does_not_refuse_a_picture_name_with_an_i(self):
-        """A folder of photos, one of them `trip.2023.12.02.jpg`: the sync sends it instead of stopping."""
-        with tempfile.TemporaryDirectory() as tmp:
-            locale = turkish_locale(tmp)
-            if locale is None:
-                self.skipTest("tr_TR.UTF-8 is neither generated here nor buildable with localedef")
-            script = stage_addon(tmp, SYNC, "photo-screensaver")
-            pictures = Path(tmp) / "pictures"
-            pictures.mkdir()
-            (pictures / "trip.2023.12.02.jpg").write_bytes(b"\xff\xd8\xff")
-            env = dict(os.environ, LC_ALL="tr_TR.UTF-8", LANG="tr_TR.UTF-8", TV_HOST="tv.local", **locale)
-            out = subprocess.run(["bash", str(script), str(pictures)], capture_output=True, text=True,
-                                 env=env, timeout=60)
-        self.assertNotIn("use letters, digits", out.stdout + out.stderr)
-        self.assertIn("sending trip.2023.12.02.jpg", out.stdout)
-
-    @unittest.skipIf(sys.platform == "win32", "needs bash and a POSIX locale")
-    def test_turkish_locale_does_not_refuse_to_delete_a_picture_name_with_an_i(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            locale = turkish_locale(tmp)
-            if locale is None:
-                self.skipTest("tr_TR.UTF-8 is neither generated here nor buildable with localedef")
-            script = stage_addon(tmp, PUSH, "startup-branding")
-            env = dict(os.environ, LC_ALL="tr_TR.UTF-8", LANG="tr_TR.UTF-8", TV_HOST="tv.local", **locale)
-            out = subprocess.run(["bash", str(script), "--delete", "image.png"], capture_output=True,
-                                 text=True, env=env, timeout=60)
-        self.assertNotIn("not a picture name", out.stdout + out.stderr)
-        self.assertIn("deleted image.png", out.stdout)
-
 
 if __name__ == "__main__":
     unittest.main()

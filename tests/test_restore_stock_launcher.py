@@ -182,11 +182,8 @@ class RestoreStockLauncherTest(unittest.TestCase):
 class StockLaunchersInStepTest(unittest.TestCase):
     def test_recovery_knows_the_stock_launchers_build_and_install_knows(self):
         sh = (ROOT / "launcher" / "build-and-install.sh").read_text(encoding="utf-8")
-        ps1 = (ROOT / "launcher" / "build-and-install.ps1").read_text(encoding="utf-8")
         sh_known = re.search(r'^KNOWN_STOCK_LAUNCHERS="([^"]+)"', sh, re.M).group(1).split()
-        ps1_known = re.findall(r"'([^']+)'", re.search(r"^\$knownStock = @\(([^)]*)\)", ps1, re.M).group(1))
         self.assertEqual(list(recovery.STOCK_LAUNCHERS), sh_known)
-        self.assertEqual(list(recovery.STOCK_LAUNCHERS), ps1_known)
 
 
 if __name__ == "__main__":

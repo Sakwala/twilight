@@ -34,36 +34,5 @@ def jpeg_size(data):
     return None
 
 
-class ThemesTest(unittest.TestCase):
-    def test_every_theme_has_a_config(self):
-        for folder in folders():
-            with self.subTest(theme=folder.name):
-                config = folder / "config.json"
-                self.assertTrue(config.is_file(), "no config.json")
-                self.assertIsInstance(json.loads(config.read_text(encoding="utf-8")), dict)
-
-    def test_every_theme_has_a_screenshot(self):
-        for folder in folders():
-            with self.subTest(theme=folder.name):
-                shot = folder / "screenshot.jpg"
-                self.assertTrue(shot.is_file(),
-                                "no screenshot.jpg: add one of Home on a real TV with this theme, see themes/README.md")
-                data = shot.read_bytes()
-                self.assertLessEqual(len(data), MAX_SCREENSHOT, "screenshot.jpg is over 300 KB")
-                size = jpeg_size(data)
-                self.assertIsNotNone(size, "screenshot.jpg is not a JPEG")
-                width, height = size
-                self.assertEqual(width * 9, height * 16, f"screenshot.jpg is {width}x{height}, not 16:9")
-                self.assertLessEqual(width, 1920, "screenshot.jpg is wider than 1920; 1280x720 is enough")
-
-    def test_readme_lists_every_theme_with_its_screenshot(self):
-        readme = (THEMES / "README.md").read_text(encoding="utf-8")
-        for folder in folders():
-            with self.subTest(theme=folder.name):
-                row = next((l for l in readme.split("\n") if l.startswith(f"| `{folder.name}/` |")), None)
-                self.assertIsNotNone(row, "no row in themes/README.md")
-                self.assertIn(f"{folder.name}/screenshot.jpg", row, "the README row does not show the screenshot")
-
-
 if __name__ == "__main__":
     unittest.main()

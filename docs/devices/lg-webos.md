@@ -5,7 +5,7 @@
 > TV's own privacy settings plus DNS filtering on your network, with a firewall rule so the TV
 > cannot go around the filter. For the settings, see
 > [cleanyour.tv/not-android](https://cleanyour.tv/not-android#lg-2026). For alternative Home screens
-> built for webOS, see [SHOWCASE.md](../../SHOWCASE.md#other-platforms-fire-tv-and-lg-webos).
+> built for webOS, see SHOWCASE.md.
 
 One owner's notes from a Mac on the same network, reported in
 [#3092](https://github.com/Gathin23/cleanyourtv/issues/3092) by
@@ -43,7 +43,7 @@ connect to.
 - **No screenshot.** There is no capture API over SSAP, so the remote-key-and-screenshot loop
   that `tools/tv.py --screenshot` drives has no webOS counterpart.
 - **No Home takeover.** No third-party app can take the Home button on webOS. The webOS editions in
-  [SHOWCASE.md](../../SHOWCASE.md#other-platforms-fire-tv-and-lg-webos) open from the app bar or a
+  SHOWCASE.md open from the app bar or a
   Quick Access key, not from Home.
 
 ## The settings, with the remote

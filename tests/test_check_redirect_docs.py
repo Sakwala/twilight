@@ -49,7 +49,7 @@ KEEP_CAST = FOLDER / "debloat-keep-cast.txt"
 ACER = ROOT / "examples" / "acer-ar55ar2851udpro"
 ACER_LIST = ACER / "debloat.txt"
 STOCK = "com.google.android.apps.tv.launcherx"
-CUSTOM = "com.gathin.tvhome"
+CUSTOM = "dev.sakwala.thira"
 SETUPWRAITH = "com.google.android.tungsten.setupwraith"
 # `tools/check.py <list> [launcher]`, with the list's path as the docs write it (`<your tv>` included).
 CHECK = re.compile(r"tools/check\.py\s+(?P<list>examples/.+?\.txt)(?:\s+(?P<launcher>[A-Za-z_][\w.]*))?\s*$")
@@ -181,10 +181,10 @@ class TheDocumentedCommandOnTheRedirectTvTest(unittest.TestCase):
         # Everything debloat.txt names is installed, as on the sabrina; the keep-cast list is what
         # is disabled, and setupwraith and the screensaver pair stay on.
         claimants = [f"{STOCK}/.home.HomeActivity", f"{SETUPWRAITH}/.RecoveryActivity",
-                     f"{CUSTOM}/.MainActivity", "com.android.tv.settings/.system.FallbackHome"]
+                     f"{CUSTOM}/.home.HomeActivity", "com.android.tv.settings/.system.FallbackHome"]
         installed = self.listed + self.kept + [STOCK, CUSTOM, "com.android.tv.settings"]
         if not launcher_installed:
-            claimants.remove(f"{CUSTOM}/.MainActivity")
+            claimants.remove(f"{CUSTOM}/.home.HomeActivity")
             installed.remove(CUSTOM)
         self.state_path.write_text(json.dumps({
             "installed": installed, "disabled": list(self.listed),
@@ -225,7 +225,7 @@ class TheDocumentedCommandOnTheRedirectTvTest(unittest.TestCase):
         # the Acer do not keep, so the run fails there and the next one reports the same drift.
         self.tv()
         self.run_check("--fix", str(KEEP_CAST))
-        self.assertEqual([f"cmd package set-home-activity --user 0 {CUSTOM}/.MainActivity"], self.sent())
+        self.assertEqual([f"cmd package set-home-activity --user 0 {CUSTOM}/.home.HomeActivity"], self.sent())
 
     def test_the_documented_command_comes_back_clean(self):
         # The list as written too, not only the launcher: the right argument on the folder's other

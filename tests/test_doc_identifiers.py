@@ -172,12 +172,6 @@ class DocIdentifiersTest(unittest.TestCase):
                      "examples/tcl-50dp660/debloat.txt", "docs/devices/tcl-50dp660.txt"):
             self.assertIn(page, read)
         self.assertIn(".sh", SUFFIXES, "a folder's own scripts are read too")
-        # The add-ons: a page here hands out the command that pastes a log into the tree, and the
-        # scripts beside it carry the TV's address in the commands a reader copies.
-        for page in ("addons/tv-inspector/README.md", "addons/wake-app/build-and-install.sh"):
-            self.assertIn(page, read)
-        self.assertGreaterEqual(len([page for page in read if page.startswith("addons/")]), 30,
-                                "every add-on folder's pages and scripts")
 
     def test_an_add_on_page_is_held_to_the_same_rule(self):
         # A stand-in tree: the guard has to reach into addons/, which it did not read before.

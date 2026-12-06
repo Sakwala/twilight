@@ -146,15 +146,6 @@ class EveryPage(unittest.TestCase):
         self.assertIn("coocaa-home-shim", step)
         self.assertRegex(step, r"https://github\.com/[A-Za-z0-9_.-]+/coocaa-home-shim")
 
-    def test_the_note_still_builds_with_the_id_its_home_property_points_at(self):
-        # Step 1's gradle flag is the one launcher/app/build.gradle reads, and Step 3 points the
-        # property at the shim's package, so neither half can be renamed on its own.
-        text = NOTE.read_text(encoding="utf-8")
-        gradle = (ROOT / "launcher" / "app" / "build.gradle").read_text(encoding="utf-8")
-        self.assertIn("launcherApplicationId", gradle)
-        self.assertIn("-PlauncherApplicationId=com.coocaa.tvhome", text)
-        self.assertIn("com.ccos.tv.homepage", text)
-
 
 if __name__ == "__main__":
     unittest.main()

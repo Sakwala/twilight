@@ -20,7 +20,6 @@ TROUBLE = ROOT / "docs" / "TROUBLESHOOTING.md"
 EXAMPLES_README = ROOT / "examples" / "README.md"
 DISABLE_SH = ROOT / "tools" / "disable.sh"
 MANIFEST = ROOT / "launcher" / "app" / "src" / "main" / "AndroidManifest.xml"
-GRADLE = ROOT / "launcher" / "app" / "build.gradle"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 LAUNCHER = "com.gathin.tvhome"
@@ -82,15 +81,6 @@ def cvte_bullet():
                   "- **Black screen at every boot after the launcher change")
 
 
-def application_id():
-    """The launcher's package name, what the manifest's `.MainActivity` expands to."""
-    gradle = GRADLE.read_text(encoding="utf-8")
-    match = re.search(r"launcherApplicationId'\)\.getOrElse\('([^']+)'\)", gradle)
-    if match:
-        return match.group(1)
-    return re.search(r"namespace '([^']+)'", gradle).group(1)
-
-
 def manifest_components(text):
     """[(name, home, direct_boot_aware)] for every component of a manifest.
 
@@ -122,9 +112,10 @@ def recipe_commands():
 
     Read out of the bullet rather than copied, so a command the bullet changes has to be changed in
     the note as well; the backslash before a quote (the bullet escapes it for `grep -o`) is dropped.
+    The placeholder is filled with the package #1350 ran them against.
     The resolver command in the same bullet is left out: the note's Home section already carries it.
     """
-    commands = [command.replace("<new.launcher.package>", application_id()).replace("\\", "")
+    commands = [command.replace("<new.launcher.package>", LAUNCHER).replace("\\", "")
                 for command in re.findall(r"tools/tv\.py '([^']+)'", cvte_bullet())]
     return [c for c in commands if "query-activities" in c or "DIRECT_BOOT_AWARE" in c]
 
@@ -187,45 +178,6 @@ class ThomsonNoteTest(unittest.TestCase):
         # started handing the board over would need a run on the TV behind it.
         self.assertIsNone(re.search(r"pm disable-user[^\n]*" + re.escape(STOCK), note_text()))
         self.assertIn("not been tried", note_text())
-
-
-class DirectBootClaimTest(unittest.TestCase):
-    """The CVTE bullet's claim about this launcher, against the manifest that has to back it.
-
-    The bullet used to say "This repo's launcher is direct-boot-aware", which reads as "the Home
-    activity can start before the first unlock". The manifest says otherwise: one service carries
-    the flag, the activity that answers HOME does not, so the package-level dump answers PARTIALLY
-    and cannot settle the question on a set with no FallbackHome.
-    """
-
-    def setUp(self):
-        self.components = manifest_components(MANIFEST.read_text(encoding="utf-8"))
-        self.home = [name for name, home, _ in self.components if home]
-        self.aware = [name for name, _, aware in self.components if aware]
-
-    def test_the_manifest_is_one_home_activity_a_second_component_marks_aware(self):
-        # Both facts the corrected bullet rests on. If either changes, the bullet and the note have
-        # to be read again rather than left describing a launcher that no longer exists.
-        self.assertGreaterEqual(len(self.components), 8, "the manifest read as almost nothing")
-        self.assertEqual(len(self.home), 1, "the launcher declares one HOME activity")
-        self.assertTrue(self.aware, "no component declares directBootAware: the answer is not PARTIALLY")
-        self.assertNotIn(self.home[0], self.aware,
-                         "the launcher's HOME activity now declares directBootAware: the CVTE bullet and "
-                         "docs/devices/thomson-40fg2s14w.md have to be updated with it")
-
-    def test_the_bullet_names_the_component_that_carries_the_flag(self):
-        cvte = cvte_bullet()
-        for name in self.aware:
-            with self.subTest(component=name):
-                self.assertIn(name.lstrip("."), cvte.replace("`", ""),
-                              "the bullet must say which component is direct-boot aware")
-
-    def test_the_bullet_names_the_home_activity_that_does_not(self):
-        cvte = cvte_bullet().replace("`", "")
-        self.assertIn(self.home[0].lstrip("."), cvte,
-                      "the bullet must name the Home activity it is talking about")
-        self.assertIn("PARTIALLY_DIRECT_BOOT_AWARE", cvte,
-                      "the package-level answer has to be in the bullet, or a reader takes it as a yes")
 
 
 class ManifestReaderTest(unittest.TestCase):

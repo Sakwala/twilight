@@ -350,7 +350,8 @@ class DocumentationTest(unittest.TestCase):
     def test_readme_lists_the_tool_and_what_it_cannot_say(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("[`tools/privacy.py`](tools/privacy.py)", readme)
-        self.assertIn("What the audit cannot do is prove intent", readme)
+        guide = (ROOT / "docs" / "privacy.md").read_text(encoding="utf-8")
+        self.assertIn("What the audit cannot do is prove intent", guide)
 
 
 if __name__ == "__main__":

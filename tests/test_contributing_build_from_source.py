@@ -27,16 +27,16 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "CONTRIBUTING.md"
 CI = ROOT / ".github/workflows/ci.yml"
-BUILD_GRADLE = ROOT / "launcher/app/build.gradle"
+BUILD_GRADLE = ROOT / "launcher/app/build.gradle.kts"
 
-HEADING = "## 2. Improve the launcher"
+HEADING = "## 2. Improve Thira"  # was "Improve the launcher" before Thira replaced it
 # The launcher job's size check, in the form ci.yml writes it:
 #   size=$(stat -c %s launcher/app/build/outputs/apk/release/app-release.apk)
 #   test "$size" -lt 589824
 STAT_LINE = re.compile(r"size=\$\(stat -c %s ([^)\s]+)\)")
 LIMIT_LINE = re.compile(r'test "\$size" -lt (\d+)')
 JOB_HEAD = re.compile(r"^  ([a-z][a-z0-9-]*):\s*$", re.M)
-COMPILE_SDK = re.compile(r"^\s*compileSdk\s+(\d+)\s*$", re.M)
+COMPILE_SDK = re.compile(r"^\s*compileSdk\s*=\s*(\d+)\s*$", re.M)  # Kotlin DSL
 
 # What the route needs to say, each with the reason it is on the list.
 NEEDED = {
@@ -119,7 +119,7 @@ def size_limit(ci_text):
 def compile_sdk():
     m = COMPILE_SDK.search(BUILD_GRADLE.read_text(encoding="utf-8"))
     if not m:
-        raise AssertionError("launcher/app/build.gradle no longer states compileSdk, so the platform is unknown")
+        raise AssertionError("launcher/app/build.gradle.kts no longer states compileSdk, so the platform is unknown")
     return m.group(1)
 
 
@@ -172,19 +172,19 @@ class ContributingBuildTest(unittest.TestCase):
     # page that only installs on a TV is reported.
 
     def test_a_wrapped_phrase_is_read(self):
-        page = ("## 2. Improve the launcher\n\nFrom launcher/, ./gradlew --no-daemon\n"
+        page = ("## 2. Improve Thira\n\nFrom launcher/, ./gradlew --no-daemon\n"
                 "assembleRelease leaves the APK in launcher/app/build/outputs/apk/release.\n"
                 "Set ANDROID_HOME or write local.properties, and use a JDK with jlink.\n\n## 3. Next\n")
         self.assertEqual([], missing(page))
 
     def test_another_section_is_not_read(self):
         page = ("## 1. Add your TV model\n\n./gradlew assembleRelease with ANDROID_HOME, local.properties "
-                "and jlink.\n\n## 2. Improve the launcher\n\nBuild with build-and-install.sh.\n\n## 3. Next\n")
+                "and jlink.\n\n## 2. Improve Thira\n\nBuild with build-and-install.sh.\n\n## 3. Next\n")
         self.assertEqual(sorted(NEEDED), sorted(missing(page)),
                          "the launcher section was read from another heading's text")
 
     def test_a_page_that_only_installs_on_a_tv_is_reported(self):
-        page = ("## 2. Improve the launcher\n\nBuild with `TV_HOST=<ip> launcher/build-and-install.sh`.\n\n"
+        page = ("## 2. Improve Thira\n\nBuild with `TV_HOST=<ip> launcher/build-and-install.sh`.\n\n"
                 "## 3. Next\n")
         self.assertEqual(sorted(NEEDED), sorted(missing(page)))
 

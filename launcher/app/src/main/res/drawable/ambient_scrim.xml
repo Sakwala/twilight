@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The soft dark panel behind the ambient screen's text while a picture is shown. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/ambient_scrim_radius" />
+    <solid android:color="@color/ambient_scrim" />
+</shape>
