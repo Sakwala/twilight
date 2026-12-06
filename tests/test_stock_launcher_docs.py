@@ -1,8 +1,8 @@
 """The README names every stock launcher the install scripts will disable.
 
 `launcher/build-and-install.sh` only disables a stock launcher they recognise:
-`KNOWN_STOCK_LAUNCHERS` holds five packages (Android TV's `tvlauncher`, Google TV's `launcherx`, the
-older `leanbacklauncher`, Xiaomi's PatchWall `com.mitv.tvhome` and Amlogic's `com.droidlogic.mboxlauncher`). Anything else stops the script and
+`KNOWN_STOCK_LAUNCHERS` holds six packages (Android TV's `tvlauncher`, Google TV's `launcherx`, the
+older `leanbacklauncher`, Xiaomi's PatchWall `com.mitv.tvhome`, Amlogic's `com.droidlogic.mboxlauncher` and Zeasn's `com.zeasn.launcher`). Anything else stops the script and
 asks for `STOCK_LAUNCHER=<package>`, which is what the README's "How the scripts protect Home" block
 tells an owner to expect.
 
@@ -45,6 +45,9 @@ class Scripts(unittest.TestCase):
         self.assertGreaterEqual(len(known), 2, "KNOWN_STOCK_LAUNCHERS did not read as a list")
         for pkg in known:
             self.assertRegex(pkg, r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")
+
+    def test_bash_script_recognises_the_zeasn_launcher(self):
+        self.assertIn("com.zeasn.launcher", sh_known())
 
 
 class Readme(unittest.TestCase):
