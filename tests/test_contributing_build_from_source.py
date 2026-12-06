@@ -29,7 +29,7 @@ PAGE = ROOT / "CONTRIBUTING.md"
 CI = ROOT / ".github/workflows/ci.yml"
 BUILD_GRADLE = ROOT / "launcher/app/build.gradle.kts"
 
-HEADING = "## 2. Improve Thira"  # was "Improve the launcher" before Thira replaced it
+HEADING = "## 2. Improve Twilight"  # was "Improve the launcher" before Twilight replaced it
 # The launcher job's size check, in the form ci.yml writes it:
 #   size=$(stat -c %s launcher/app/build/outputs/apk/release/app-release.apk)
 #   test "$size" -lt 589824
@@ -172,19 +172,19 @@ class ContributingBuildTest(unittest.TestCase):
     # page that only installs on a TV is reported.
 
     def test_a_wrapped_phrase_is_read(self):
-        page = ("## 2. Improve Thira\n\nFrom launcher/, ./gradlew --no-daemon\n"
+        page = ("## 2. Improve Twilight\n\nFrom launcher/, ./gradlew --no-daemon\n"
                 "assembleRelease leaves the APK in launcher/app/build/outputs/apk/release.\n"
                 "Set ANDROID_HOME or write local.properties, and use a JDK with jlink.\n\n## 3. Next\n")
         self.assertEqual([], missing(page))
 
     def test_another_section_is_not_read(self):
         page = ("## 1. Add your TV model\n\n./gradlew assembleRelease with ANDROID_HOME, local.properties "
-                "and jlink.\n\n## 2. Improve Thira\n\nBuild with build-and-install.sh.\n\n## 3. Next\n")
+                "and jlink.\n\n## 2. Improve Twilight\n\nBuild with build-and-install.sh.\n\n## 3. Next\n")
         self.assertEqual(sorted(NEEDED), sorted(missing(page)),
                          "the launcher section was read from another heading's text")
 
     def test_a_page_that_only_installs_on_a_tv_is_reported(self):
-        page = ("## 2. Improve Thira\n\nBuild with `TV_HOST=<ip> launcher/build-and-install.sh`.\n\n"
+        page = ("## 2. Improve Twilight\n\nBuild with `TV_HOST=<ip> launcher/build-and-install.sh`.\n\n"
                 "## 3. Next\n")
         self.assertEqual(sorted(NEEDED), sorted(missing(page)))
 

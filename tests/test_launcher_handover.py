@@ -18,7 +18,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK_HOME = "com.google.android.tvlauncher/.MainActivity"
-NEW_HOME = "dev.sakwala.thira/.home.HomeActivity"
+NEW_HOME = "dev.sakwala.twilight/.home.HomeActivity"
 FOREIGN_HOME = "com.unknown.oem.launcher/.Home"
 
 # Stands in for tools/tv.py: a TV that answers shell commands and keeps the state the script changes.
@@ -54,10 +54,10 @@ def run(command):
         return "Success\n"
     if "am start" in command:
         if state["start_fails"]:
-            return ("Starting: Intent { cmp=dev.sakwala.thira/.home.HomeActivity }\n"
+            return ("Starting: Intent { cmp=dev.sakwala.twilight/.home.HomeActivity }\n"
                     "Error: Activity not started, unable to resolve Intent\n")
-        return ("Starting: Intent { cmp=dev.sakwala.thira/.home.HomeActivity }\n"
-                "Status: ok\nActivity: dev.sakwala.thira/.home.HomeActivity\n")
+        return ("Starting: Intent { cmp=dev.sakwala.twilight/.home.HomeActivity }\n"
+                "Status: ok\nActivity: dev.sakwala.twilight/.home.HomeActivity\n")
     if "pm disable-user" in command:
         if state["disable_fails"]:
             return "Error: java.lang.SecurityException\n"
@@ -139,9 +139,9 @@ sys.exit(main())
 '''.replace("STOCK", repr(STOCK_HOME)).replace("NEW", repr(NEW_HOME)).replace("FOREIGN", repr(FOREIGN_HOME))
 
 
-# Thira's build file and HOME activity, in the shape launcher/app has them; the script reads both.
-GRADLE_KTS = ('android {\n    namespace = "dev.sakwala.thira"\n    defaultConfig {\n'
-              '        applicationId = "dev.sakwala.thira"\n        minSdk = 26\n    }\n}\n')
+# Twilight's build file and HOME activity, in the shape launcher/app has them; the script reads both.
+GRADLE_KTS = ('android {\n    namespace = "dev.sakwala.twilight"\n    defaultConfig {\n'
+              '        applicationId = "dev.sakwala.twilight"\n        minSdk = 26\n    }\n}\n')
 MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
@@ -281,11 +281,11 @@ class HandoverTest(unittest.TestCase):
         self.assertIsNotNone(self.record())
 
     def test_stock_launcher_none_with_home_key_service_is_refused(self):
-        # Thira has no Home-key accessibility service, so asking for one stops before anything reaches the TV.
+        # Twilight has no Home-key accessibility service, so asking for one stops before anything reaches the TV.
         result, state = self.handover(set_home_fails=True,
                                       env_extra={"STOCK_LAUNCHER": "none", "HOME_KEY_SERVICE": "1"})
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("ERROR: HOME_KEY_SERVICE is set, but Thira does not have that helper yet; "
+        self.assertIn("ERROR: HOME_KEY_SERVICE is set, but Twilight does not have that helper yet; "
                       "nothing was sent to the TV.", result.stderr)
         self.assertEqual(state["commands"], [])
         self.assertFalse(state["stock_disabled"])
@@ -296,7 +296,7 @@ class HandoverTest(unittest.TestCase):
         result, state = self.handover(set_home_fails=True, env_extra={"STOCK_LAUNCHER": "none"})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"Home stays {STOCK_HOME}", result.stdout)
-        self.assertIn("Thira has no Home-key helper yet, so nothing sends the Home button here.", result.stdout)
+        self.assertIn("Twilight has no Home-key helper yet, so nothing sends the Home button here.", result.stdout)
         self.assertIn("Installed.", result.stdout)
         commands = state["commands"]
         self.assertFalse(any("HomeKeyService" in c or "accessibility" in c for c in commands))

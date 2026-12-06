@@ -7,8 +7,8 @@ plugins {
 
 // Release signing key lives outside the repository.
 val keyPropsFile = file(
-    System.getenv("THIRA_KEY_PROPERTIES")
-        ?: "${System.getProperty("user.home")}/.android/thira-keystore.properties"
+    System.getenv("TWILIGHT_KEY_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.android/twilight-keystore.properties"
 )
 val keyProps = Properties()
 val haveReleaseKey = keyPropsFile.isFile
@@ -19,11 +19,11 @@ if (haveReleaseKey) {
 }
 
 android {
-    namespace = "dev.sakwala.thira"
+    namespace = "dev.sakwala.twilight"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.sakwala.thira"
+        applicationId = "dev.sakwala.twilight"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

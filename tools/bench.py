@@ -192,7 +192,7 @@ class TV:
         return self.shell(command).strip() == ""
 
     def home_component(self):
-        """The component that answers HOME, e.g. dev.sakwala.thira/.home.HomeActivity."""
+        """The component that answers HOME, e.g. dev.sakwala.twilight/.home.HomeActivity."""
         out = self.shell(
             "cmd package resolve-activity --brief -a android.intent.action.MAIN "
             "-c android.intent.category.HOME", retry=True)
@@ -200,7 +200,7 @@ class TV:
         return lines[-1] if lines else None
 
     def focused_window(self):
-        """The window that has the focus, e.g. "u0 dev.sakwala.thira/...HomeActivity".
+        """The window that has the focus, e.g. "u0 dev.sakwala.twilight/...HomeActivity".
 
         The dump has several "mCurrentFocus"/"mFocusedApp" lines; only the one that names a
         window counts, and a popup (a menu left open) is a window of its own.

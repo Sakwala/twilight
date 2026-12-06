@@ -1,7 +1,7 @@
-"""Thira's source manifest declares exactly the permissions listed here; a new one is added here on purpose.
+"""Twilight's source manifest declares exactly the permissions listed here; a new one is added here on purpose.
 
 This was test_launcher_no_network, which held the Java launcher to no INTERNET permission and no
-network code. Thira needs the network (the weather and the album covers of what is playing), so that
+network code. Twilight needs the network (the weather and the album covers of what is playing), so that
 promise is gone; what stays is its second half: every permission is a grant an owner's TV is asked
 for, so the list in launcher/app/src/main/AndroidManifest.xml is pinned here exactly, each name beside
 the reason the manifest gives for it. A permission added to that source manifest fails this test until
@@ -24,7 +24,7 @@ ANDROID = "{http://schemas.android.com/apk/res/android}name"
 # later, which is how a TV-only manifest asks for a modern permission without the older one.
 PERMISSION_TAGS = ("uses-permission", "uses-permission-sdk-23")
 
-# What Thira ships today, {name: tag}, each with the reason its manifest comment gives.
+# What Twilight ships today, {name: tag}, each with the reason its manifest comment gives.
 SHIPPED = {
     # The weather service and the album cover of what is playing.
     "android.permission.INTERNET": "uses-permission",
@@ -40,7 +40,7 @@ SHIPPED = {
     "android.permission.KILL_BACKGROUND_PROCESSES": "uses-permission",
     # Only granted to a privileged system install: "Close" shuts an app completely.
     "android.permission.FORCE_STOP_PACKAGES": "uses-permission",
-    # Thira's settings change the TV's idle time before the ambient screen.
+    # Twilight's settings change the TV's idle time before the ambient screen.
     "android.permission.WRITE_SETTINGS": "uses-permission",
 }
 
@@ -67,7 +67,7 @@ class TreeTest(unittest.TestCase):
         names = permissions_in(MANIFEST.read_text(encoding="utf-8"))
         added = unreviewed_permissions(names)
         self.assertEqual([], added,
-                         "AndroidManifest.xml asks for %s, which Thira did not ship before: every "
+                         "AndroidManifest.xml asks for %s, which Twilight did not ship before: every "
                          "permission is shown on the owner's TV, so one is added to SHIPPED here together "
                          "with its reason" % ", ".join(added))
         self.assertEqual(SHIPPED, names)
@@ -98,7 +98,7 @@ class TheManifestReader(unittest.TestCase):
         text = self.manifest('<uses-permission-sdk-23 android:name="android.permission.INTERNET" />')
         self.assertEqual({"android.permission.INTERNET": "uses-permission-sdk-23"}, permissions_in(text))
 
-    def test_a_grant_thira_does_not_ship_is_reported(self):
+    def test_a_grant_twilight_does_not_ship_is_reported(self):
         text = self.manifest('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
                              '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />')
         self.assertEqual(["android.permission.BLUETOOTH_CONNECT"],

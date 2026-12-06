@@ -185,8 +185,8 @@ class DockerBuildGuideTest(unittest.TestCase):
     def test_the_guide_and_the_files_it_describes_are_all_there(self):
         for path in (GUIDE, SH, PS1, DOCKERFILE, INSTALL_SH):
             self.assertTrue(path.is_file(), f"{path.relative_to(ROOT)} is gone")
-        # Thira has no Windows install script; the launcher's install is the bash one only.
-        self.assertFalse(INSTALL_PS1.exists(), "launcher/build-and-install.ps1 was removed with the move to Thira")
+        # Twilight has no Windows install script; the launcher's install is the bash one only.
+        self.assertFalse(INSTALL_PS1.exists(), "launcher/build-and-install.ps1 was removed with the move to Twilight")
         self.assertIn("tools/docker-build.sh", self.page)
         self.assertIn("tools/docker-build.ps1", self.page)
         self.assertIn("tools/docker/Dockerfile", self.page)

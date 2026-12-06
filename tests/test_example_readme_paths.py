@@ -40,7 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_agents_md import ignored_prefixes  # noqa: E402  (the .gitignore folders both walks skip)
-from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
+from removed_in_twilight import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -210,7 +210,7 @@ class TheReaderTest(unittest.TestCase):
             self.assertEqual([("examples/demo-1/README.md", "launcher/build-and-install")], missing(root))
 
     def test_a_path_this_fork_removed_is_accepted_only_under_examples(self):
-        # tests/removed_in_thira.py: a list README may still name tools/theme.sh, which the Thira port removed;
+        # tests/removed_in_twilight.py: a list README may still name tools/theme.sh, which the Twilight port removed;
         # a path that never existed is still reported, and the same removed path named outside examples/
         # is not excused.
         with tempfile.TemporaryDirectory() as tmp:

@@ -29,7 +29,7 @@ from pathlib import Path
 # slug changes it for both readers at once.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_markdown_links import anchors
-from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
+from removed_in_twilight import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -170,7 +170,7 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual([], reference_problems(self.root))
 
     def test_a_removed_page_is_accepted_only_under_examples(self):
-        # tests/removed_in_thira.py: a list header may still name docs/switches.md, which the Thira port
+        # tests/removed_in_twilight.py: a list header may still name docs/switches.md, which the Twilight port
         # removed; a tool naming it is reported, and a page that never existed is reported in both.
         # The match is exact: a page under the removed themes/ that it never held is reported too.
         self.write("examples/one/debloat.txt", "# see docs/switches.md and themes/README.md\n# docs/never-was.md\n"

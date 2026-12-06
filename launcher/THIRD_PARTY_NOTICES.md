@@ -2,7 +2,7 @@
 
 ## cleanyourtv
 
-Parts of `app/src/main/java/dev/sakwala/thira/apps/TileArt.kt` and `TileMath.kt` (banner loading, the banner-shape test and the icon-on-tile idea) are translated to Kotlin from cleanyourtv, `launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java`.
+Parts of `app/src/main/java/dev/sakwala/twilight/apps/TileArt.kt` and `TileMath.kt` (banner loading, the banner-shape test and the icon-on-tile idea) are translated to Kotlin from cleanyourtv, `launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java`.
 
 - Project: https://github.com/Gathin23/cleanyourtv
 - Licence: MIT

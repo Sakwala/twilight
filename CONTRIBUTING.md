@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This repository is Thira, a home screen for Android TV in `launcher/`, on top of a
+Thanks for helping. This repository is Twilight, a home screen for Android TV in `launcher/`, on top of a
 fork of [cleanyourtv](https://github.com/Gathin23/cleanyourtv) and its per-TV lists, tools and prompt.
 
 Working with a coding agent? Point it at [`AGENTS.md`](AGENTS.md): the same rules, written for agents.
@@ -9,9 +9,9 @@ Working with a coding agent? Point it at [`AGENTS.md`](AGENTS.md): the same rule
 
 | Your idea | Where it goes |
 |---|---|
-| A change to Thira, a fix, docs, a tool fix | A pull request here (sections 2 and 3 below) |
+| A change to Twilight, a fix, docs, a tool fix | A pull request here (sections 2 and 3 below) |
 | A new or corrected TV list | Best sent upstream to [cleanyourtv](https://github.com/Gathin23/cleanyourtv) first: lists reach this fork by merge (section 1) |
-| A report that Thira runs, or does not run, on your TV | An issue here, with the model, the board, the Android version and what worked |
+| A report that Twilight runs, or does not run, on your TV | An issue here, with the model, the board, the Android version and what worked |
 
 ## 1. Add your TV model
 
@@ -38,7 +38,7 @@ those lists gets it; it reaches this fork with the next merge. The same steps fo
    while nothing else can take Home, so a list applied in the other order leaves that line enabled.
    Where a script needs the stock launcher, `tools/restore.sh` takes it as its second argument
    (`tools/restore.sh <list> <package>`) and `launcher/build-and-install.sh` takes it in the
-   environment, as `STOCK_LAUNCHER=<package>` (`none` keeps it enabled). Thira shows your Live TV app in
+   environment, as `STOCK_LAUNCHER=<package>` (`none` keeps it enabled). Twilight shows your Live TV app in
    its inputs row from `live_tv_package` in the TV's `config.json`.
 
 Never list packages to *uninstall*. Everything in this repo disables with `pm disable-user`, which
@@ -53,9 +53,9 @@ them may never boot again ([#884](https://github.com/Gathin23/cleanyourtv/issues
 `tools/disable.sh`, `disable.ps1` and `check.py --fix` refuse such a list outright, with no switch to
 override it.
 
-## 2. Improve Thira
+## 2. Improve Twilight
 
-Thira lives in `launcher/`, application id `dev.sakwala.thira`, `minSdk` 26. In every change:
+Twilight lives in `launcher/`, application id `dev.sakwala.twilight`, `minSdk` 26. In every change:
 
 - Kotlin and Android Views only. No Compose, no dependency-injection framework, no database, no Google
   Play Services, no image-loading library.
@@ -76,7 +76,7 @@ Build and install with `TV_HOST=<tv ip> launcher/build-and-install.sh` (see the 
 To build the APK without a TV, run `./gradlew --no-daemon assembleRelease` from `launcher/`. CI runs
 `./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease` there. The APK lands in
 `launcher/app/build/outputs/apk/release/app-release.apk`, and CI fails a release APK of 589,824 bytes
-(576 KB) or more: Thira is meant for TVs with 1 GB of memory.
+(576 KB) or more: Twilight is meant for TVs with 1 GB of memory.
 
 Two things stop a hand build. The JDK has to be a full JDK 17 or newer: a JRE answers `java -version` as a
 17 but has no `jlink`, which the Android Gradle plugin needs. And Gradle has to find the Android SDK, with
@@ -89,7 +89,7 @@ out of the tree.
 
 `PROMPT.md` is what most people will actually use. If your assistant got stuck somewhere, the fix
 usually belongs in the prompt as one extra sentence, not in a script. Keep it brand-neutral; put
-brand-specific knowledge in `examples/`. Tool fixes that are not about Thira are best sent to
+brand-specific knowledge in `examples/`. Tool fixes that are not about Twilight are best sent to
 cleanyourtv too.
 
 ## Pull requests

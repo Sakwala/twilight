@@ -1,0 +1,333 @@
+package dev.sakwala.twilight.home
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.util.AttributeSet
+import android.view.Choreographer
+import android.view.View
+import dev.sakwala.twilight.R
+import dev.sakwala.twilight.weather.WeatherKind
+
+/**
+ * The living layer between the sky and the content: soft clouds drifting sideways, thin rain streaks, the
+ * night stars twinkling (alpha only) and the moon in today's phase. The Dark sky draws nothing.
+ *
+ * One Choreographer frame callback drives the motion. It exists only between [start] and [stop], while the
+ * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
+ * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
+ * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes,
+ * 7 stars, 3 for the moon, one drawLines for up to 16 streaks).
+ */
+class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    View(context, attrs), Choreographer.FrameCallback {
+
+    private companion object {
+        // Redraw intervals, measured on the TV on 2026-12-06: at 30 redraws a second the home screen took
+        // about a third of one processor core. Rain needs the most to read as falling; clouds drift so
+        // slowly that 12 a second moves them about a pixel a time; a twinkle needs very few.
+        const val RAIN_MS = 50L
+        const val CLOUD_MS = 83L
+        const val STAR_MS = 200L
+        const val CALM_MS = 100L
+        const val MAX_STARS = 12
+        const val NANOS = 1_000_000_000.0
+        const val MOON_X = 0.40f
+        const val MOON_Y = 0.15f
+        const val MOON_GLOW = 3.2f
+        const val TWO_PI = 2 * Math.PI
+        /** One cloud is three soft ovals: centre offsets and radii as fractions of the cloud's width. */
+        val LOBE_DX = floatArrayOf(-0.30f, 0f, 0.32f)
+        val LOBE_DY = floatArrayOf(0.05f, -0.07f, 0.06f)
+        val LOBE_R = floatArrayOf(0.30f, 0.40f, 0.28f)
+        const val CLOUD_MARGIN = 0.7f
+        const val RAIN_SLANT = 0.26f
+    }
+
+    private val res = context.resources
+    private val unit = res.getDimension(R.dimen.star_unit)
+    private val starColor = res.getColor(R.color.sky_star, null) and 0x00FFFFFF
+    private val moonR = res.getDimension(R.dimen.life_moon_radius)
+    private val cloudW = res.getDimension(R.dimen.life_cloud_width)
+    private val cloudSpeed = res.getDimension(R.dimen.life_cloud_speed)
+    private val rainLen = res.getDimension(R.dimen.life_rain_length)
+    private val rainSpeed = res.getDimension(R.dimen.life_rain_speed)
+
+    private var sky = Sky.DARK
+    private var kind: WeatherKind? = null
+    private var cloudPct: Int? = null
+    private var phase = -1.0
+    private var motion = true
+    private var started = false
+    private var shown = false
+    private var running = false
+    private var startNs = 0L
+    /** Seconds of motion so far; stands still while nothing runs. */
+    private var t = 0.0
+
+    private var starCount = 0
+    private val starX = FloatArray(MAX_STARS)
+    private val starY = FloatArray(MAX_STARS)
+    private val starR = FloatArray(MAX_STARS)
+    private val starA = FloatArray(MAX_STARS)
+    private val starPeriod = FloatArray(MAX_STARS)
+    private val starOffset = FloatArray(MAX_STARS)
+    private val starPaints = Array(MAX_STARS) { Paint(Paint.ANTI_ALIAS_FLAG) }
+
+    private var clouds = 0
+    private var flat = 0.4f
+    private val cloudX = FloatArray(SkyLifeLogic.MAX_CLOUDS)
+    private val cloudY = FloatArray(SkyLifeLogic.MAX_CLOUDS)
+    private val cloudS = FloatArray(SkyLifeLogic.MAX_CLOUDS)
+    private val cloudV = FloatArray(SkyLifeLogic.MAX_CLOUDS)
+    private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+
+    private var streaks = 0
+    private val rainX = FloatArray(SkyLifeLogic.MAX_STREAKS)
+    private val rainY = FloatArray(SkyLifeLogic.MAX_STREAKS)
+    private val rainV = FloatArray(SkyLifeLogic.MAX_STREAKS)
+    private val rainPts = FloatArray(SkyLifeLogic.MAX_STREAKS * 4)
+    private val rainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = res.getDimension(R.dimen.life_rain_width)
+        color = res.getColor(R.color.life_rain, null)
+    }
+
+    private val moonPath = Path()
+    private val moonBox = RectF()
+    private var moonLit = false
+    private val moonLitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = res.getColor(R.color.life_moon_lit, null) }
+    private val moonDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = res.getColor(R.color.life_moon_dark, null) }
+    private val moonGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+
+    /**
+     * Calm mode for the ambient screen: no rain streaks (too fast to read well at a low frame rate) and at most
+     * 10 frames a second for everything. Set before [start].
+     */
+    var calm = false
+        set(value) {
+            if (field == value) return
+            field = value
+            configure()
+            invalidate()
+        }
+
+    init {
+        isFocusable = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /** The night sky's stars (positions in percent of the box, as [SkyDrawable] has them); this view draws them at night. */
+    internal fun setNightStars(stars: List<SkyDrawable.Star>) {
+        starCount = minOf(stars.size, MAX_STARS)
+        for (i in 0 until starCount) {
+            val s = stars[i]
+            starX[i] = s.x
+            starY[i] = s.y
+            starR[i] = s.r
+            starA[i] = s.a
+        }
+        configure()
+    }
+
+    /** What to show: the sky, the weather (null when unknown or stale), today's moon [phase] and whether things move. */
+    fun set(sky: Sky, kind: WeatherKind?, cloudPct: Int?, phase: Double, motion: Boolean) {
+        val changed = sky != this.sky || kind != this.kind || cloudPct != this.cloudPct || Math.abs(phase - this.phase) > 0.001
+        val motionChanged = motion != this.motion
+        this.sky = sky
+        this.kind = kind
+        this.cloudPct = cloudPct
+        this.phase = phase
+        this.motion = motion
+        if (changed) configure()
+        if (changed || motionChanged) invalidate()
+        update()
+    }
+
+    /** From the activity's onStart: motion may run. */
+    fun start() {
+        started = true
+        update()
+    }
+
+    /** From the activity's onStop: the frame callback is removed. */
+    fun stop() {
+        started = false
+        update()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        shown = isVisible
+        update()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        update()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        update()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        configure()
+    }
+
+    private fun moving(): Boolean = sky != Sky.DARK && (clouds > 0 || streaks > 0 || (sky == Sky.NIGHT && starCount > 0))
+
+    /** Starts or removes the one frame callback so it exists exactly while something is to move on screen. */
+    private fun update() {
+        val want = started && shown && motion && isAttachedToWindow && moving()
+        if (want == running) return
+        running = want
+        val ch = Choreographer.getInstance()
+        if (want) {
+            startNs = 0L
+            ch.postFrameCallback(this)
+        } else {
+            ch.removeFrameCallback(this)
+        }
+    }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        if (!running) return
+        // Resume where the motion stopped, so nothing jumps after the screen comes back.
+        if (startNs == 0L) startNs = frameTimeNanos - (t * NANOS).toLong()
+        t = (frameTimeNanos - startNs) / NANOS
+        invalidate()
+        val wait = if (streaks > 0) RAIN_MS else if (clouds > 0) CLOUD_MS else STAR_MS
+        // Calm (the ambient screen): never more than 10 redraws a second.
+        Choreographer.getInstance().postFrameCallbackDelayed(this, if (calm) maxOf(wait, CALM_MS) else wait)
+    }
+
+    /** Builds everything [onDraw] needs for the current sky, weather and size. */
+    private fun configure() {
+        val dark = sky == Sky.DARK
+        clouds = if (dark) 0 else SkyLifeLogic.clouds(kind, cloudPct)
+        streaks = if (dark || calm) 0 else SkyLifeLogic.streaks(kind)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f || dark) return
+        val rnd = java.util.Random(11L)
+        val night = sky == Sky.NIGHT
+
+        val fog = kind == WeatherKind.FOG
+        flat = if (fog) 0.22f else 0.4f
+        for (i in 0 until clouds) {
+            cloudS[i] = 0.8f + rnd.nextFloat() * 0.5f
+            cloudX[i] = (i + rnd.nextFloat() * 0.6f) / clouds * w
+            cloudY[i] = h * (if (fog) 0.30f + rnd.nextFloat() * 0.35f else 0.06f + rnd.nextFloat() * 0.30f)
+            cloudV[i] = cloudSpeed * (0.6f + rnd.nextFloat() * 0.8f)
+        }
+        val cc = res.getColor(if (night) R.color.life_cloud_night else R.color.life_cloud_day, null)
+        val half = ((cc ushr 24) / 2 shl 24) or (cc and 0x00FFFFFF)
+        cloudPaint.shader = if (clouds == 0) null else
+            RadialGradient(0f, 0f, 1f, intArrayOf(cc, half, cc and 0x00FFFFFF), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+
+        val fall = SkyLifeLogic.rainSpeed(kind)
+        for (i in 0 until streaks) {
+            rainX[i] = rnd.nextFloat() * w
+            rainY[i] = rnd.nextFloat() * (h + rainLen)
+            rainV[i] = rainSpeed * fall * (0.8f + rnd.nextFloat() * 0.4f)
+        }
+
+        for (i in 0 until starCount) {
+            starPeriod[i] = 5f + rnd.nextFloat() * 4f
+            starOffset[i] = (rnd.nextFloat() * TWO_PI).toFloat()
+            val r = starR[i] * unit
+            starPaints[i].shader = if (!night) null else RadialGradient(
+                starX[i] / 100f * w, starY[i] / 100f * h, r,
+                starColor or ((starA[i] * 255f).toInt() shl 24), starColor, Shader.TileMode.CLAMP,
+            )
+        }
+
+        val mx = MOON_X * w
+        val my = MOON_Y * h
+        if (night) {
+            val g = res.getColor(R.color.life_moon_glow, null)
+            moonGlowPaint.shader = RadialGradient(mx, my, moonR * MOON_GLOW, g, g and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            buildMoon(mx, my, moonR)
+        }
+    }
+
+    /** The lit part of the moon for [phase]: the bright half-disc on the sun's side closed by the terminator ellipse. */
+    private fun buildMoon(cx: Float, cy: Float, r: Float) {
+        moonPath.reset()
+        val lit = SkyLifeLogic.litFraction(phase)
+        moonLit = lit > 0.02
+        if (!moonLit) return
+        if (lit > 0.98) {
+            moonPath.addCircle(cx, cy, r, Path.Direction.CW)
+            return
+        }
+        val waxing = phase < 0.5
+        val crescent = lit < 0.5
+        val rx = (r * Math.abs(Math.cos(TWO_PI * phase))).toFloat()
+        moonBox.set(cx - r, cy - r, cx + r, cy + r)
+        moonPath.moveTo(cx, cy - r)
+        // Waxing is lit on the right, waning on the left (as seen from the northern tropics).
+        moonPath.arcTo(moonBox, -90f, if (waxing) 180f else -180f, false)
+        moonBox.set(cx - rx, cy - r, cx + rx, cy + r)
+        // Back from the bottom to the top along the terminator: a crescent's bulges toward the lit side.
+        moonPath.arcTo(moonBox, 90f, if (waxing == crescent) -180f else 180f, false)
+        moonPath.close()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (sky == Sky.DARK) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        if (sky == Sky.NIGHT) {
+            for (i in 0 until starCount) {
+                val k = 0.6 + 0.4 * Math.sin(TWO_PI * t / starPeriod[i] + starOffset[i])
+                val p = starPaints[i]
+                p.alpha = (255 * k).toInt()
+                canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
+            }
+            val mx = MOON_X * w
+            val my = MOON_Y * h
+            canvas.drawCircle(mx, my, moonR * MOON_GLOW, moonGlowPaint)
+            canvas.drawCircle(mx, my, moonR, moonDarkPaint)
+            if (moonLit) canvas.drawPath(moonPath, moonLitPaint)
+        }
+
+        for (i in 0 until clouds) {
+            val span = cloudW * cloudS[i]
+            val travel = w + 2 * CLOUD_MARGIN * span
+            val x = ((cloudX[i] + cloudV[i] * t) % travel).toFloat() - CLOUD_MARGIN * span
+            for (k in LOBE_R.indices) {
+                val r = LOBE_R[k] * span
+                canvas.save()
+                canvas.translate(x + LOBE_DX[k] * span, cloudY[i] + LOBE_DY[k] * span)
+                canvas.scale(r, r * flat * 2f)
+                canvas.drawCircle(0f, 0f, 1f, cloudPaint)
+                canvas.restore()
+            }
+        }
+
+        // Rain only falls while things move; standing streaks would read as scratches.
+        if (streaks > 0 && motion) {
+            val dx = rainLen * RAIN_SLANT
+            for (i in 0 until streaks) {
+                val y = ((rainY[i] + rainV[i] * t) % (h + rainLen)).toFloat() - rainLen
+                val x = (((rainX[i] - y * RAIN_SLANT) % w) + w) % w
+                val j = i * 4
+                rainPts[j] = x
+                rainPts[j + 1] = y
+                rainPts[j + 2] = x - dx
+                rainPts[j + 3] = y + rainLen
+            }
+            canvas.drawLines(rainPts, 0, streaks * 4, rainPaint)
+        }
+    }
+}

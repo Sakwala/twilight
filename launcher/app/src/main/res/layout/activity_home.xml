@@ -6,13 +6,13 @@
     android:clipChildren="false"
     android:clipToPadding="false">
 
-    <dev.sakwala.thira.home.SkyLifeView
+    <dev.sakwala.twilight.home.SkyLifeView
         android:id="@+id/sky_life"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
-    <dev.sakwala.thira.home.GlowView
+    <dev.sakwala.twilight.home.GlowView
         android:id="@+id/glow"
         android:layout_width="@dimen/glow_width"
         android:layout_height="@dimen/glow_height"

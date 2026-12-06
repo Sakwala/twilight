@@ -42,7 +42,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
+from removed_in_twilight import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -345,8 +345,8 @@ class FolderLinkTest(unittest.TestCase):
             self.assertEqual([("examples/README.md", "tv/#second-unit")], dangling_anchors(root))
 
     def test_a_removed_page_is_accepted_only_under_examples(self):
-        # tests/removed_in_thira.py: examples/ still links themes/README.md and SHOWCASE.md, which the
-        # Thira port removed; a page outside examples/ linking them fails, and a page that never existed
+        # tests/removed_in_twilight.py: examples/ still links themes/README.md and SHOWCASE.md, which the
+        # Twilight port removed; a page outside examples/ linking them fails, and a page that never existed
         # fails in both places.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

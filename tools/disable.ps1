@@ -149,13 +149,13 @@ if (-not $forceHome -and $pkgs.Count -gt 0) {
             $found = Read-HomeLaunchers
             $others = @(@($found.Launchers) | Where-Object { $_ -ne $homePkg -and $pkgs -notcontains $_ })
             if (-not $found.Ok -or $others.Count -eq 0) {
-                Write-Warning "Skipping ${homePkg}: it owns Home, and no other app that can answer Home is installed and staying enabled. Make the new launcher Home first (Thira has no Windows installer yet: run launcher/build-and-install.sh under Git Bash), then run this list again to disable the old one; or set `$env:FORCE_HOME=1 if you can still reach the TV."
+                Write-Warning "Skipping ${homePkg}: it owns Home, and no other app that can answer Home is installed and staying enabled. Make the new launcher Home first (Twilight has no Windows installer yet: run launcher/build-and-install.sh under Git Bash), then run this list again to disable the old one; or set `$env:FORCE_HOME=1 if you can still reach the TV."
                 $pkgs = @($pkgs | Where-Object { $_ -ne $homePkg })
             } elseif ($found.SetupAnswers -and $pkgs -notcontains $setup) {
                 # Same as disable.sh (#1573): setupwraith answers HOME ahead of an installed launcher and
                 # stays enabled (not listed, or skipped above for the Wi-Fi network), so with the owner
                 # disabled Home goes to its RecoveryActivity, not to the other launcher.
-                Write-Warning "Skipping ${homePkg}: it owns Home, and $setup stays enabled and answers Home ahead of the other launchers here, so with $homePkg disabled Home would go to its RecoveryActivity, the black screen system_server can crash-loop on (docs\TROUBLESHOOTING.md). Make the new launcher Home first (Thira has no Windows installer yet: run launcher/build-and-install.sh under Git Bash), or disable setupwraith in the same run (if it was skipped for the Wi-Fi network, forget the network and join it again in Settings > Network & Internet), then run this list again; or set `$env:FORCE_HOME=1 if you can still reach the TV."
+                Write-Warning "Skipping ${homePkg}: it owns Home, and $setup stays enabled and answers Home ahead of the other launchers here, so with $homePkg disabled Home would go to its RecoveryActivity, the black screen system_server can crash-loop on (docs\TROUBLESHOOTING.md). Make the new launcher Home first (Twilight has no Windows installer yet: run launcher/build-and-install.sh under Git Bash), or disable setupwraith in the same run (if it was skipped for the Wi-Fi network, forget the network and join it again in Settings > Network & Internet), then run this list again; or set `$env:FORCE_HOME=1 if you can still reach the TV."
                 $pkgs = @($pkgs | Where-Object { $_ -ne $homePkg })
             }
         }

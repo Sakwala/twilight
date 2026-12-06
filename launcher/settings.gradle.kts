@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "thira"
+rootProject.name = "twilight"
 include(":app")

@@ -1,36 +1,36 @@
-# Thira
+# Twilight
 
-Thira is a home screen for Android TV. The name comes from Sinhala තිරය, "screen". This repository
+Twilight is a home screen for Android TV. The name comes from Sinhala තිරය, "screen". This repository
 is a fork of [cleanyourtv](https://github.com/Gathin23/cleanyourtv) and stands on its work: the
 per-TV lists of preinstalled apps that are safe to switch off (one folder per TV model in
 [`examples/`](examples/)), the tools that apply and undo those lists over ADB with safety checks
 ([`tools/`](tools/)), and the prompt that lets a coding agent do the job for you
 ([`PROMPT.md`](PROMPT.md)). cleanyourtv's own small Java home screen, its themes and its add-ons
-were removed from this fork and Thira, in [`launcher/`](launcher/), took their place.
+were removed from this fork and Twilight, in [`launcher/`](launcher/), took their place.
 
 Translations of the old README were removed; this page is in English only for now. Screenshots to come.
 
 ## Status
 
-The per-TV lists were each run on a real TV by cleanyourtv's contributors. Thira itself is
+The per-TV lists were each run on a real TV by cleanyourtv's contributors. Twilight itself is
 **confirmed on one TV so far**:
 
 | TV | Board | Android | What was checked | Who |
 |---|---|---|---|---|
 | Evvoli TV | HiSilicon Hi3751V560 | 14 | Runs as Home | `seevali` |
 
-It has also been run on an Android TV 14 emulator. Everything else is untested. If you run Thira
+It has also been run on an Android TV 14 emulator. Everything else is untested. If you run Twilight
 on another TV, please open an issue with the model, the board, the Android version and what
 worked or did not.
 
-## What Thira shows
+## What Twilight shows
 
-Thira is written in Kotlin with Android Views. Application id `dev.sakwala.thira`, Android 8
+Twilight is written in Kotlin with Android Views. Application id `dev.sakwala.twilight`, Android 8
 (SDK 26) and newer, about 5,500 lines of source, a release APK of about 340 KB. It draws on a fixed
 1280x720 dp canvas scaled to the TV, so it looks the same on every screen.
 
 - A large clock and the date.
-- Weather for a place you pick, from Open-Meteo. On first run Thira asks once whether to find
+- Weather for a place you pick, from Open-Meteo. On first run Twilight asks once whether to find
   your town from your internet address through ipwho.is; nothing is looked up unless you say yes
   (or choose "Guess from internet address" in settings).
 - A sky background that follows the hour and the weather.
@@ -38,7 +38,7 @@ Thira is written in Kotlin with Android Views. Application id `dev.sakwala.thira
 - An inputs row: the TV's HDMI and other inputs through Android's TV Input Framework, plus the TV's
   own source picker and Live TV app where the per-TV options name them.
 - All apps.
-- A tile menu: Play for media apps, move, hide, remove, app info. Close appears only where Thira is
+- A tile menu: Play for media apps, move, hide, remove, app info. Close appears only where Twilight is
   installed as a privileged system app.
 - A settings panel.
 - A "now playing" card with album art. This needs notification access (see
@@ -48,15 +48,15 @@ Thira is written in Kotlin with Android Views. Application id `dev.sakwala.thira
 
 ### Per-TV options
 
-Building with `TV_CONFIG=examples/<tv>/config.json` compiles that TV's options into the app. Thira
+Building with `TV_CONFIG=examples/<tv>/config.json` compiles that TV's options into the app. Twilight
 honours `dock_apps`, `hidden_apps`, `source_panel_service`, `source_panel_action`,
 `source_panel_extra` and `live_tv_package`. Other keys in those files are ignored for now.
 
 ## What it does not do yet
 
-- There is no Windows PowerShell installer for Thira yet. The install script runs on Linux, macOS
+- There is no Windows PowerShell installer for Twilight yet. The install script runs on Linux, macOS
   and Git Bash.
-- Thira has no accessibility key helper. Remotes whose Home button only works through such a
+- Twilight has no accessibility key helper. Remotes whose Home button only works through such a
   helper (some Xiaomi, TCL and Fire TV sets: see the notes in their `examples/` folders) are not
   served yet.
 - Per-TV option keys other than the six above are ignored.
@@ -67,7 +67,7 @@ honours `dock_apps`, `hidden_apps`, `source_panel_service`, `source_panel_action
 You need, on a computer on the same network as the TV:
 
 - Python 3, for the tools in `tools/`.
-- A JDK 17 and the Android SDK with platform 36, to build Thira (`launcher/app/build.gradle.kts`
+- A JDK 17 and the Android SDK with platform 36, to build Twilight (`launcher/app/build.gradle.kts`
   compiles against SDK 36 with Java 17). On Linux the install script looks in `~/Android/Sdk`.
 - ADB switched on at the TV: Settings → Device Preferences → About → press OK on **Build** seven
   times → back → Developer options → **USB debugging** on. If you see a Network or ADB debugging
@@ -85,17 +85,17 @@ no `config.json`.
 
 What [`launcher/build-and-install.sh`](launcher/build-and-install.sh) does:
 
-1. Checks that the TV's Android version is at least Thira's `minSdk` (26) before building anything.
+1. Checks that the TV's Android version is at least Twilight's `minSdk` (26) before building anything.
    An older TV stops there; the `INSTALL_FAILED_OLDER_SDK` entry in
    [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) says what still works on it.
-2. Builds Thira, with your TV's options when `TV_CONFIG` is set.
+2. Builds Twilight, with your TV's options when `TV_CONFIG` is set.
 3. Installs it on the TV.
 4. Disables the stock launcher (only one it recognises: see
-   [How the scripts protect Home](#how-the-scripts-protect-home)) and makes Thira Home.
-5. If Home does not land on Thira, it puts the stock launcher back.
+   [How the scripts protect Home](#how-the-scripts-protect-home)) and makes Twilight Home.
+5. If Home does not land on Twilight, it puts the stock launcher back.
 
 It no longer installs accessibility key helpers. To undo the launcher switch when you only installed
-Thira, run the two commands the script itself runs when it rolls back: enable the stock launcher
+Twilight, run the two commands the script itself runs when it rolls back: enable the stock launcher
 again, then give Home back to it. `<stock launcher>` is the package on the `Stock launcher: …` line
 the script printed during the install (when that line says `none`, nothing was disabled):
 
@@ -105,7 +105,7 @@ TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/tv.py 'cmd package set-home-
 ```
 
 If you also applied a debloat list with `tools/disable.sh`, use `tools/restore.sh` as in
-[Restoring your TV](#restoring-your-tv) instead. Either way Thira stays installed until you remove it
+[Restoring your TV](#restoring-your-tv) instead. Either way Twilight stays installed until you remove it
 in the TV's Settings → Apps.
 
 ### With a coding agent
@@ -113,25 +113,25 @@ in the TV's Settings → Apps.
 | Step | What to do |
 |---|---|
 | **1. On the TV** | Switch on USB debugging as above. |
-| **2. On your computer** | Clone this repository (`git clone https://github.com/seevali/thira`), then paste [`PROMPT.md`](PROMPT.md) into a coding agent opened in that folder. |
+| **2. On your computer** | Clone this repository (`git clone https://github.com/seevali/twilight`), then paste [`PROMPT.md`](PROMPT.md) into a coding agent opened in that folder. |
 
 The clone is what lets the agent use this repository's `tools/disable.sh`, which records how to undo
 each change and never leaves the TV without a Home app, and `launcher/build-and-install.sh`, which
-puts the stock launcher back if Home does not land on Thira, instead of writing scripts of its own.
+puts the stock launcher back if Home does not land on Twilight, instead of writing scripts of its own.
 
 <a id="setup-over-adb"></a>
 ## Setup after install
 
-This is the Setup over ADB that Thira's settings panel points to. Each of these is one adb command,
+This is the Setup over ADB that Twilight's settings panel points to. Each of these is one adb command,
 run with `tools/tv.py` (for example
 `TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/tv.py '<command>'`). All are optional.
 
 | Command | What it enables |
 |---|---|
-| `cmd notification allow_listener dev.sakwala.thira/dev.sakwala.thira.media.MediaListener` | Notification access, for the "now playing" card and its album art. Android 8 and 8.1 have no `allow_listener`: there, read the current list with `settings get secure enabled_notification_listeners`, then write it back with Thira's listener added after a colon, `settings put secure enabled_notification_listeners <current value>:dev.sakwala.thira/dev.sakwala.thira.media.MediaListener`. When it printed `null` or nothing, leave out `<current value>:` and put only Thira's listener. Putting only Thira's over a non-empty list drops the other apps' notification access. |
-| `appops set dev.sakwala.thira WRITE_SETTINGS allow` | The idle time setting in Thira's settings panel. |
-| `settings put secure screensaver_components dev.sakwala.thira/dev.sakwala.thira.ambient.AmbientDream` | The ambient screen as the TV's screensaver. |
-| `pm grant dev.sakwala.thira android.permission.READ_MEDIA_IMAGES` | The TV's photos on the ambient screen (Android 13 and newer; below that, grant `android.permission.READ_EXTERNAL_STORAGE`). |
+| `cmd notification allow_listener dev.sakwala.twilight/dev.sakwala.twilight.media.MediaListener` | Notification access, for the "now playing" card and its album art. Android 8 and 8.1 have no `allow_listener`: there, read the current list with `settings get secure enabled_notification_listeners`, then write it back with Twilight's listener added after a colon, `settings put secure enabled_notification_listeners <current value>:dev.sakwala.twilight/dev.sakwala.twilight.media.MediaListener`. When it printed `null` or nothing, leave out `<current value>:` and put only Twilight's listener. Putting only Twilight's over a non-empty list drops the other apps' notification access. |
+| `appops set dev.sakwala.twilight WRITE_SETTINGS allow` | The idle time setting in Twilight's settings panel. |
+| `settings put secure screensaver_components dev.sakwala.twilight/dev.sakwala.twilight.ambient.AmbientDream` | The ambient screen as the TV's screensaver. |
+| `pm grant dev.sakwala.twilight android.permission.READ_MEDIA_IMAGES` | The TV's photos on the ambient screen (Android 13 and newer; below that, grant `android.permission.READ_EXTERNAL_STORAGE`). |
 
 ## TVs with a tested list
 
@@ -166,7 +166,7 @@ Alwtniet, Anker Nebula, Aurzen, BYINTEK, Chihi, Dangbei, Epson, Gadnic, HOTACK, 
 
 <!-- tv-brands:end -->
 
-Samsung (Tizen) and LG webOS TVs do not run Android, so neither the lists nor Thira apply to them:
+Samsung (Tizen) and LG webOS TVs do not run Android, so neither the lists nor Twilight apply to them:
 [docs/devices/samsung-tizen.md](docs/devices/samsung-tizen.md) and
 [docs/devices/lg-webos.md](docs/devices/lg-webos.md) record what was tried.
 
@@ -208,8 +208,8 @@ tools/venv/bin/python -I tools/check.py examples/<your tv>/debloat.txt   # what 
 | [`tools/trace.py`](tools/trace.py), [`trace_report.py`](tools/trace_report.py) | Record Perfetto traces around a launcher scenario, and report the numbers per run, median and range ([guide](tools/trace.md)). |
 | [`tools/flamechart.py`](tools/flamechart.py) | Draws a before/after flame chart from those traces ([guide](tools/flamechart.md)). |
 | [`tools/screendiff.py`](tools/screendiff.py) | Compares a before and an after screenshot pixel by pixel ([guide](tools/screendiff.md)). |
-| [`tools/docker-build.sh`](tools/docker-build.sh) | Builds the APK in Docker, so the computer needs no JDK or Android SDK; not yet tried with Thira's Kotlin project ([guide](tools/docker-build.md)). |
-| [`tools/theme_restart.py`](tools/theme_restart.py) | Restarts Home after a theme push and checks that the accessibility helpers of cleanyourtv's launcher are bound again; Thira has none. |
+| [`tools/docker-build.sh`](tools/docker-build.sh) | Builds the APK in Docker, so the computer needs no JDK or Android SDK; not yet tried with Twilight's Kotlin project ([guide](tools/docker-build.md)). |
+| [`tools/theme_restart.py`](tools/theme_restart.py) | Restarts Home after a theme push and checks that the accessibility helpers of cleanyourtv's launcher are bound again; Twilight has none. |
 
 Find your TV in the table in [examples/README.md](examples/README.md), one folder per tested model.
 Your own lists can live outside the repository: list paths are relative to the directory you run
@@ -234,7 +234,7 @@ alone.
   setupwraith answers ahead of an installed launcher that is not Home yet.
 - On Google's own Chromecast and on the Google TV Streamer, disabling setupwraith also costs phone casting, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-Run the same list again once `launcher/build-and-install.sh` has made Thira Home, and the skipped
+Run the same list again once `launcher/build-and-install.sh` has made Twilight Home, and the skipped
 entry is applied. `FORCE_HOME=1` disables it anyway.
 
 ### Restoring your TV
@@ -290,38 +290,38 @@ More: [docs/faq.md](docs/faq.md#is-this-safe-can-it-brick-the-tv)
 
 </details>
 
-Thira keeps working without debugging. This fork works only through settings the TV itself offers
+Twilight keeps working without debugging. This fork works only through settings the TV itself offers
 its owner: it does not root the TV, flash firmware, or bypass any lock, DRM or copy protection, and
 it contains no manufacturer software, firmware or APKs. You run it on a TV you own, at your own
 risk, and changing a TV's software may affect its warranty or support.
 
 ## Privacy
 
-What leaves the TV because of Thira:
+What leaves the TV because of Twilight:
 
 - Weather requests to Open-Meteo, for the place you picked.
 - One lookup at ipwho.is to guess that place from your internet address, only if you say yes when
-  Thira asks on first run, or choose "Guess from internet address" in settings.
+  Twilight asks on first run, or choose "Guess from internet address" in settings.
 - Album cover fetches for the "now playing" card.
 
-Thira's permissions: internet (weather, album covers), network state, Wi-Fi state, read images,
+Twilight's permissions: internet (weather, album covers), network state, Wi-Fi state, read images,
 kill background processes, write settings, and force-stop (only granted to a system install).
 
 ## Keeping up with cleanyourtv
 
 The per-TV lists and the tools flow from cleanyourtv into this fork by merge. A new or corrected
 list is best sent to [cleanyourtv](https://github.com/Gathin23/cleanyourtv) first; it reaches this
-fork with the next merge. Issues and pull requests about Thira belong here: see
+fork with the next merge. Issues and pull requests about Twilight belong here: see
 [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) for coding agents.
 
 ## Credits and licence
 
 - The lists, the tools and the prompt are the work of cleanyourtv and its contributors
-  (https://github.com/Gathin23/cleanyourtv). Parts of Thira's tile code are translated from
+  (https://github.com/Gathin23/cleanyourtv). Parts of Twilight's tile code are translated from
   cleanyourtv's launcher; see [`launcher/THIRD_PARTY_NOTICES.md`](launcher/THIRD_PARTY_NOTICES.md).
-- Thira is an independent project, not affiliated with, endorsed by or sponsored by any TV maker or
+- Twilight is an independent project, not affiliated with, endorsed by or sponsored by any TV maker or
   platform. Brand and model names are used only to say which TV a list was tested on, and remain
   the trademarks of their owners.
-- Licence: MIT, see [`LICENSE`](LICENSE). Thira's code is copyright `seevali`; cleanyourtv's
+- Licence: MIT, see [`LICENSE`](LICENSE). Twilight's code is copyright `seevali`; cleanyourtv's
   copyright notice stays. The Space Grotesk font is under the SIL Open Font License, see
   [`launcher/licenses/`](launcher/licenses/).

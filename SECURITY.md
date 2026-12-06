@@ -6,16 +6,16 @@ reach people's living rooms. Please report anything you find privately, not in a
 ## How to report
 
 Use GitHub's private vulnerability reporting: open the
-[Security tab](https://github.com/seevali/thira/security) and choose **Report a vulnerability**.
+[Security tab](https://github.com/seevali/twilight/security) and choose **Report a vulnerability**.
 Only the owner sees the report.
 
-Please include what is affected (Thira, the prompt, a tool in `tools/`, a debloat list),
+Please include what is affected (Twilight, the prompt, a tool in `tools/`, a debloat list),
 the steps to reproduce it, and what an attacker could do with it. A problem in the lists or tools that
 also affects cleanyourtv is best reported to that project too, through its own security policy.
 
 ## What counts
 
-- Thira (`dev.sakwala.thira`) doing something it shouldn't: reaching the network beyond the weather,
+- Twilight (`dev.sakwala.twilight`) doing something it shouldn't: reaching the network beyond the weather,
   place lookup and album cover requests the README lists, exposing data to other apps, or being made to
   open something it shouldn't.
 - The tools (`tools/tv.py`, `disable.sh`, `restore.sh`, `recovery.py`) running commands

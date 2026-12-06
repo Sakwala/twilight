@@ -60,7 +60,7 @@ class TheTreeTest(unittest.TestCase):
     def test_no_python_file_carries_an_invalid_escape(self):
         files = python_files()
         # A walk that read nothing would pass. 2026-12-06: the tree holds 259 Python files outside the
-        # venv once the Thira port removed addons/, the translated-README, switches and showcase tests
+        # venv once the Twilight port removed addons/, the translated-README, switches and showcase tests
         # (over 300 before); the floor is that count less a margin of 9 for small clean-ups.
         # J-4b2, 2026-12-06: 246 after 13 card/press/redraw files left; floor 240, a margin of 6.
         self.assertGreaterEqual(len(files), 240, "the walk read %d Python files" % len(files))
@@ -76,7 +76,7 @@ class TheTreeTest(unittest.TestCase):
 
     def test_the_walk_reads_the_folders_the_tree_keeps_its_python_in(self):
         # The floor above says the walk saw files; this says which ones, since a SKIP that swallowed
-        # tools/ or tests/ would fail it. addons/ left the tree with the Thira port.
+        # tools/ or tests/ would fail it. addons/ left the tree with the Twilight port.
         folders = {one.relative_to(ROOT).parts[0] for one in python_files()}
         self.assertLessEqual({"tools", "tests"} - folders, set(),
                              "the walk read %s" % sorted(folders))

@@ -34,7 +34,7 @@ SYNC = ROOT / "addons" / "photo-screensaver" / "sync.sh"
 PUSH = ROOT / "addons" / "startup-branding" / "push-image.sh"
 
 # The five scripts that judge a name with an ASCII range today: three under tools/, two in the add-ons.
-# theme.sh and the add-ons' sync.sh and push-image.sh left the tree with the Thira port.
+# theme.sh and the add-ons' sync.sh and push-image.sh left the tree with the Twilight port.
 PINNED = ("tools/disable.sh", "tools/restore.sh")
 
 # The marks that make a line an ASCII-range regex rather than a `case` glob: a `=~` match, a grep or sed

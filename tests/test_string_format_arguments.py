@@ -180,7 +180,7 @@ def call_sites(root=JAVA):
     Java's Formatter, so both are taken off here and what is left is what the format string must fit.
     """
     out = []
-    # Thira's launcher is Kotlin; a `.java` file beside it is read the same way.
+    # Twilight's launcher is Kotlin; a `.java` file beside it is read the same way.
     for path in sorted(p for p in Path(root).rglob("*") if p.suffix in (".java", ".kt")):
         text = path.read_text(encoding="utf-8")
         for match in CALL.finditer(text):
@@ -238,12 +238,12 @@ class ShippedStringsTest(unittest.TestCase):
         # for content - and for the one relation below, without pinning any string's own text: a rewrite
         # of a sentence or a call that moves its arguments together stays green.
         default_strings, default_plurals = catalog(RES / "values" / "strings.xml")
-        # Thira's values/strings.xml holds 71 strings (2026-12-06), against the Java launcher's 140+, so the
+        # Twilight's values/strings.xml holds 71 strings (2026-12-06), against the Java launcher's 140+, so the
         # floor follows it; it still fails a reader that read nothing or only a fragment of the file.
         self.assertGreaterEqual(len(default_strings), 60, "values/strings.xml was not read")
         self.assertTrue(any(specifiers(body) for body in default_strings.values()),
                         "no specifier was read out of values/strings.xml")
-        # Thira has one language and no <plurals> (2026-12-06), so the floors on plurals, on the
+        # Twilight has one language and no <plurals> (2026-12-06), so the floors on plurals, on the
         # values-* language folders and on the translated pairs and their specifiers are gone; the
         # translation check above still runs over whatever values-* folders the tree gains.
         calls = call_sites()

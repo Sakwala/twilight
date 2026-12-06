@@ -50,7 +50,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
+from removed_in_twilight import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -158,7 +158,7 @@ def lines_problems(text, resolve, block_of, excuse=None):
 
     `resolve(token)` returns the script source texts a documented path could mean (empty when the
     repository has no such file), and `block_of(text)` its param block. `excuse(token)` is true for a
-    script this fork removed when the page is under examples/ (tests/removed_in_thira.py).
+    script this fork removed when the page is under examples/ (tests/removed_in_twilight.py).
     """
     found = []
     for token, rest in invocations(text):
@@ -486,7 +486,7 @@ class ProblemReaderTest(unittest.TestCase):
         self.assertFalse(needs_tv(param_block_of(self.SCRIPTS["tools/docker-build.ps1"])))
 
     def test_a_removed_script_is_accepted_only_under_examples(self):
-        # tests/removed_in_thira.py: the Thira port removed tools/theme.ps1 and launcher/build-and-install.ps1,
+        # tests/removed_in_twilight.py: the Twilight port removed tools/theme.ps1 and launcher/build-and-install.ps1,
         # which examples/ still names; the same line outside examples/ is reported, and a script that never
         # existed is reported in both.
         for text in (r"tools\theme.ps1 -TvHost 1.2.3.4 themes\aurora",

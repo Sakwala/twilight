@@ -9,7 +9,7 @@ tells an owner to expect.
 That sentence named two of the four, so an owner of a Xiaomi Mi TV (a fourth of the lists here) or of
 a `leanbacklauncher` build read that their stock launcher was not recognised - when the script does
 disable it. The packages are read out of the script rather than copied here, so a launcher added
-to it fails this test until the README names it. (The PowerShell twin was removed with the move to Thira.)
+to it fails this test until the README names it. (The PowerShell twin was removed with the move to Twilight.)
 """
 import re
 import unittest

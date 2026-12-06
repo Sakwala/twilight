@@ -4,7 +4,7 @@ Paste this into Claude Code (or another coding assistant with shell access) on a
 on the same Wi-Fi as the TV. Works on Android TV / Google TV sets (Xiaomi, TCL, Hisense, Sony,
 OnePlus, Realme, Nvidia Shield and most others). It will not work on Samsung Tizen, LG webOS or
 Fire TV. For Samsung, LG, Roku and other non-Android TVs, use https://cleanyour.tv/not-android instead:
-it turns off the tracking with the remote. If you cloned this repo, mention that: the assistant can reuse `tools/` and Thira in `launcher/`
+it turns off the tracking with the remote. If you cloned this repo, mention that: the assistant can reuse `tools/` and Twilight in `launcher/`
 instead of writing them from scratch; a TV's options go in its `examples/<tv>/config.json`.
 
 Before you start, on the TV: Settings → Device Preferences → About → press OK on "Build" 7 times,
@@ -15,12 +15,12 @@ adapter on that port can drop the same way, so plan to do the whole session in o
 
 ---
 
-I want to debloat my Android TV and replace its launcher with Thira, the home screen in this repo's `launcher/`.
+I want to debloat my Android TV and replace its launcher with Twilight, the home screen in this repo's `launcher/`.
 My TV model is: <MODEL NAME HERE>. Work on the real device, step by step, and verify everything you
 do with screenshots pulled from the TV. Ask me before anything that depends on my preferences.
 Where these steps name a file under `tools/`, `docs/` or `examples/` that is not in your working
 folder, you are running without this repo: clone it first with
-`git clone https://github.com/seevali/thira` and work from there, so `tools/disable.sh` and the
+`git clone https://github.com/seevali/twilight` and work from there, so `tools/disable.sh` and the
 rest keep their safety checks, rather than stopping or writing your own.
 
 Connect
@@ -147,9 +147,9 @@ Launcher
   stock one stays: `cmd package` does not exist before Android 7, so `tools/disable.sh` asks `dumpsys
   activity` for Home there and warns when neither answers - that warning means nothing was checked,
   and a set with no recovery has no way back (#795).
-- Install Thira from `launcher/` with `launcher/build-and-install.sh` (`TV_HOST` set, and
+- Install Twilight from `launcher/` with `launcher/build-and-install.sh` (`TV_HOST` set, and
   `TV_CONFIG=examples/<tv>/config.json` when the TV's folder has one): it builds, installs, disables the
-  stock launcher, makes Thira Home, and puts the stock launcher back if Home does not take. If several apps claim
+  stock launcher, makes Twilight Home, and puts the stock launcher back if Home does not take. If several apps claim
   the HOME intent, list them with `cmd package query-activities -a android.intent.action.MAIN -c
   android.intent.category.HOME` and set the default with `cmd package set-home-activity`. Those two
   commands can both name your launcher while Home still opens something else: on some Google TV builds
@@ -167,7 +167,7 @@ Launcher
   `set-home-activity`, reboot once, and confirm Home and ADB come back before anything else.
 - On Google TV the stock launcher also answers the remote's app buttons (Netflix, YouTube and the like),
   Input and Settings/dashboard buttons, so after disabling it ask me to press each one and tell me which
-  do nothing. Thira has no key helper yet, so it cannot remap them, and a remote whose Home button only
+  do nothing. Twilight has no key helper yet, so it cannot remap them, and a remote whose Home button only
   works through such a helper is not served yet: say so before disabling the stock launcher.
 - After the first reboot with the new Home, check what the TV opens at power-on
   (`logcat -b events -d | grep wm_set_resumed_activity`) and tell me.
@@ -177,14 +177,14 @@ Launcher
 - If you write the launcher yourself, make its theme explicitly opaque (`windowIsTranslucent`,
   `windowIsFloating` and `windowSwipeToDismiss` false): on some firmware `Theme.DeviceDefault` comes out
   translucent, the TV app keeps running under Home, and after an HDMI input the picture stays on screen.
-- Ask which apps I want in Thira's pinned row, and their order. Put them as `dock_apps` (and apps to
+- Ask which apps I want in Twilight's pinned row, and their order. Put them as `dock_apps` (and apps to
   hide as `hidden_apps`) in the TV's `examples/<tv>/config.json` and build with `TV_CONFIG` pointing at it.
 - After install, offer me these optional setup commands, one at a time, and run only the ones I want:
   notification access for the "now playing" card
-  (`cmd notification allow_listener dev.sakwala.thira/dev.sakwala.thira.media.MediaListener`); the idle
-  time setting (`appops set dev.sakwala.thira WRITE_SETTINGS allow`); the ambient screen as screensaver
-  (`settings put secure screensaver_components dev.sakwala.thira/dev.sakwala.thira.ambient.AmbientDream`);
-  the TV's photos on the ambient screen (`pm grant dev.sakwala.thira android.permission.READ_MEDIA_IMAGES`
+  (`cmd notification allow_listener dev.sakwala.twilight/dev.sakwala.twilight.media.MediaListener`); the idle
+  time setting (`appops set dev.sakwala.twilight WRITE_SETTINGS allow`); the ambient screen as screensaver
+  (`settings put secure screensaver_components dev.sakwala.twilight/dev.sakwala.twilight.ambient.AmbientDream`);
+  the TV's photos on the ambient screen (`pm grant dev.sakwala.twilight android.permission.READ_MEDIA_IMAGES`
   on Android 13 and newer, `android.permission.READ_EXTERNAL_STORAGE` below).
 
 Verify

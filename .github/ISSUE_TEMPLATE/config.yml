@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Question, idea, or "does it work on my TV?"
-    url: https://github.com/seevali/thira/issues
+    url: https://github.com/seevali/twilight/issues
     about: Ask in this fork's Issues.
   - name: Problem with the phone app?
     url: https://github.com/udhaykumarbala/cleanyourtv-app/issues

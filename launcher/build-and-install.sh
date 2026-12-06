@@ -2,7 +2,7 @@
 # Build the launcher APK and install it on the TV as the default home screen.
 set -euo pipefail
 # TV_CONFIG=<path to a config.json> (e.g. examples/<tv>/config.json) is built into the APK as its tv.json asset,
-# the per-TV options Thira reads (dock_apps, hidden_apps, source_panel_*, live_tv_package). Checked and made
+# the per-TV options Twilight reads (dock_apps, hidden_apps, source_panel_*, live_tv_package). Checked and made
 # absolute before the cd below, so a path relative to where the script was started works.
 if [ -n "${TV_CONFIG:-}" ]; then
   if [ ! -f "$TV_CONFIG" ] || [ ! -r "$TV_CONFIG" ]; then
@@ -19,9 +19,9 @@ PY=$TOOLS/venv/bin/python
 [ -x "$PY" ] || { echo "run: python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt" >&2; exit 1; }
 export MSYS_NO_PATHCONV=1
 # The Java launcher's optional helpers (accessibility key services, the WRITE_SECURE_SETTINGS grant that
-# restored them) have no counterpart in Thira. Stop before anything reaches the TV rather than ignore the ask.
+# restored them) have no counterpart in Twilight. Stop before anything reaches the TV rather than ignore the ask.
 for v in HOME_KEY_SERVICE INPUT_KEY_SERVICE RESTORE_KEY_SERVICES; do
-  case "${!v:-0}" in 0|'') ;; *) echo "ERROR: $v is set, but Thira does not have that helper yet; nothing was sent to the TV." >&2; exit 1 ;; esac
+  case "${!v:-0}" in 0|'') ;; *) echo "ERROR: $v is set, but Twilight does not have that helper yet; nothing was sent to the TV." >&2; exit 1 ;; esac
 done
 # Package names end up inside commands run by the TV's shell, so only a package-shaped name passes
 # (the same pattern as tools/disable.sh).
@@ -42,13 +42,13 @@ if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ] && [ "$TV_SDK" -lt "$MIN_SDK" ]; then
   exit 1
 fi
 if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ]; then
-  echo "TV runs SDK $TV_SDK; Thira needs $MIN_SDK or newer."
+  echo "TV runs SDK $TV_SDK; Twilight needs $MIN_SDK or newer."
 elif [ -z "$TV_SDK" ]; then
-  echo "WARNING: could not read the TV's Android version (getprop ro.build.version.sdk), so the version check was skipped; pm install will refuse the APK if the TV is older than Thira's minSdk ${MIN_SDK:-in app/build.gradle.kts}." >&2
+  echo "WARNING: could not read the TV's Android version (getprop ro.build.version.sdk), so the version check was skipped; pm install will refuse the APK if the TV is older than Twilight's minSdk ${MIN_SDK:-in app/build.gradle.kts}." >&2
 else
   echo "WARNING: could not read minSdk from app/build.gradle.kts, so the version check was skipped; pm install will refuse the APK if the TV (SDK $TV_SDK) is older than it." >&2
 fi
-# The applicationId the APK is built under. Empty leaves app/build.gradle.kts's default (dev.sakwala.thira),
+# The applicationId the APK is built under. Empty leaves app/build.gradle.kts's default (dev.sakwala.twilight),
 # which is what every set but the ones below wants. LAUNCHER_APPLICATION_ID=<pkg> overrides it, for firmware
 # that only hands HOME to a launcher installed under a name on its allowlist: Xiaomi China sets on Android 14
 # (HyperOS TV 3) want com.ts.launcher, and the same APK under the default falls through to
@@ -57,10 +57,10 @@ fi
 # global one before the launcher is installed - the allowlist is a property of the installed launcher, not
 # something the TV reports - so guessing would rebuild working sets under a name they do not need.
 LAUNCHER_APPLICATION_ID="${LAUNCHER_APPLICATION_ID:-}"
-# Thira's build file does not read -PlauncherApplicationId yet, so an override would build the default id while
+# Twilight's build file does not read -PlauncherApplicationId yet, so an override would build the default id while
 # every step below addressed the other one. Refuse it until the build file supports it.
 if [ -n "$LAUNCHER_APPLICATION_ID" ] && ! grep -q launcherApplicationId app/build.gradle.kts 2>/dev/null; then
-  echo "ERROR: LAUNCHER_APPLICATION_ID is set, but Thira does not have that helper yet (app/build.gradle.kts has no launcherApplicationId); nothing was sent to the TV." >&2
+  echo "ERROR: LAUNCHER_APPLICATION_ID is set, but Twilight does not have that helper yet (app/build.gradle.kts has no launcherApplicationId); nothing was sent to the TV." >&2
   exit 1
 fi
 # The default in app/build.gradle.kts, read from the file so this script does not keep a second copy of it. Every
@@ -73,7 +73,7 @@ if ! [[ $APP_ID =~ $PACKAGE_RE ]]; then
 fi
 # The activity classes stay in the Kotlin namespace, which does not follow the applicationId, so the component
 # is always spelled out in full: "$APP_ID/<class>". The class is the activity the manifest gives the HOME
-# category (dev.sakwala.thira.home.HomeActivity today); a name starting with "." is relative to the namespace.
+# category (dev.sakwala.twilight.home.HomeActivity today); a name starting with "." is relative to the namespace.
 APP_CLASS_PKG=$(sed -n 's/^[[:space:]]*namespace[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts 2>/dev/null | head -n 1 || true)
 [ -n "$APP_CLASS_PKG" ] || APP_CLASS_PKG=$DEFAULT_APPLICATION_ID
 HOME_CLASS=$(awk '/<activity/ { grab = 1; name = "" }
@@ -120,7 +120,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # local.properties is a Java properties file, where a backslash is an escape. Git Bash on Windows hands us
 # C:\Users\...\Sdk, which Gradle then reads as a broken path ("The filename, directory name, or volume label
 # syntax is incorrect"), and since the file is only written when missing, cleanyourtv's Windows installer kept
-# failing on it too (Thira has no Windows installer yet; on Windows this script runs under Git Bash). Forward slashes work everywhere.
+# failing on it too (Twilight has no Windows installer yet; on Windows this script runs under Git Bash). Forward slashes work everywhere.
 [ -f local.properties ] || echo "sdk.dir=$(printf '%s' "$ANDROID_HOME" | tr '\\' '/')" > local.properties
 GRADLE_ARGS=(assembleRelease -q --console=plain)
 if [ -n "$LAUNCHER_APPLICATION_ID" ]; then GRADLE_ARGS+=("-PlauncherApplicationId=$APP_ID"); fi
@@ -193,10 +193,10 @@ HOME_QUERY='cmd package resolve-activity --brief -a android.intent.action.MAIN -
 if [ "$STOCK_LAUNCHER" = none ]; then DISABLE_STOCK="echo stock launcher left alone"
 else DISABLE_STOCK="pm disable-user --user 0 $STOCK_LAUNCHER"; fi
 APK=app/build/outputs/apk/release/app-release.apk
-"$PY" -I ../tools/b64push.py "$APK" /data/local/tmp/thira.apk
+"$PY" -I ../tools/b64push.py "$APK" /data/local/tmp/twilight.apk
 # Install on its own: in the batch below a failed install (e.g. "not enough space" on a full /data)
 # would not stop the stock launcher from being disabled.
-OUT=$("$PY" -I ../tools/tv.py 'pm install -r /data/local/tmp/thira.apk; rm -f /data/local/tmp/thira.apk')
+OUT=$("$PY" -I ../tools/tv.py 'pm install -r /data/local/tmp/twilight.apk; rm -f /data/local/tmp/twilight.apk')
 echo "$OUT"
 case "$OUT" in
   *Success*) ;;
@@ -309,7 +309,7 @@ case "$HOME_NOW" in
   *)
     if [ -n "$HOME_NOW" ] && [ "$KEEP_STOCK_HOME" = 1 ]; then
       echo "Home stays $HOME_NOW, as STOCK_LAUNCHER=none disabled nothing (stock_home_redirect)."
-      echo "Thira has no Home-key helper yet, so nothing sends the Home button here."
+      echo "Twilight has no Home-key helper yet, so nothing sends the Home button here."
     else
       if [ -z "$HOME_NOW" ]; then
         echo "ERROR: the TV stopped answering while Home was being switched, so the outcome is unknown." >&2

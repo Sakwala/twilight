@@ -49,7 +49,7 @@ KEEP_CAST = FOLDER / "debloat-keep-cast.txt"
 ACER = ROOT / "examples" / "acer-ar55ar2851udpro"
 ACER_LIST = ACER / "debloat.txt"
 STOCK = "com.google.android.apps.tv.launcherx"
-CUSTOM = "dev.sakwala.thira"
+CUSTOM = "dev.sakwala.twilight"
 SETUPWRAITH = "com.google.android.tungsten.setupwraith"
 # `tools/check.py <list> [launcher]`, with the list's path as the docs write it (`<your tv>` included).
 CHECK = re.compile(r"tools/check\.py\s+(?P<list>examples/.+?\.txt)(?:\s+(?P<launcher>[A-Za-z_][\w.]*))?\s*$")

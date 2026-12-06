@@ -62,7 +62,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from removed_in_thira import excused  # noqa: E402  (paths this fork removed, named under examples/)
+from removed_in_twilight import excused  # noqa: E402  (paths this fork removed, named under examples/)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -191,7 +191,7 @@ def refusals(text, modes, page=""):
             continue          # git carries it executable, which is what a bare command needs
         if mode is None:
             if excused(page, script):
-                continue      # a note under examples/ naming a script this fork removed (tests/removed_in_thira.py)
+                continue      # a note under examples/ naming a script this fork removed (tests/removed_in_twilight.py)
             problems.append(f"{where}: `{command}` names {script}, which tools/ does not hold")
         elif shell_script:
             problems.append(f"{where}: `{command}` starts {script}, which git has as {mode}: "
@@ -255,7 +255,7 @@ class DocumentedCommandsTest(unittest.TestCase):
         # A page runs these bare, so the mode is the whole rule; the fix is git's, not the page's.
         modes = self.modes or {}
         scripts = sorted(one for one in modes if one.endswith(".sh"))
-        # 2026-12-06: tools/ holds 3 shell scripts (disable.sh, docker-build.sh, restore.sh) since the Thira
+        # 2026-12-06: tools/ holds 3 shell scripts (disable.sh, docker-build.sh, restore.sh) since the Twilight
         # port removed tools/theme.sh with the old launcher's themes; the floor is that count less 1.
         self.assertGreaterEqual(len(scripts), 2, "tools/ holds %d shell scripts: %s" % (len(scripts), scripts))
         lost = ["%s is %s" % (one, modes[one]) for one in scripts if modes[one] != "100755"]
@@ -373,7 +373,7 @@ class ReaderTest(unittest.TestCase):
         self.assertIn("which tools/ does not hold", problems[0])
 
     def test_a_removed_script_is_accepted_only_under_examples(self):
-        # tests/removed_in_thira.py: the Thira port removed tools/theme.sh, and examples/ still names it.
+        # tests/removed_in_twilight.py: the Twilight port removed tools/theme.sh, and examples/ still names it.
         modes = {"tools/disable.sh": "100755"}
         text = "`TV_HOST=<tv ip> tools/theme.sh examples/hy320` pushes it."
         self.assertEqual([], refusals(text, modes, "examples/demo-1/README.md"))

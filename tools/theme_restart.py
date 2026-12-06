@@ -16,7 +16,7 @@ import shlex
 import sys
 import time
 
-PACKAGE = "dev.sakwala.thira"
+PACKAGE = "dev.sakwala.twilight"
 SERVICES = "enabled_accessibility_services"
 FLAG = "accessibility_enabled"
 ACTION = "android.accessibilityservice.AccessibilityService"

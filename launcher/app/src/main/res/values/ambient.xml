@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The ambient screen (ambient/AmbientDream.kt). -->
-    <string name="ambient_label" translatable="false">Thira</string>
+    <string name="ambient_label" translatable="false">Twilight</string>
     <!-- Temperature, condition, place: "31° · Partly cloudy · Colombo". -->
     <string name="ambient_weather" translatable="false">%1$s · %2$s · %3$s</string>
     <string name="row_ambient_photos">Ambient photos</string>

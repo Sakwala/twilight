@@ -100,7 +100,7 @@
    `tests/test_example_readme_paths.py` reads every folder's README and names each path this tree does not have
    (a Windows twin written with backslashes, a placeholder such as `examples/<your tv>/debloat.txt` and the
    folders `.gitignore` lists are not read as paths). A
-   `config.json` is built into Thira with `TV_CONFIG`, and Thira reads only `dock_apps`, `hidden_apps`,
+   `config.json` is built into Twilight with `TV_CONFIG`, and Twilight reads only `dock_apps`, `hidden_apps`,
    `source_panel_service`, `source_panel_action`, `source_panel_extra` and `live_tv_package` from it; other
    keys are ignored. Do not add install or restore scripts, Private DNS or AdGuard setup, or `pm uninstall` steps: the
    folder only disables, and `tools/disable.sh` and `tools/restore.sh` do the rest.

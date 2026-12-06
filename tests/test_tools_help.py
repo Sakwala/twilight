@@ -102,7 +102,7 @@ class EveryToolsScriptTest(unittest.TestCase):
         """A glob that answered nothing, or that grew to skip the folder, would leave the test above
         green and empty. The folder holds 18 scripts with a command line: seventeen are read here -
         among them the four this rule was written for - and adb-closed.py is pinned in
-        tests/test_adb_closed_address_words.py. (It held 24 before the Thira port removed manage.py and
+        tests/test_adb_closed_address_words.py. (It held 24 before the Twilight port removed manage.py and
         the three wallpaper scripts with the themes, and 21 before 2026-12-06, when the three README
         card scripts left with the card.)"""
         read = {path.name for path in scripts(TOOLS)}

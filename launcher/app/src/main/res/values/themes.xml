@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Thira" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Twilight" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:colorBackground">@color/ground</item>
         <item name="android:navigationBarColor">@color/ground</item>
         <item name="android:statusBarColor">@color/ground</item>
     </style>
-    <style name="Theme.Thira.Menu" parent="android:Theme.Material.Dialog.NoActionBar">
+    <style name="Theme.Twilight.Menu" parent="android:Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">true</item>

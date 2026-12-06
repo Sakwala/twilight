@@ -21,7 +21,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK_HOME = "com.google.android.tvlauncher/.MainActivity"
-NEW_HOME = "dev.sakwala.thira/.home.HomeActivity"
+NEW_HOME = "dev.sakwala.twilight/.home.HomeActivity"
 TROUBLE = ROOT / "docs" / "TROUBLESHOOTING.md"
 README = ROOT / "README.md"
 EXAMPLES = ROOT / "examples" / "README.md"
@@ -87,7 +87,7 @@ exit 0
 # install-permissions line is there only while it is granted. A failed readback stops after the requested
 # list with a non-zero exit; a timed-out one stops there too, says so, and exits 0 as dumpsys does.
 DUMPSYS = """#!/bin/sh
-echo "  Package [dev.sakwala.thira] (1a2b3c):"
+echo "  Package [dev.sakwala.twilight] (1a2b3c):"
 echo "    requested permissions:"
 echo "      android.permission.WRITE_SECURE_SETTINGS"
 case "$(cat "$FAKE_SECURE.readback")" in
@@ -156,10 +156,10 @@ sys.exit(main())
 '''.replace("NEW", repr(NEW_HOME))
 
 
-# Thira's build file and manifest, in the shape launcher/app has them (Kotlin DSL, `minSdk = 26`).
+# Twilight's build file and manifest, in the shape launcher/app has them (Kotlin DSL, `minSdk = 26`).
 def gradle_kts(min_sdk):
-    return ('android {\n    namespace = "dev.sakwala.thira"\n    defaultConfig {\n'
-            f'        applicationId = "dev.sakwala.thira"\n        minSdk = {min_sdk}\n    }}\n}}\n')
+    return ('android {\n    namespace = "dev.sakwala.twilight"\n    defaultConfig {\n'
+            f'        applicationId = "dev.sakwala.twilight"\n        minSdk = {min_sdk}\n    }}\n}}\n')
 
 
 MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -188,7 +188,7 @@ class MinSdkGuardTest(unittest.TestCase):
         shutil.copy2(ROOT / "launcher" / "build-and-install.sh", self.launcher)
         self.gradle = self.launcher / "app" / "build.gradle.kts"
         self.gradle.write_text(gradle_kts(26))
-        # The script reads the HOME activity from the manifest (Thira's, as launcher/app has it).
+        # The script reads the HOME activity from the manifest (Twilight's, as launcher/app has it).
         manifest = self.launcher / "app" / "src" / "main" / "AndroidManifest.xml"
         manifest.parent.mkdir(parents=True)
         manifest.write_text(MANIFEST)
@@ -261,10 +261,10 @@ class MinSdkGuardTest(unittest.TestCase):
         self.assertIn("Installed.", result.stdout)
         self.assertTrue(self.marker.exists())
         self.assertTrue(any("pm install" in c for c in state["commands"]))
-        self.assertIn("TV runs SDK 26; Thira needs 26 or newer.", result.stdout, "a passed check says so")
+        self.assertIn("TV runs SDK 26; Twilight needs 26 or newer.", result.stdout, "a passed check says so")
 
     def test_the_install_sends_nothing_about_secure_settings_or_location(self):
-        # Thira has no WRITE_SECURE_SETTINGS grant or revoke and no location grant: a TV that still holds
+        # Twilight has no WRITE_SECURE_SETTINGS grant or revoke and no location grant: a TV that still holds
         # the Java launcher's grant installs without the script touching it.
         result, state = self.install(secure="granted", revoke_works=False)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -280,7 +280,7 @@ class MinSdkGuardTest(unittest.TestCase):
             with self.subTest(name=name):
                 result, state = self.install(env_vars={name: "1"})
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn(f"ERROR: {name} is set, but Thira does not have that helper yet; "
+                self.assertIn(f"ERROR: {name} is set, but Twilight does not have that helper yet; "
                               "nothing was sent to the TV.", result.stderr)
                 self.assertEqual(state["commands"], [])
                 self.assertFalse(self.marker.exists())
@@ -355,7 +355,7 @@ class Android7DocsTest(unittest.TestCase):
         self.assertIn("build-and-install.sh", bullet)
 
     def test_readme_states_the_launcher_requirement_with_a_pointer(self):
-        # "## The launcher" became "## Install" with Thira; it states the floor as "`minSdk` (26)".
+        # "## The launcher" became "## Install" with Twilight; it states the floor as "`minSdk` (26)".
         start = self.readme.index("## Install")
         section = self.readme[start:start + 1600]
         self.assertIn("`minSdk` (26)", section)

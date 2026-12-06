@@ -2,7 +2,7 @@
 
 This module used to pin the note about the accessibility helper whose global flag is off (#1047),
 against `ServiceRepair.java` of cleanyourtv's Java launcher. That launcher and its key helpers were
-removed on 2026-12-06 (Thira has no key helper), so those tests went with it. What is left are the
+removed on 2026-12-06 (Twilight has no key helper), so those tests went with it. What is left are the
 bullet and section readers: tests/test_readme_wireless_debugging.py imports `section` from here.
 
 Run from the repository root: python3 -m unittest discover -s tests -v

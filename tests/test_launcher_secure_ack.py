@@ -1,8 +1,8 @@
-"""Thira's installer sends no WRITE_SECURE_SETTINGS grant or revoke, and no location grant.
+"""Twilight's installer sends no WRITE_SECURE_SETTINGS grant or revoke, and no location grant.
 
 The Java launcher's installers granted WRITE_SECURE_SETTINGS (to restore its accessibility key services)
 or revoked it, and accepted the step only on a marker line the TV echoed back (`secure-settings-revoked`,
-`restore-granted`). Thira has no such helpers, so build-and-install.sh dropped the step, the marker check
+`restore-granted`). Twilight has no such helpers, so build-and-install.sh dropped the step, the marker check
 (ACK_FOUND) and the location grant on purpose, and refuses RESTORE_KEY_SERVICES before anything reaches
 the TV (tests/test_launcher_min_sdk.py runs that refusal). What is left to hold here is that none of those
 commands creeps back into the script's code.
@@ -35,7 +35,7 @@ class NoSecureSettingsStepTest(unittest.TestCase):
     def test_the_old_helpers_are_refused_not_ignored(self):
         body = code()
         self.assertIn("for v in HOME_KEY_SERVICE INPUT_KEY_SERVICE RESTORE_KEY_SERVICES; do", body)
-        self.assertIn("but Thira does not have that helper yet; nothing was sent to the TV.", body)
+        self.assertIn("but Twilight does not have that helper yet; nothing was sent to the TV.", body)
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ GUIDES = {
 TABLE_DEFAULTS = {
     ("tools/flamechart.py", "--window"): "first-frame",
     ("tools/flamechart.py", "--threads"): "main,RenderThread",
-    ("tools/flamechart.py", "--package"): "dev.sakwala.thira",
+    ("tools/flamechart.py", "--package"): "dev.sakwala.twilight",
     ("tools/flamechart.py", "--labels"): "Before,After",
     ("tools/flamechart.py", "--title"): "Launcher: start to first frame",
     ("tools/flamechart.py", "--width"): "1600",
@@ -122,7 +122,7 @@ class PerfGuideOptionsTest(unittest.TestCase):
         for guide in ("tools/trace.md", "tools/flamechart.md"):
             with self.subTest(guide=guide):
                 self.assertIn("--package", source(guide))
-                self.assertIn("dev.sakwala.thira", source(guide))
+                self.assertIn("dev.sakwala.twilight", source(guide))
 
 
 if __name__ == "__main__":

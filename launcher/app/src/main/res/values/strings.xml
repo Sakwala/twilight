@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Thira</string>
+    <string name="app_name" translatable="false">Twilight</string>
     <string name="clock_format_24" translatable="false">HH:mm</string>
     <string name="date_format" translatable="false">EEEE d MMMM</string>
     <string name="label_apps">APPS</string>
@@ -24,7 +24,7 @@
     <string name="menu_hide">Hide</string>
     <string name="menu_unhide">Unhide</string>
     <string name="menu_app_info">App info</string>
-    <string name="settings_title">Thira settings</string>
+    <string name="settings_title">Twilight settings</string>
     <string name="row_sky">Sky</string>
     <string name="row_glow">Glow</string>
     <string name="row_accent">Accent</string>
@@ -38,13 +38,13 @@
     <string name="location_key_space">Space</string>
     <string name="location_key_delete">Del</string>
     <string name="place_ask_title">Weather place</string>
-    <string name="place_ask_body">Thira can find your town from your internet address (one request to ipwho.is). Or pick it yourself in settings.</string>
+    <string name="place_ask_body">Twilight can find your town from your internet address (one request to ipwho.is). Or pick it yourself in settings.</string>
     <string name="place_ask_yes">Find my town</string>
     <string name="place_ask_no">Not now</string>
     <string name="row_tv_settings">TV settings</string>
     <string name="row_ambient_screen">Ambient screen</string>
     <string name="settings_needs_access">Needs access</string>
-    <string name="settings_not_on_tv">Not available in this TV\'s settings. See the Thira README: Setup over ADB.</string>
+    <string name="settings_not_on_tv">Not available in this TV\'s settings. See the Twilight README: Setup over ADB.</string>
     <string name="sky_auto_resolved">Auto · %1$s</string>
     <string name="glow_off">Off</string>
     <string name="glow_soft">Soft</string>

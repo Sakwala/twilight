@@ -11,7 +11,7 @@ is installed - the allowlist is a property of the installed launcher, not someth
 guess would rebuild every Xiaomi Android 14 set under a name it does not need. These tests hold that line:
 the override reaches every step that addresses the TV, and with no override the default build is unchanged.
 
-Thira: the Windows twin (build-and-install.ps1) was removed, the build file is app/build.gradle.kts, and
+Twilight: the Windows twin (build-and-install.ps1) was removed, the build file is app/build.gradle.kts, and
 until that file reads -PlauncherApplicationId the script refuses the override instead of building the
 default under another name.
 
@@ -43,9 +43,9 @@ class OptInTest(unittest.TestCase):
         self.assertIn("-PlauncherApplicationId", SH_CODE)
 
     def test_the_override_is_refused_while_the_build_file_ignores_it(self):
-        """Thira's build file does not read -PlauncherApplicationId yet; the script must say so, not build the default."""
+        """Twilight's build file does not read -PlauncherApplicationId yet; the script must say so, not build the default."""
         self.assertIn("grep -q launcherApplicationId app/build.gradle.kts", SH_CODE)
-        self.assertIn("ERROR: LAUNCHER_APPLICATION_ID is set, but Thira does not have that helper yet", SH_CODE)
+        self.assertIn("ERROR: LAUNCHER_APPLICATION_ID is set, but Twilight does not have that helper yet", SH_CODE)
 
     def test_the_default_build_is_unchanged(self):
         """No override: the Gradle line has to be what it was before this switch existed."""
@@ -53,7 +53,7 @@ class OptInTest(unittest.TestCase):
             plain = [line for line in body.splitlines()
                      if task in line and "PlauncherApplicationId" not in line]
             self.assertTrue(plain, "the plain build line is still there")
-            # Thira's script collects the arguments in an array (TV_CONFIG adds -PtvConfig), and the plain
+            # Twilight's script collects the arguments in an array (TV_CONFIG adds -PtvConfig), and the plain
             # build is that array with nothing added.
             self.assertTrue(any(line.strip() == "GRADLE_ARGS=(assembleRelease -q --console=plain)"
                                 for line in plain), plain)
@@ -65,7 +65,7 @@ class OptInTest(unittest.TestCase):
             self.assertRegex(body, r"app/build\.gradle\.kts")
             self.assertRegex(body, r"launcherApplicationId")
         # The only place the literal may appear is the fallback for a file that cannot be read.
-        self.assertLessEqual(SH_CODE.count("dev.sakwala.thira"), 1, "no copies of the default in the shell")
+        self.assertLessEqual(SH_CODE.count("dev.sakwala.twilight"), 1, "no copies of the default in the shell")
 
     def test_no_detection_of_any_kind(self):
         """The maintainer's point: a guess would rebuild working sets. Nothing may infer the identity."""
@@ -80,13 +80,13 @@ class OptInTest(unittest.TestCase):
         """Build, start, force-stop, the grants and the Home check must agree on one identity.
 
         A leftover literal id in any of them addressed a package the TV may not have, which is the
-        failure this switch exists to avoid. Thira's script reads the default from the build file and has
-        no fallback literal, so neither the old Java id nor Thira's may appear in its code.
+        failure this switch exists to avoid. Twilight's script reads the default from the build file and has
+        no fallback literal, so neither the old Java id nor Twilight's may appear in its code.
         """
         for name, body in (("shell", SH_CODE),):
             with self.subTest(script=name):
                 self.assertNotIn("com.gathin.tvhome", body)
-                self.assertNotIn("dev.sakwala.thira", body)
+                self.assertNotIn("dev.sakwala.twilight", body)
 
     def test_the_activity_class_is_not_taken_from_the_application_id(self):
         """$APP_ID/.MainActivity expands to com.ts.launcher.MainActivity, a class that does not exist.

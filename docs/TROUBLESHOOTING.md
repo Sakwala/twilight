@@ -635,7 +635,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   ```powershell
   subst X: 'C:\Users\<user>\OneDrive\桌面\sideproject'
   Set-Location X:\cleanyourtv
-  # Thira has no Windows installer yet: from X:\cleanyourtv, run launcher/build-and-install.sh under Git Bash
+  # Twilight has no Windows installer yet: from X:\cleanyourtv, run launcher/build-and-install.sh under Git Bash
   Set-Location C:\
   subst X: /D  # after the build is finished
   ```
@@ -862,7 +862,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   verified on an OPPO K9 55 (`OPPOCNM632`), Android 9, with cleanyourtv's launcher. ColorOS accepted it
   as Home only when built under the allowlisted id `com.oneplus.tv.launcher2` with its HOME filter also
   declaring `com.heytap.tv.launcher.category.MODERN_HOME` (without that category, ColorOS boot waits on
-  the brand animation). Thira is built as `dev.sakwala.thira` and declares no such category. Leave `com.heytap.tv.launcher` installed and enabled: it is the stock home, and
+  the brand animation). Twilight is built as `dev.sakwala.twilight` and declares no such category. Leave `com.heytap.tv.launcher` installed and enabled: it is the stock home, and
   building over that package name replaces it. `launcher/build-and-install.sh` would disable a stock launcher it was told to, so do not name
   `com.heytap.tv.launcher` as `STOCK_LAUNCHER`. The other allowlisted ids are
   `com.heytap.tv.launcher` (stock, do not overwrite) and `com.oppo.tv.launcher2`. The list is at

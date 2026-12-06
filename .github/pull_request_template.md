@@ -10,7 +10,7 @@
 - [ ] `examples/<brand>-<model>/tv.json` with the TV, OS, brand and notes; nothing changed outside my folder
 - [ ] Nothing in the list uninstalls
 
-### If this touches Thira (`launcher/`)
+### If this touches Twilight (`launcher/`)
 - [ ] Kotlin and Android Views only; no new dependency, or the owner agreed to it in an issue
 - [ ] Every screen I touched works with a TV remote; D-pad checked from every edge (Up, Down, Left, Right)
 - [ ] If a screen's start-up path changed: started on an emulator, and said so above

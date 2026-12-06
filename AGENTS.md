@@ -5,7 +5,7 @@ others) working in this repository. People should start with [README.md](README.
 [CONTRIBUTING.md](CONTRIBUTING.md); this file repeats their rules in the form an agent needs, and links
 to them for the detail.
 
-This repository is Thira, a home screen for Android TV in `launcher/`, on top of a fork of
+This repository is Twilight, a home screen for Android TV in `launcher/`, on top of a fork of
 [cleanyourtv](https://github.com/Gathin23/cleanyourtv): its per-TV lists in `examples/`, its tools in
 `tools/` and its prompt in `PROMPT.md`.
 
@@ -13,8 +13,8 @@ This repository is Thira, a home screen for Android TV in `launcher/`, on top of
 
 | You were asked to | Do this |
 |---|---|
-| Clean up a TV: debloat it, install Thira | Read [PROMPT.md](PROMPT.md) and follow it exactly, on the real TV. Use the tools in `tools/` and the launcher in `launcher/` rather than writing new ones; a TV's options go in its `examples/<tv>/config.json`, built in with `TV_CONFIG`. Do not edit the repo's docs, tests or other code, and do not open issues or pull requests unless the person asks you to. |
-| Change this repo: Thira's code, a fix, docs | Skip the next section and read on from [Repo map](#repo-map). |
+| Clean up a TV: debloat it, install Twilight | Read [PROMPT.md](PROMPT.md) and follow it exactly, on the real TV. Use the tools in `tools/` and the launcher in `launcher/` rather than writing new ones; a TV's options go in its `examples/<tv>/config.json`, built in with `TV_CONFIG`. Do not edit the repo's docs, tests or other code, and do not open issues or pull requests unless the person asks you to. |
+| Change this repo: Twilight's code, a fix, docs | Skip the next section and read on from [Repo map](#repo-map). |
 
 ### Cleaning a TV: the rules that are not negotiable
 
@@ -49,7 +49,7 @@ This repository is Thira, a home screen for Android TV in `launcher/`, on top of
   the firmware updater go into one checklist question; disable only what the person does not tick.
 - **Disable in small batches** and screenshot between them (`tools/tv.py --screenshot shots/01.png`).
   Live TV, HDMI and some streaming apps give empty screenshots; that is the TV, not damage.
-- **Thira has no key helper yet.** A remote whose Home button only works through an accessibility helper
+- **Twilight has no key helper yet.** A remote whose Home button only works through an accessibility helper
   is not served: say so rather than promise it.
 - **Close ADB afterwards.** Wireless debugging and Network/ADB debugging off, and USB debugging unless
   the person asks to keep it; authorisations revoked. Wireless debugging has its own port
@@ -73,13 +73,13 @@ The person's backups (`backup/`), screenshots (`shots/`), notes (`work/`) and th
 | Path | What it is |
 |---|---|
 | `PROMPT.md` | The prompt people paste into their agent. Brand-neutral; safety rules live here. |
-| `README.md` | Front page: what Thira is, its status, install, setup, the kept tools, safety and privacy. |
+| `README.md` | Front page: what Twilight is, its status, install, setup, the kept tools, safety and privacy. |
 | `CONTRIBUTING.md` | The contributor guide for people. |
 | `SECURITY.md` | Private vulnerability reporting. |
 | `CODE_OF_CONDUCT.md` | Includes the rule against publishing device identifiers, Wi-Fi names and IPs. |
 | `examples/` | One folder per tested TV model, from cleanyourtv: `debloat.txt`, `tv.json`, sometimes a `README.md` and a `config.json`. Indexed in `examples/README.md`. |
 | `docs/` | `docs/TROUBLESHOOTING.md`, `docs/devices/` for models with notes but no tested list, and `docs/workflows/`. |
-| `launcher/` | Thira, application id `dev.sakwala.thira`: Kotlin and Android Views, `minSdk` 26. Third-party notices in `launcher/THIRD_PARTY_NOTICES.md`, font licence in `launcher/licenses/`. |
+| `launcher/` | Twilight, application id `dev.sakwala.twilight`: Kotlin and Android Views, `minSdk` 26. Third-party notices in `launcher/THIRD_PARTY_NOTICES.md`, font licence in `launcher/licenses/`. |
 | `tools/` | The ADB client (`tv.py`) and the scripts. Shell scripts have PowerShell twins. Each script's usage is in its first lines, and the larger ones have a guide beside them (`tools/*.md`): read it before running the script. |
 | `tests/` | Python `unittest` suite: list format, the Home guard and the tools against fake TVs. |
 | `.github/pull_request_template.md` | The PR checklist. Fill it in. |
@@ -88,11 +88,11 @@ The person's backups (`backup/`), screenshots (`shots/`), notes (`work/`) and th
 
 | The change | Where it goes |
 |---|---|
-| Thira's code, a fix, docs, a tool fix | A pull request here |
+| Twilight's code, a fix, docs, a tool fix | A pull request here |
 | A new or corrected per-TV list | Best sent upstream to [cleanyourtv](https://github.com/Gathin23/cleanyourtv) first: lists reach this fork by merge. Follow [`docs/workflows/tv-list.md`](docs/workflows/tv-list.md). |
 | Safety rules in `PROMPT.md`, the Home-safety logic in the scripts, protected packages, CI | Open an issue for the owner first |
 
-## Thira's code rules
+## Twilight's code rules
 
 - **Kotlin and Android Views only.** No Compose, no dependency-injection framework, no database, no Google
   Play Services, no image-loading library.
@@ -110,9 +110,9 @@ The person's backups (`backup/`), screenshots (`shots/`), notes (`work/`) and th
 |---|---|
 | Tests | `tools/venv/bin/python -m unittest discover -s tests -v` after `python3 -m venv tools/venv` and `tools/venv/bin/pip install -r tools/requirements.txt`. |
 | Strict tables | CI sets `CLEANYOURTV_STRICT=1` on pushes to `main` only, where `tests/test_gen_tables.py` then also wants the generated TV tables up to date. |
-| Thira, as CI builds it | From `launcher/`: `./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease`. |
+| Twilight, as CI builds it | From `launcher/`: `./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease`. |
 | APK size | The release APK stays under 589,824 B (576 KB); CI's launcher job fails a larger one. |
-| One topic per PR | A TV list never rides inside a Thira feature PR. |
+| One topic per PR | A TV list never rides inside a Twilight feature PR. |
 | Tested on | Say which TV or emulator, Android version and firmware you tested on, in the PR template's "Tested on" line. |
 | Screenshots | Every visual change has a screenshot in the PR description, not in the tree. |
 
