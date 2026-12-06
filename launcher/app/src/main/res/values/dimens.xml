@@ -96,9 +96,9 @@
     <dimen name="glow_y_chips">700dp</dimen>
     <dimen name="glow_y_buttons">40dp</dimen>
     <item name="glow_strength_off" format="float" type="dimen">0</item>
-    <item name="glow_strength_soft" format="float" type="dimen">0.4</item>
-    <item name="glow_strength_normal" format="float" type="dimen">0.7</item>
-    <item name="glow_strength_strong" format="float" type="dimen">1.0</item>
+    <item name="glow_strength_soft" format="float" type="dimen">0.25</item>
+    <item name="glow_strength_normal" format="float" type="dimen">0.45</item>
+    <item name="glow_strength_strong" format="float" type="dimen">0.7</item>
     <dimen name="edge_width">1dp</dimen>
     <dimen name="settings_width">460dp</dimen>
     <dimen name="location_key_height">44dp</dimen>
