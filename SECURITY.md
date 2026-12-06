@@ -6,7 +6,7 @@ reach people's living rooms. Please report anything you find privately, not in a
 ## How to report
 
 Use GitHub's private vulnerability reporting: open the
-[Security tab](https://github.com/seevali/twilight/security) and choose **Report a vulnerability**.
+[Security tab](https://github.com/Sakwala/twilight/security) and choose **Report a vulnerability**.
 Only the owner sees the report.
 
 Please include what is affected (Twilight, the prompt, a tool in `tools/`, a debloat list),

@@ -122,7 +122,7 @@ in the TV's Settings → Apps.
 | Step | What to do |
 |---|---|
 | **1. On the TV** | Switch on USB debugging as above. |
-| **2. On your computer** | Clone this repository (`git clone https://github.com/seevali/twilight`), then paste [`PROMPT.md`](PROMPT.md) into a coding agent opened in that folder. |
+| **2. On your computer** | Clone this repository (`git clone https://github.com/Sakwala/twilight`), then paste [`PROMPT.md`](PROMPT.md) into a coding agent opened in that folder. |
 
 The clone is what lets the agent use this repository's `tools/disable.sh`, which records how to undo
 each change and never leaves the TV without a Home app, and `launcher/build-and-install.sh`, which
