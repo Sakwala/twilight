@@ -15,8 +15,8 @@ Design "Twilight v4a · Blue hour", chosen on 2026-12-07. Tagline: **Where the e
 
 In the app the banner is `launcher/app/src/main/res/drawable/banner.xml` (a vector drawable made
 from the same numbers) and the launcher icon is the adaptive icon
-`launcher/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, with its ground in
-`drawable/ic_launcher_background.xml` and the mark, 52 of 108 dp wide, in
+`launcher/app/src/main/res/mipmap-anydpi/ic_launcher.xml`, with its ground in
+`drawable/ic_launcher_background.xml` and the mark (its 64-unit grid 52 of 108 dp wide) in
 `drawable/ic_launcher_foreground.xml`.
 
 ## Mark
