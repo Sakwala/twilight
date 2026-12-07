@@ -253,13 +253,13 @@ object SkyLifeLogic {
      * The share the far and near ridge's crest colour moves from the sky's colour at the horizon line towards [LAND_NAVY]
      * by day (any look): a dark navy ground at every hour, the far ridge a little lighter than the near one.
      */
-    const val RIDGE_FAR_DAY = 0.70f
-    const val RIDGE_NEAR_DAY = 0.88f
+    const val RIDGE_FAR_DAY = 0.78f
+    const val RIDGE_NEAR_DAY = 0.94f
     /** The same at night, any look. */
-    const val RIDGE_FAR_NIGHT = 0.80f
-    const val RIDGE_NEAR_NIGHT = 0.93f
+    const val RIDGE_FAR_NIGHT = 0.86f
+    const val RIDGE_NEAR_NIGHT = 0.96f
     /** The dark navy the ground is blended towards. */
-    const val LAND_NAVY = 0xFF0A1226.toInt()
+    const val LAND_NAVY = 0xFF070C1A.toInt()
     /** The ambient screen (a low-light screensaver) keeps only this share of what the home screen's land keeps. */
     const val CALM_LAND = 0.55f
     /** Every ridge is filled with a vertical gradient from its crest colour down to this share darker at the view's foot. */

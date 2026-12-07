@@ -212,8 +212,8 @@ class SkyLifeLogicTest {
             val sky = horizonOf(v, look)
             val far = SkyLifeLogic.ridgeColor(sky, false, look, false, false)
             val near = SkyLifeLogic.ridgeColor(sky, false, look, true, false)
-            assertEquals(SkyLifeLogic.lerpArgb(sky or (0xFF shl 24), SkyLifeLogic.LAND_NAVY, 0.70f), far)
-            assertEquals(SkyLifeLogic.lerpArgb(sky or (0xFF shl 24), SkyLifeLogic.LAND_NAVY, 0.88f), near)
+            assertEquals(SkyLifeLogic.lerpArgb(sky or (0xFF shl 24), SkyLifeLogic.LAND_NAVY, 0.78f), far)
+            assertEquals(SkyLifeLogic.lerpArgb(sky or (0xFF shl 24), SkyLifeLogic.LAND_NAVY, 0.94f), near)
             val msg = "$look $name far ${Integer.toHexString(far)} near ${Integer.toHexString(near)} sky ${Integer.toHexString(sky)}"
             // A slightly lighter far ridge, a darker near ridge, both darker than the sky, both still navy (blue the strongest).
             assertTrue(msg, TileLadder.luminance(far) > TileLadder.luminance(near))
@@ -226,9 +226,9 @@ class SkyLifeLogicTest {
                 assertTrue("$msg foot ${Integer.toHexString(foot)}", TileLadder.luminance(foot) < TileLadder.luminance(crest))
             }
         }
-        // Crest colours of a pure sky colour 0xFF3C78C8: far 0.70 and near 0.88 towards the navy (25,49,87 and 16,30,57).
-        assertEquals(0xFF193157.toInt(), SkyLifeLogic.ridgeColor(0xFF3C78C8.toInt(), false, LookChoice.BRIGHT, false, false))
-        assertEquals(0xFF101E39.toInt(), SkyLifeLogic.ridgeColor(0xFF3C78C8.toInt(), false, LookChoice.BRIGHT, true, false))
+        // Crest colours of a pure sky colour 0xFF3C78C8: far 0.78 and near 0.94 towards the navy (19,36,64 and 10,18,36).
+        assertEquals(0xFF132440.toInt(), SkyLifeLogic.ridgeColor(0xFF3C78C8.toInt(), false, LookChoice.BRIGHT, false, false))
+        assertEquals(0xFF0A1224.toInt(), SkyLifeLogic.ridgeColor(0xFF3C78C8.toInt(), false, LookChoice.BRIGHT, true, false))
         // The gradients start at each ridge's highest point.
         assertEquals(0.588f, SkyLifeLogic.RIDGE_FAR_TOP, 1e-6f)
         assertEquals(0.632f, SkyLifeLogic.RIDGE_NEAR_TOP, 1e-6f)
