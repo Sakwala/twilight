@@ -424,6 +424,27 @@ class SkyLifeLogicTest {
         assertTrue((SkyLifeLogic.EARTHSHINE ushr 24) <= 0x30)
     }
 
+    @Test fun aDimmedSunIsAGlowWithoutADisc() {
+        val floor = SkyLifeLogic.textFloor(SkyLifeLogic.BODY_PEAK, SkyLifeLogic.CORONA_PEAK)
+        assertTrue(floor < 1f)
+        // The body: full in free sky, gone at the floor (not at the floor's share), between in the ease.
+        assertEquals(1f, SkyLifeLogic.sunBodyShare(1f, floor), 0f)
+        assertEquals(0f, SkyLifeLogic.sunBodyShare(floor, floor), 0f)
+        assertEquals(0.5f, SkyLifeLogic.sunBodyShare((1f + floor) / 2, floor), 1e-5f)
+        assertEquals(1f, SkyLifeLogic.sunBodyShare(0.2f, 1f), 0f)
+        // Over text the corona stays at the capped strength, warm, and the 3:1 cap holds with the body gone.
+        val over = floor * SkyLifeLogic.CORONA_PEAK + SkyLifeLogic.sunBodyShare(floor, floor) * SkyLifeLogic.BODY_PEAK
+        assertTrue(over > 0f && over <= SkyLifeLogic.PEAK_CAP + 1e-6f)
+        val c = SkyLifeLogic.coronaColors(0f)[0]
+        assertTrue(((c shr 16) and 0xFF) > (c and 0xFF))
+    }
+
+    @Test fun aDimmedMoonHasNoMaria() {
+        assertTrue(SkyLifeLogic.mariaShown(1f))
+        assertTrue(!SkyLifeLogic.mariaShown(0.99f))
+        assertTrue(!SkyLifeLogic.mariaShown(SkyLifeLogic.MOON_FLOOR))
+    }
+
     @Test fun theMoonOverTextHasNoDarkDisc() {
         assertTrue(SkyLifeLogic.moonDarkDisc(true, 1f))
         assertTrue(!SkyLifeLogic.moonDarkDisc(true, 0.99f))

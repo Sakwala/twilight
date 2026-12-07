@@ -146,6 +146,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var sunShown = false
     private var moonShown = false
     private var moonNight = false
+    private var moonMaria = false
+    private var sunBodyShown = false
     private var sunX = 0f
     private var sunY = 0f
     private var moonX = 0f
@@ -385,10 +387,11 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 coronaR = sunR * SkyLifeLogic.CORONA_REACH
                 coronaPaint.shader = RadialGradient(sunX, sunY, coronaR, SkyLifeLogic.coronaColors(warm), SkyLifeLogic.CORONA_STOPS, Shader.TileMode.CLAMP)
                 coronaPaint.alpha = Math.round(255 * k)
-                // Over text the body keeps its colour and shrinks a little.
+                // Towards text the body shrinks a little and fades out entirely; the corona alone stays, at the floor.
                 sunDrawR = sunR * SkyLifeLogic.BODY_REACH * SkyLifeLogic.sunScale(dim, sunFloor)
                 sunPaint.shader = RadialGradient(sunX, sunY, sunDrawR, SkyLifeLogic.bodyColors(warm), SkyLifeLogic.BODY_STOPS, Shader.TileMode.CLAMP)
-                sunPaint.alpha = Math.round(255 * k)
+                sunPaint.alpha = Math.round(255 * ease * SkyLifeLogic.sunBodyShare(dim, sunFloor))
+                sunBodyShown = sunPaint.alpha > 0
             }
         }
 
@@ -404,6 +407,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             if (k > 0.004f) {
                 moonShown = true
                 moonNight = SkyLifeLogic.moonDarkDisc(night, dim)
+                moonMaria = SkyLifeLogic.mariaShown(dim)
                 haloR = moonR * SkyLifeLogic.haloReach(lit)
                 moonGlowPaint.shader = RadialGradient(moonX, moonY, haloR, SkyLifeLogic.haloColors(lit), SkyLifeLogic.haloStops(lit), Shader.TileMode.CLAMP)
                 moonGlowPaint.alpha = Math.round(255 * k)
@@ -470,7 +474,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (sunShown) {
             canvas.drawCircle(sunX, sunY, hazeR, hazePaint)
             canvas.drawCircle(sunX, sunY, coronaR, coronaPaint)
-            canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
+            if (sunBodyShown) canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
         }
         if (moonShown) {
             canvas.drawCircle(moonX, moonY, haloR, moonGlowPaint)
@@ -478,6 +482,9 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             if (moonNight) canvas.drawCircle(moonX, moonY, moonR, moonDarkPaint)
             if (moonLit) {
                 canvas.drawPath(moonPath, moonLitPaint)
+            }
+            // The maria only in free sky; dimmed over text the lit part stays plain.
+            if (moonLit && moonMaria) {
                 canvas.save()
                 canvas.clipPath(moonPath)
                 for (i in 0 until mareCount) canvas.drawCircle(mareX[i], mareY[i], mareR[i], marePaints[i])

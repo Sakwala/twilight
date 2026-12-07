@@ -225,6 +225,14 @@ object SkyLifeLogic {
         return 1f - (1f - SUN_TEXT_SCALE) * depth
     }
 
+    /**
+     * The share of its opacity the sun's body keeps for a text dim [dim] with its [floor]: 1 in free sky, 0 at the floor,
+     * linear between. A yellow disc at a lowered opacity over a blue sky reads as a muddy olive disc, so over text the
+     * body goes and the corona alone (in its warm colour, at the floor) remains: a soft warm glow without a disc.
+     */
+    fun sunBodyShare(dim: Float, floor: Float): Float =
+        if (floor >= 1f) 1f else ((dim - floor) / (1f - floor)).coerceIn(0f, 1f)
+
     // ---- the land: two soft ridges the bodies rise from and set behind
 
     /** The share the far and near ridge darken the sky's colour at the horizon line by day on Bright and Vivid: hazy blue hills. */
@@ -411,6 +419,9 @@ object SkyLifeLogic {
      * over text only the lit part and the glow remain, so a dimmed full moon is a pale disc with its glow, never a grey ball.
      */
     fun moonDarkDisc(night: Boolean, dim: Float): Boolean = night && dim >= 1f
+
+    /** Whether the maria are drawn: only in free sky (text [dim] at 1); a dimmed moon is its plain lit part with the halo. */
+    fun mariaShown(dim: Float): Boolean = dim >= 1f
 
     /**
      * The least factor for a body whose layers have the peak opacities [alphas] (laid over each other): at that factor
