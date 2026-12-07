@@ -183,6 +183,43 @@ object SkyLifeLogic {
     /** The body's centre down the view (fraction of the height) for a [progress] 0 rising .. 1 setting. */
     fun arcY(progress: Double): Float = (ARC_BASE - ARC_RISE * Math.sin(Math.PI * progress)).toFloat()
 
+    // ---- the golden hour: a warm glow low in the sky around the sun at the horizon (Auto only)
+
+    /** The glow's width and height as fractions of the view's: an ellipse centred on the horizon line [ARC_BASE]. */
+    const val GLOW_WIDTH = 0.6f
+    const val GLOW_HEIGHT = 0.3f
+    /** Orange near the horizon (alpha 0.45), soft gold above (alpha 0.22 at 0.45 of the radius), clear at the edge. */
+    const val GLOW_ORANGE = 0x73FF8A3D
+    const val GLOW_GOLD = 0x38FFD27A
+    const val GLOW_CLEAR = 0x00FFD27A
+    val GLOW_STOPS = floatArrayOf(0f, 0.45f, 1f)
+
+    fun glowColors(): IntArray = intArrayOf(GLOW_ORANGE, GLOW_GOLD, GLOW_CLEAR)
+
+    /** The glow's strength for the sun's [altitude] (degrees): 0 at -6, rising to 1 at 0, full to +4, back to 0 at +12. */
+    fun glowStrength(altitude: Double): Float = when {
+        altitude <= -6.0 || altitude >= 12.0 -> 0f
+        altitude < 0.0 -> ((altitude + 6.0) / 6.0).toFloat()
+        altitude <= 4.0 -> 1f
+        else -> ((12.0 - altitude) / 8.0).toFloat()
+    }
+
+    /** The glow's strength on [look]: Vivid in full, Bright three quarters, Deep half. */
+    fun glowLook(look: LookChoice): Float = when (look) {
+        LookChoice.VIVID -> 1f
+        LookChoice.BRIGHT -> 0.75f
+        LookChoice.DEEP -> 0.5f
+    }
+
+    /** The glow's colour at [r] (0 centre .. 1 edge of its ellipse) at strength [k], as its shader draws it with alpha k. */
+    fun glowAt(r: Float, k: Float): Int {
+        val c = colorAt(glowColors(), GLOW_STOPS, r.coerceIn(0f, 1f))
+        return (Math.round((c ushr 24) * k.coerceIn(0f, 1f)) shl 24) or (c and 0x00FFFFFF)
+    }
+
+    /** The glow's centre across the view: the sun's place on the arc while up, else where it rises ([morning]) or sets. */
+    fun glowX(progress: Double?, morning: Boolean): Float = arcX(progress ?: if (morning) 0.0 else 1.0)
+
     /** The opacity factor at rising and setting: 0 on the horizon, 1 from [RISE_EASE] up. */
     fun riseEase(height: Double): Float = (height / RISE_EASE).coerceIn(0.0, 1.0).toFloat()
 

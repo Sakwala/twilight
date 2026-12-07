@@ -3,6 +3,7 @@ package dev.sakwala.twilight.home
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
@@ -144,6 +145,15 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var sunDrawR = 0f
     private var hazeR = 0f
     private var coronaR = 0f
+
+    /** The golden glow: shader rebuilt only when its centre or the size changes; its alpha carries the strength. */
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val glowMatrix = Matrix()
+    private var glowShown = false
+    private var glowCx = Float.NaN
+    private var glowCy = 0f
+    private var glowRx = 0f
+    private var glowRy = 0f
 
     private var sunBody: SkyBodies.Body? = null
     private var moonBody: SkyBodies.Body? = null
@@ -379,8 +389,30 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val h = height.toFloat()
         sunShown = false
         moonShown = false
+        glowShown = false
         if (w <= 0f || h <= 0f || sky == Sky.DARK) return
         val night = nightShare > 0f
+
+        // The golden hour, on Auto only: strength by the sun's altitude and the look.
+        val gs = glowSun
+        val strength = if (gs == null) 0f else SkyLifeLogic.glowStrength(gs.altitude) * SkyLifeLogic.glowLook(look)
+        if (gs != null && strength > 0.004f) {
+            glowShown = true
+            val cx = SkyLifeLogic.glowX(sunBody?.progress, gs.morning) * w
+            val rx = SkyLifeLogic.GLOW_WIDTH / 2 * w
+            val ry = SkyLifeLogic.GLOW_HEIGHT * h
+            if (cx != glowCx || rx != glowRx || ry != glowRy || glowPaint.shader == null) {
+                glowCx = cx
+                glowCy = SkyLifeLogic.ARC_BASE * h
+                glowRx = rx
+                glowRy = ry
+                val g = RadialGradient(cx, glowCy, rx, SkyLifeLogic.glowColors(), SkyLifeLogic.GLOW_STOPS, Shader.TileMode.CLAMP)
+                glowMatrix.setScale(1f, ry / rx, cx, glowCy)
+                g.setLocalMatrix(glowMatrix)
+                glowPaint.shader = g
+            }
+            glowPaint.alpha = Math.round(255 * strength)
+        }
 
         val sun = sunBody
         sunR = SkyLifeLogic.SUN_SIZE * minOf(w, h)
@@ -481,6 +513,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
             }
         }
+        // The golden glow under the sun and the land; the sky's own horizon glow stays in the sky bitmap.
+        if (glowShown) canvas.drawRect(glowCx - glowRx, glowCy - glowRy, glowCx + glowRx, glowCy + glowRy, glowPaint)
         if (sunShown) {
             canvas.drawCircle(sunX, sunY, hazeR, hazePaint)
             canvas.drawCircle(sunX, sunY, coronaR, coronaPaint)

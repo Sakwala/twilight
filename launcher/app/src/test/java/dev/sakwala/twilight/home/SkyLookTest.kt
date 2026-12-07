@@ -136,4 +136,46 @@ class SkyLookTest {
             }
         }
     }
+
+    private fun skyAt(look: LookChoice, name: String, y: Float): Int {
+        val v = skies.getValue(name)
+        return SkyLifeLogic.colorAt(SkyLook.stops(v.first, v.second, look), v.second, y)
+    }
+
+    private val pairs = listOf("night" to "dawn", "dawn" to "dusk", "dusk" to "night")
+
+    @Test
+    fun aBlendOfTwoSkiesThatReadAlsoReads() {
+        for (look in LookChoice.values()) for ((p, q) in pairs) for (i in 0..20) {
+            val y = i / 20f
+            val a = skyAt(look, p, y)
+            val b = skyAt(look, q, y)
+            for (t in listOf(0.25f, 0.5f, 0.75f)) {
+                val m = SkyLifeLogic.lerpArgb(a, b, t)
+                if (y <= SkyLook.TEXT_ZONE && SkyLook.reads(a, true, false) && SkyLook.reads(b, true, false)) {
+                    assertTrue("$look $p/$q y $y t $t", SkyLook.reads(m, true, false))
+                }
+                if (TileLadder.contrast(SkyLook.TEXT, a) >= SkyLook.LARGE_TEXT && TileLadder.contrast(SkyLook.TEXT, b) >= SkyLook.LARGE_TEXT) {
+                    assertTrue("$look $p/$q y $y t $t large", TileLadder.contrast(SkyLook.TEXT, m) >= SkyLook.LARGE_TEXT)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theGoldenGlowAtFullStrengthLeavesTheHeroSubtitleReadable() {
+        // The hero subtitle, the lowest text on the sky, at about 0.53 of the height; the glow is centred on the horizon
+        // line (ARC_BASE) and at worst sits straight under the text.
+        val y = 0.53f
+        val r = (SkyLifeLogic.ARC_BASE - y) / SkyLifeLogic.GLOW_HEIGHT
+        for (look in LookChoice.values()) {
+            val glow = SkyLifeLogic.glowAt(r, SkyLifeLogic.glowLook(look))
+            val backs = skies.keys.map { skyAt(look, it, y) } +
+                pairs.map { (p, q) -> SkyLifeLogic.lerpArgb(skyAt(look, p, y), skyAt(look, q, y), 0.5f) }
+            for (bg in backs) {
+                val under = TileLadder.over(glow, bg)
+                assertTrue("$look ${Integer.toHexString(bg)} -> ${Integer.toHexString(under)}", TileLadder.contrast(SkyLook.TEXT, under) >= SkyLook.LARGE_TEXT)
+            }
+        }
+    }
 }

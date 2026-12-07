@@ -381,4 +381,23 @@ class SkyLifeLogicTest {
         assertNull(SkyLifeLogic.previewTime("2026-12-24T25:00", tz))
         assertNull(SkyLifeLogic.previewTime("tomorrow", tz))
     }
+
+    @Test fun goldenGlowRisesAndFadesWithTheSun() {
+        assertEquals(0f, SkyLifeLogic.glowStrength(-10.0), 0f)
+        assertEquals(0f, SkyLifeLogic.glowStrength(-6.0), 0f)
+        assertEquals(0.5f, SkyLifeLogic.glowStrength(-3.0), 1e-6f)
+        assertEquals(1f, SkyLifeLogic.glowStrength(0.0), 0f)
+        assertEquals(1f, SkyLifeLogic.glowStrength(4.0), 0f)
+        assertEquals(0.5f, SkyLifeLogic.glowStrength(8.0), 1e-6f)
+        assertEquals(0f, SkyLifeLogic.glowStrength(12.0), 0f)
+        assertEquals(0f, SkyLifeLogic.glowStrength(40.0), 0f)
+        assertEquals(SkyLifeLogic.glowLook(LookChoice.VIVID) / 2, SkyLifeLogic.glowLook(LookChoice.DEEP), 0f)
+        // Orange at the horizon, gold above, clear at the edge.
+        assertEquals(0xFF8A3D, SkyLifeLogic.glowAt(0f, 1f) and 0xFFFFFF)
+        assertEquals(0xFFD27A, SkyLifeLogic.glowAt(0.45f, 1f) and 0xFFFFFF)
+        assertEquals(0, SkyLifeLogic.glowAt(1f, 1f) ushr 24)
+        assertEquals(SkyLifeLogic.arcX(0.0), SkyLifeLogic.glowX(null, true), 0f)
+        assertEquals(SkyLifeLogic.arcX(1.0), SkyLifeLogic.glowX(null, false), 0f)
+        assertEquals(SkyLifeLogic.arcX(0.1), SkyLifeLogic.glowX(0.1, true), 0f)
+    }
 }
