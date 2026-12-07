@@ -95,20 +95,20 @@ class SkyDrawable(context: Context) : Drawable() {
 
     private fun c(id: Int) = res.getColor(id, null)
 
-    /** A sky's gradient colours at [positions], lifted for [look]. */
-    private fun bg(colors: IntArray, positions: FloatArray) = SkyLook.stops(colors, positions, look)
+    /** Sky [s]'s gradient colours at [positions], lifted for [look] (see [SkyLook.skyStops]). */
+    private fun bg(s: Sky, positions: FloatArray) = SkyLook.skyStops(s, baseColors(res, s), positions, look)
 
     private fun spec(s: Sky): Spec = specs.getOrPut(s) {
         when (s) {
             Sky.DUSK -> Spec(
-                bg(baseColors(res, Sky.DUSK), DUSK_STOPS),
+                bg(Sky.DUSK, DUSK_STOPS),
                 DUSK_STOPS,
                 SkyLook.glow(intArrayOf(c(R.color.sky_dusk_glow_0), c(R.color.sky_dusk_glow_1), c(R.color.sky_dusk_glow_2)), look),
                 floatArrayOf(0f, 0.35f, 0.8f), floatArrayOf(0.80f, 1.04f, 0.60f, 0.70f),
                 listOf(Star(54f, 17f, 2f, .6f), Star(66f, 29f, 1.6f, .45f), Star(80f, 25f, 2f, .5f), Star(60f, 41f, 1.6f, .3f), Star(91f, 37f, 1.8f, .4f)),
             )
             Sky.NIGHT -> Spec(
-                bg(baseColors(res, Sky.NIGHT), NIGHT_STOPS),
+                bg(Sky.NIGHT, NIGHT_STOPS),
                 NIGHT_STOPS,
                 SkyLook.glow(intArrayOf(c(R.color.sky_night_glow_0), c(R.color.sky_night_glow_1), c(R.color.sky_night_glow_2)), look),
                 floatArrayOf(0f, 0.45f, 0.8f), floatArrayOf(0.88f, -0.08f, 0.45f, 0.60f),
@@ -118,13 +118,15 @@ class SkyDrawable(context: Context) : Drawable() {
                 ),
             )
             Sky.DAWN -> Spec(
-                bg(baseColors(res, Sky.DAWN), DAWN_STOPS),
+                bg(Sky.DAWN, DAWN_STOPS),
                 DAWN_STOPS,
                 SkyLook.glow(intArrayOf(c(R.color.sky_dawn_glow_0), c(R.color.sky_dawn_glow_1), c(R.color.sky_dawn_glow_2)), look),
                 floatArrayOf(0f, 0.35f, 0.8f), floatArrayOf(0.68f, 1.06f, 0.62f, 0.72f),
                 listOf(Star(84f, 22f, 2.4f, .8f)),
             )
             Sky.DARK -> Spec(intArrayOf(ground, ground), floatArrayOf(0f, 1f), null, null, null, emptyList())
+            // Their warmth along the horizon is SkyLifeView's band; their stars are SkyLifeView's night stars.
+            Sky.TWILIGHT, Sky.GOLDEN -> Spec(bg(s, SkyLook.HOUR_STOPS), SkyLook.HOUR_STOPS, null, null, null, emptyList())
         }
     }
 
@@ -261,6 +263,7 @@ class SkyDrawable(context: Context) : Drawable() {
             Sky.NIGHT -> NIGHT_STOPS
             Sky.DAWN -> DAWN_STOPS
             Sky.DARK -> floatArrayOf(0f, 1f)
+            Sky.TWILIGHT, Sky.GOLDEN -> SkyLook.HOUR_STOPS
         }
 
         /** [s]'s gradient colours before any look lifts them ([SkyLook.stops]); [SkyLifeView] takes its land's colour from them. */
@@ -271,6 +274,8 @@ class SkyDrawable(context: Context) : Drawable() {
                 Sky.NIGHT -> intArrayOf(c(R.color.sky_night_0), c(R.color.sky_night_1), c(R.color.sky_night_2))
                 Sky.DAWN -> intArrayOf(c(R.color.sky_dawn_0), c(R.color.sky_dawn_1), c(R.color.sky_dawn_2), c(R.color.sky_dawn_3))
                 Sky.DARK -> intArrayOf(c(R.color.ground), c(R.color.ground))
+                Sky.TWILIGHT -> SkyLook.TWILIGHT_COLORS
+                Sky.GOLDEN -> SkyLook.GOLDEN_COLORS
             }
         }
     }

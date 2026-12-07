@@ -184,6 +184,8 @@ object SettingsPanel {
         Sky.NIGHT -> R.string.sky_night
         Sky.DAWN -> R.string.sky_dawn
         Sky.DARK -> R.string.sky_dark
+        Sky.TWILIGHT -> R.string.sky_twilight
+        Sky.GOLDEN -> R.string.sky_golden
     }
 
     private fun glowName(g: GlowChoice): Int = when (g) {

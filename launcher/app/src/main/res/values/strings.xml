@@ -62,6 +62,8 @@
     <string name="sky_night">Night</string>
     <string name="sky_dawn">Dawn</string>
     <string name="sky_dark">Dark</string>
+    <string name="sky_twilight">Twilight</string>
+    <string name="sky_golden">Golden hour</string>
     <string name="hero_cast">Cast</string>
     <string name="hero_sub_input">Input</string>
     <string name="hero_sub_usb">Files and media</string>

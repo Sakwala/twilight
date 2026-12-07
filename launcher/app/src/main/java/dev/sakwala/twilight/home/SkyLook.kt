@@ -38,6 +38,26 @@ object SkyLook {
     /** Lightness given back per try when a lifted stop would no longer carry its text. */
     private const val STEP_DOWN = 0.005f
 
+    /**
+     * The twilight sky's colours, top, middle (0.5) and the horizon line ([HOUR_STOPS]), held below the line: near-black
+     * navy, blue, then a dusky purple low down.
+     */
+    val TWILIGHT_COLORS = intArrayOf(0xFF0B1430.toInt(), 0xFF1D2C58.toInt(), 0xFF4E3E6C.toInt(), 0xFF4E3E6C.toInt())
+
+    /** The golden hour's sky at [HOUR_STOPS]: deep blue at the top, a rose-violet middle, orange on the horizon line. */
+    val GOLDEN_COLORS = intArrayOf(0xFF1A3870.toInt(), 0xFF725C86.toInt(), 0xFFEE7A44.toInt(), 0xFFEE7A44.toInt())
+
+    /** Where the twilight and golden-hour colours sit: top, middle, the horizon line ([SkyLifeLogic.ARC_BASE]), the foot. */
+    val HOUR_STOPS = floatArrayOf(0f, 0.5f, SkyLifeLogic.ARC_BASE, 1f)
+
+    /**
+     * Sky [s]'s gradient [colors] at [positions] as drawn on [look]. [Sky.TWILIGHT] and [Sky.GOLDEN] are drawn as they are
+     * on every look: the lift steers violet to magenta into blue and raises the lightness, which would take away the purple,
+     * rose and orange these two skies exist for (and their light stops already carry white text where text sits).
+     */
+    fun skyStops(s: Sky, colors: IntArray, positions: FloatArray, look: LookChoice): IntArray =
+        if (s == Sky.TWILIGHT || s == Sky.GOLDEN) colors else stops(colors, positions, look)
+
     /** The gradient [colors] at [positions] drawn for [look]: Deep returns [colors] itself. */
     fun stops(colors: IntArray, positions: FloatArray, look: LookChoice): IntArray {
         val st = look.steps ?: return colors

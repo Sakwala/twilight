@@ -1,7 +1,11 @@
 package dev.sakwala.twilight.home
 
-/** The four skies of the home screen. */
-enum class Sky { DUSK, NIGHT, DAWN, DARK }
+/**
+ * The skies of the home screen: four to choose from, and [TWILIGHT] and [GOLDEN], which only the Auto sky shows around
+ * sunrise and sunset. [night] is how much of a night each is: the stars' opacity, the clouds' night colour, the moon's
+ * night form and the land's night shade follow it (see [SkyLogic.SkyMix.night]).
+ */
+enum class Sky(val night: Float) { DUSK(0f), NIGHT(1f), DAWN(0f), DARK(1f), TWILIGHT(0.6f), GOLDEN(0.15f) }
 
 /** The user's saved sky choice: [AUTO] follows the hour. */
 enum class SkyChoice(val key: String) {

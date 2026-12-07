@@ -362,8 +362,9 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     /** The [near] or far ridge's crest colour on the plain sky [s]. */
     private fun crest(s: Sky, near: Boolean): Int {
         val stops = SkyDrawable.baseStops(s)
-        val horizon = SkyLifeLogic.colorAt(SkyLook.stops(SkyDrawable.baseColors(res, s), stops, look), stops, SkyLifeLogic.ARC_BASE)
-        return SkyLifeLogic.ridgeColor(horizon, s == Sky.NIGHT, look, near, calm)
+        val horizon = SkyLifeLogic.colorAt(SkyLook.skyStops(s, SkyDrawable.baseColors(res, s), stops, look), stops, SkyLifeLogic.ARC_BASE)
+        // The land's night shade for a sky that is mostly night (Night, Twilight).
+        return SkyLifeLogic.ridgeColor(horizon, s.night >= 0.5f, look, near, calm)
     }
 
     /** [path] as the ridge [r] (see [SkyLifeLogic.RIDGE_FAR]) on a [w] x [h] view, filled down to the foot. */

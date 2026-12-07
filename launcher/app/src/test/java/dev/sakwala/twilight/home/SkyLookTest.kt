@@ -137,12 +137,49 @@ class SkyLookTest {
         }
     }
 
+    /** The two skies only the Auto sky shows, drawn as they are on every look. */
+    private val hourSkies = mapOf("twilight" to (Sky.TWILIGHT to SkyLook.TWILIGHT_COLORS), "golden" to (Sky.GOLDEN to SkyLook.GOLDEN_COLORS))
+
     private fun skyAt(look: LookChoice, name: String, y: Float): Int {
+        hourSkies[name]?.let { (s, cs) -> return SkyLifeLogic.colorAt(SkyLook.skyStops(s, cs, SkyLook.HOUR_STOPS, look), SkyLook.HOUR_STOPS, y) }
         val v = skies.getValue(name)
         return SkyLifeLogic.colorAt(SkyLook.stops(v.first, v.second, look), v.second, y)
     }
 
-    private val pairs = listOf("night" to "dawn", "dawn" to "dusk", "dusk" to "night")
+    private val pairs = listOf(
+        "night" to "dawn", "dawn" to "dusk", "dusk" to "night",
+        "night" to "twilight", "twilight" to "golden", "golden" to "dawn", "golden" to "dusk",
+    )
+
+    @Test
+    fun theTwilightAndGoldenSkiesAreTheirOwnColoursOnEveryLook() {
+        for (look in LookChoice.values()) for ((s, cs) in hourSkies.values) {
+            assertSame(cs, SkyLook.skyStops(s, cs, SkyLook.HOUR_STOPS, look))
+        }
+        assertEquals(SkyLifeLogic.ARC_BASE, SkyLook.HOUR_STOPS[2], 0f)
+        assertEquals(c(0xFF0B1430), SkyLook.TWILIGHT_COLORS[0])
+        assertEquals(c(0xFFEE7A44), SkyLook.GOLDEN_COLORS[2])
+        // Below the horizon line the line's colour holds.
+        for ((_, cs) in hourSkies.values) assertEquals(cs[2], cs[3])
+    }
+
+    @Test
+    fun textReadsOnTheTwilightAndGoldenSkiesWhereItSits() {
+        for (look in LookChoice.values()) for (name in hourSkies.keys) {
+            // The clock, the date and the weather near the top: white and the dimmed secondary white as small text.
+            for (i in 0..10) {
+                val bg = skyAt(look, name, i * 0.02f)
+                assertTrue("$look $name ${i * 0.02f} white", TileLadder.contrast(SkyLook.TEXT, bg) >= SkyLook.SMALL_TEXT)
+                assertTrue("$look $name ${i * 0.02f} secondary", TileLadder.contrast(TileLadder.over(SkyLook.TEXT_SECONDARY, bg), bg) >= SkyLook.SMALL_TEXT)
+            }
+            // Down to the large app name, which ends at about 0.56: white as large text.
+            for (i in 0..28) {
+                val y = i * 0.02f
+                val bg = skyAt(look, name, y)
+                assertTrue("$look $name $y large ${TileLadder.contrast(SkyLook.TEXT, bg)}", TileLadder.contrast(SkyLook.TEXT, bg) >= SkyLook.LARGE_TEXT)
+            }
+        }
+    }
 
     @Test
     fun aBlendOfTwoSkiesThatReadAlsoReads() {
