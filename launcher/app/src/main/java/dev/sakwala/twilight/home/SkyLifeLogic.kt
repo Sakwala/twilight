@@ -33,6 +33,31 @@ object SkyLifeLogic {
         return if (kind == WeatherKind.CLOUDY || kind == WeatherKind.FOG) maxOf(byCover, byKind) else byCover
     }
 
+    /** The cool dark colour of the shade under a cloud on the lighter looks (no alpha). */
+    const val SHADE_RGB = 0x0A1236
+    /** The shade's centre below the light lobe's and its radius, in lobe radii: it shows under the cloud, the light rim above. */
+    const val SHADE_DY = 0.28f
+    const val SHADE_R = 1.08f
+
+    /**
+     * A cloud lobe's radial gradient (centre, at 0.55 of the radius, edge) from the base colour [cc] on [look]: the
+     * centre's opacity times the look's cloud light, half of it at 0.55, clear at the edge. Deep is [cc] exactly.
+     * White alone cannot separate from a lifted sky without taking the text's contrast with it, so the lighter looks
+     * also draw [shadeColors] under it.
+     */
+    fun cloudColors(cc: Int, look: LookChoice): IntArray {
+        val rgb = cc and 0x00FFFFFF
+        val core = minOf(255, Math.round((cc ushr 24) * (look.steps?.cloudLight ?: 1f)))
+        return intArrayOf((core shl 24) or rgb, ((core / 2) shl 24) or rgb, rgb)
+    }
+
+    /** The shade's gradient (same profile, [SHADE_RGB]) on [look]; null on Deep, which draws no shade. */
+    fun shadeColors(look: LookChoice): IntArray? {
+        val a = look.steps?.cloudShade ?: 0
+        if (a <= 0) return null
+        return intArrayOf((a shl 24) or SHADE_RGB, ((a / 2) shl 24) or SHADE_RGB, SHADE_RGB)
+    }
+
     /** Rain streaks: a few for drizzle, more for rain, most for thunder, none otherwise. */
     fun streaks(kind: WeatherKind?): Int = when (kind) {
         WeatherKind.DRIZZLE -> 6

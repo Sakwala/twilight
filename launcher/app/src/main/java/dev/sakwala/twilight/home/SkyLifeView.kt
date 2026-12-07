@@ -21,7 +21,7 @@ import dev.sakwala.twilight.weather.WeatherKind
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
  * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes,
- * 7 stars, 3 for the moon, one drawLines for up to 16 streaks).
+ * 7 stars, 3 for the moon, one drawLines for up to 16 streaks); Bright and Vivid add one shade oval under each lobe.
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs), Choreographer.FrameCallback {
@@ -85,6 +85,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val cloudS = FloatArray(SkyLifeLogic.MAX_CLOUDS)
     private val cloudV = FloatArray(SkyLifeLogic.MAX_CLOUDS)
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private var shaded = false
 
     private var streaks = 0
     private val rainX = FloatArray(SkyLifeLogic.MAX_STREAKS)
@@ -109,6 +111,15 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
      * Calm mode for the ambient screen: no rain streaks (too fast to read well at a low frame rate) and at most
      * 10 frames a second for everything. Set before [start].
      */
+    /** How light the home screen draws: the clouds' strength follows it (see [SkyLifeLogic.cloudColors]). */
+    var look: LookChoice = LookChoice.DEEP
+        set(value) {
+            if (field == value) return
+            field = value
+            configure()
+            invalidate()
+        }
+
     var calm = false
         set(value) {
             if (field == value) return
@@ -228,9 +239,12 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             cloudV[i] = cloudSpeed * (0.6f + rnd.nextFloat() * 0.8f)
         }
         val cc = res.getColor(if (night) R.color.life_cloud_night else R.color.life_cloud_day, null)
-        val half = ((cc ushr 24) / 2 shl 24) or (cc and 0x00FFFFFF)
+        val shade = if (clouds == 0) null else SkyLifeLogic.shadeColors(look)
+        shaded = shade != null
         cloudPaint.shader = if (clouds == 0) null else
-            RadialGradient(0f, 0f, 1f, intArrayOf(cc, half, cc and 0x00FFFFFF), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            RadialGradient(0f, 0f, 1f, SkyLifeLogic.cloudColors(cc, look), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        shadePaint.shader = if (shade == null) null else
+            RadialGradient(0f, SkyLifeLogic.SHADE_DY, SkyLifeLogic.SHADE_R, shade, floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
 
         val fall = SkyLifeLogic.rainSpeed(kind)
         for (i in 0 until streaks) {
@@ -310,6 +324,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 canvas.save()
                 canvas.translate(x + LOBE_DX[k] * span, cloudY[i] + LOBE_DY[k] * span)
                 canvas.scale(r, r * flat * 2f)
+                if (shaded) canvas.drawCircle(0f, SkyLifeLogic.SHADE_DY, SkyLifeLogic.SHADE_R, shadePaint)
                 canvas.drawCircle(0f, 0f, 1f, cloudPaint)
                 canvas.restore()
             }

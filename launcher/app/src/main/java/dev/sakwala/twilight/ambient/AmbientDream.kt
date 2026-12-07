@@ -228,6 +228,7 @@ class AmbientDream : DreamService() {
         val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val stored = Weather.lastStored(this)
         s.look = prefs.look()
+        life?.look = s.look
         s.sky = SkyLogic.resolve(prefs.get(), minute, stored?.sunriseMin, stored?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = stored?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }

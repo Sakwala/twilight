@@ -588,6 +588,7 @@ class HomeActivity : Activity() {
         lastHour = minute
         val w = Weather.lastStored(this)
         sky.look = skyPrefs.look()
+        life.look = sky.look
         sky.sky = SkyLogic.resolve(skyPrefs.get(), minute, w?.sunriseMin, w?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = w?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }
