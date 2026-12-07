@@ -115,6 +115,13 @@ class HomeActivity : Activity() {
     private var loader: ExecutorService? = null
     private var shortcuts: List<Shortcut> = emptyList()
     private var lastHour = -1
+    /**
+     * The preview time from the starting intent's `preview_time` extra (yyyy-MM-dd'T'HH:mm, local), or null for now. A
+     * preview aid for development, to see other days on an emulator whose clock cannot be set: it moves only the sky,
+     * the sun, the moon and its phase (the clock and the date are TextClocks and keep the real time), and changes
+     * nothing stored. An empty or unparsable value clears it.
+     */
+    private var previewMs: Long? = null
     private var nowPlaying: NowPlaying? = null
     private var media: NowPlayingState? = null
     private var mode = NowPlayingMode.BOTH
@@ -157,6 +164,7 @@ class HomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        previewMs = SkyLifeLogic.previewTime(intent?.getStringExtra(PREVIEW_TIME), java.util.TimeZone.getDefault())
         setContentView(R.layout.activity_home)
         homeRoot = findViewById(R.id.home_root)
         glow = findViewById(R.id.glow)
@@ -308,6 +316,11 @@ class HomeActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.hasExtra(PREVIEW_TIME)) {
+            previewMs = SkyLifeLogic.previewTime(intent.getStringExtra(PREVIEW_TIME), java.util.TimeZone.getDefault())
+            lastHour = -1
+            applySky(onlyIfHourChanged = false)
+        }
         // Home key while already running: back to the first tile.
         menu?.dismiss()
         menu = null
@@ -585,6 +598,7 @@ class HomeActivity : Activity() {
     private fun applySky(onlyIfHourChanged: Boolean) {
         // Re-evaluated on every minute tick: Auto follows sunrise and sunset of the last stored reading.
         val cal = Calendar.getInstance()
+        previewMs?.let { cal.timeInMillis = it }
         val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         if (onlyIfHourChanged && minute == lastHour) return
         lastHour = minute
@@ -602,7 +616,11 @@ class HomeActivity : Activity() {
         sky.sky = SkyLogic.resolve(skyPrefs.get(), minute, w?.sunriseMin, w?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = w?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }
-        life.set(sky.sky, fresh?.kind, fresh?.cloudPct, SkyLifeLogic.moonPhase(nowMs), skyPrefs.motion())
+        val atMs = cal.timeInMillis
+        val phase = SkyLifeLogic.moonPhase(atMs)
+        val place = PlaceStore.saved(this)
+        val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
+        life.set(sky.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, skyPrefs.motion())
     }
 
     /** Applies the saved glow strength and accent to the views that wear them. */
@@ -924,5 +942,10 @@ class HomeActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
         } catch (_: SecurityException) {
         }
+    }
+
+    private companion object {
+        /** The intent extra of the development preview time (see previewMs). */
+        const val PREVIEW_TIME = "preview_time"
     }
 }

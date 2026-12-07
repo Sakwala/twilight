@@ -22,6 +22,7 @@ import dev.sakwala.twilight.home.SkyPrefs
 import dev.sakwala.twilight.home.SkyText
 import dev.sakwala.twilight.media.NowPlaying
 import dev.sakwala.twilight.media.NowPlayingState
+import dev.sakwala.twilight.weather.PlaceStore
 import dev.sakwala.twilight.weather.TodayLine
 import dev.sakwala.twilight.weather.Weather
 import dev.sakwala.twilight.weather.WeatherKind
@@ -234,7 +235,11 @@ class AmbientDream : DreamService() {
         s.sky = SkyLogic.resolve(prefs.get(), minute, stored?.sunriseMin, stored?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = stored?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }
-        life?.set(s.sky, fresh?.kind, fresh?.cloudPct, SkyLifeLogic.moonPhase(nowMs), prefs.motion())
+        val atMs = cal.timeInMillis
+        val phase = SkyLifeLogic.moonPhase(atMs)
+        val place = PlaceStore.saved(this)
+        val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
+        life?.set(s.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, prefs.motion())
     }
 
     /** Shifts the block, anchored in the bottom right corner, to this minute's place in its small drift box (translation only: no new layout pass). */
