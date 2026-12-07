@@ -235,9 +235,12 @@ object SkyLifeLogic {
 
     // ---- the land: two soft ridges the bodies rise from and set behind
 
-    /** The share the far and near ridge darken the sky's colour at the horizon line by day on Bright and Vivid: hazy blue hills. */
-    const val RIDGE_FAR_DAY = 0.25f
-    const val RIDGE_NEAR_DAY = 0.40f
+    /**
+     * The share the far and near ridge darken the sky's colour at the horizon line at their crest by day on Bright and
+     * Vivid: light hazy blue hills (the owner rejected a heavy dark bottom third on 2026-12-07).
+     */
+    const val RIDGE_FAR_DAY = 0.12f
+    const val RIDGE_NEAR_DAY = 0.22f
     /** The same on Deep by day (a dark evening look). */
     const val RIDGE_FAR_DEEP = 0.45f
     const val RIDGE_NEAR_DEEP = 0.60f
@@ -246,6 +249,8 @@ object SkyLifeLogic {
     const val RIDGE_NEAR_NIGHT = 0.72f
     /** The ambient screen (a low-light screensaver) keeps only this share of what the home screen's land keeps. */
     const val CALM_LAND = 0.55f
+    /** Every ridge is filled with a vertical gradient from its crest colour down to this share darker at the view's foot. */
+    const val LAND_FOOT = 0.10f
 
     /**
      * The ridges' outlines as fractions of the view: the left end's height, then for each gentle hill one cubic curve
@@ -267,6 +272,10 @@ object SkyLifeLogic {
 
     /** The highest any part of a ridge can reach (a curve stays inside its control points): stars are drawn only above it. */
     val RIDGE_TOP: Float = minOf(ridgeTop(RIDGE_FAR), ridgeTop(RIDGE_NEAR))
+
+    /** Each ridge's highest point (fraction of the height): where its gradient starts at its crest colour. */
+    val RIDGE_FAR_TOP: Float = ridgeTop(RIDGE_FAR)
+    val RIDGE_NEAR_TOP: Float = ridgeTop(RIDGE_NEAR)
 
     private fun ridgeTop(r: FloatArray): Float {
         var top = r[0]
@@ -292,9 +301,12 @@ object SkyLifeLogic {
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 
-    /** A ridge's colour: the sky's [horizon] colour darkened by [ridgeShare]. */
+    /** A ridge's colour at its crest (its lightest point): the sky's [horizon] colour darkened by [ridgeShare]. */
     fun ridgeColor(horizon: Int, night: Boolean, look: LookChoice, near: Boolean, calm: Boolean): Int =
         darken(horizon, ridgeShare(night, look, near, calm))
+
+    /** A ridge's colour at the view's foot for its [crest] colour from [ridgeColor]: [LAND_FOOT] darker. */
+    fun ridgeFoot(crest: Int): Int = darken(crest, LAND_FOOT)
 
     /** The colour of a vertical gradient of [colors] at [stops] at [pos] (0 top, 1 foot), as a linear gradient draws it. */
     fun colorAt(colors: IntArray, stops: FloatArray, pos: Float): Int {

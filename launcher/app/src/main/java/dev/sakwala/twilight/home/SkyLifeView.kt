@@ -2,6 +2,7 @@ package dev.sakwala.twilight.home
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
@@ -107,8 +108,12 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val nearPath = Path()
     private var pathW = 0f
     private var pathH = 0f
-    private val farPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val nearPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val farPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val nearPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    /** The crest colours and the height the ridges' gradients were last built for. */
+    private var farCrest = 0
+    private var nearCrest = 0
+    private var landH = 0f
 
     private val moonPath = Path()
     private val moonBox = RectF()
@@ -336,8 +341,17 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val horizon = SkyLifeLogic.colorAt(
             SkyLook.stops(SkyDrawable.baseColors(res, sky), SkyDrawable.baseStops(sky), look), SkyDrawable.baseStops(sky), SkyLifeLogic.ARC_BASE,
         )
-        farPaint.color = SkyLifeLogic.ridgeColor(horizon, night, look, false, calm)
-        nearPaint.color = SkyLifeLogic.ridgeColor(horizon, night, look, true, calm)
+        // Each ridge from its crest colour at its highest point to a little darker at the view's foot; rebuilt only when
+        // the size or a colour changes.
+        val far = SkyLifeLogic.ridgeColor(horizon, night, look, false, calm)
+        val near = SkyLifeLogic.ridgeColor(horizon, night, look, true, calm)
+        if (far != farCrest || near != nearCrest || h != landH || farPaint.shader == null) {
+            farCrest = far
+            nearCrest = near
+            landH = h
+            farPaint.shader = LinearGradient(0f, SkyLifeLogic.RIDGE_FAR_TOP * h, 0f, h, far, SkyLifeLogic.ridgeFoot(far), Shader.TileMode.CLAMP)
+            nearPaint.shader = LinearGradient(0f, SkyLifeLogic.RIDGE_NEAR_TOP * h, 0f, h, near, SkyLifeLogic.ridgeFoot(near), Shader.TileMode.CLAMP)
+        }
 
         placeBodies()
     }

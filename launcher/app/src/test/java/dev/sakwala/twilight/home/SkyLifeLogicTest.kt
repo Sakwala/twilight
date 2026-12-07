@@ -187,8 +187,8 @@ class SkyLifeLogicTest {
             val sky = horizonOf(v, look)
             val far = SkyLifeLogic.ridgeColor(sky, false, look, false, false)
             val near = SkyLifeLogic.ridgeColor(sky, false, look, true, false)
-            assertEquals(SkyLifeLogic.darken(sky, 0.25f), far)
-            assertEquals(SkyLifeLogic.darken(sky, 0.40f), near)
+            assertEquals(SkyLifeLogic.darken(sky, 0.12f), far)
+            assertEquals(SkyLifeLogic.darken(sky, 0.22f), near)
             val l = TileLadder.luminance(near)
             // The bottom third is the near ridge: a blue hill, clearly not near-black (Bright's dusk, the darkest, is
             // #19314C: HSL lightness 0.20, 1.6:1 against black).
@@ -197,7 +197,18 @@ class SkyLifeLogicTest {
             assertTrue(msg, hsl[2] >= 0.19f && TileLadder.contrast(near, 0xFF000000.toInt()) >= 1.5)
             assertTrue(msg, hsl[0] in 190f..250f && hsl[1] >= 0.3f)
             assertTrue(TileLadder.luminance(far) > l && l < TileLadder.luminance(sky))
+            // Not flat: each ridge gets 10 % darker towards the foot, still a blue hill there.
+            for (crest in listOf(far, near)) {
+                val foot = SkyLifeLogic.ridgeFoot(crest)
+                assertEquals(SkyLifeLogic.darken(crest, 0.10f), foot)
+                val fh = TileLadder.toHsl(foot)
+                assertTrue("$msg foot ${Integer.toHexString(foot)}", TileLadder.luminance(foot) < TileLadder.luminance(crest))
+                assertTrue("$msg foot ${Integer.toHexString(foot)}", fh[0] in 190f..250f && fh[1] >= 0.3f && fh[2] >= 0.15f)
+            }
         }
+        // The gradients start at each ridge's highest point.
+        assertEquals(0.588f, SkyLifeLogic.RIDGE_FAR_TOP, 1e-6f)
+        assertEquals(0.632f, SkyLifeLogic.RIDGE_NEAR_TOP, 1e-6f)
     }
 
     @Test fun ridgesRunAcrossTheWholeWidthAroundTheHorizonLine() {
@@ -237,7 +248,8 @@ class SkyLifeLogicTest {
     }
 
     @Test fun whiteTextOverTheLandReads() {
-        // The tiles' labels, the input chips and the now-playing card sit over the near ridge now.
+        // The tiles' labels, the input chips and the now-playing card sit over the near ridge now: checked at its crest,
+        // its lightest point (the gradient only darkens towards the foot).
         for (look in LookChoice.values()) for ((name, v) in skies) for (calm in listOf(false, true)) {
             val near = SkyLifeLogic.ridgeColor(horizonOf(v, look), name == "night", look, true, calm)
             val c = TileLadder.contrast(SkyLook.TEXT, near)
