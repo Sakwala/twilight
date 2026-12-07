@@ -163,16 +163,16 @@ object SkyLifeLogic {
 
     /**
      * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
-     * behind the ridges) up by [ARC_RISE] along one plain sine, so the top, in the middle, is at 0.575 - 0.41 = 0.165 of
+     * behind the ridges) up by [ARC_RISE] along one plain sine, so the top, in the middle, is at 0.66 - 0.495 = 0.165 of
      * the height. Rising at x 0.20 and setting at x 0.80, so it climbs between the clock and the weather: the clock and the
-     * date end at about x 0.29 and y 0.33, the weather begins at about x 0.70 and ends at y 0.345, and the arc is at y 0.37
+     * date end at about x 0.29 and y 0.33, the weather begins at about x 0.70 and ends at y 0.345, and the arc is at y 0.41
      * where it passes x 0.30 and x 0.70, below both blocks. In the middle it passes behind the top text; that is intended
      * (the sun and the moon are never dimmed, the text carries its own shadow).
      */
     const val ARC_LEFT = 0.20f
     const val ARC_SPAN = 0.60f
-    const val ARC_BASE = 0.575f
-    const val ARC_RISE = 0.41f
+    const val ARC_BASE = 0.66f
+    const val ARC_RISE = 0.495f
 
     /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
     const val RISE_EASE = 0.04
@@ -252,20 +252,20 @@ object SkyLifeLogic {
     /**
      * The ridges' outlines as fractions of the view: the left end's height, then for each gentle hill one cubic curve
      * (first control x, y, second control x, y, end x, y). Below the outline the land is filled down to the foot.
-     * The far ridge's crest runs about 0.533 to 0.577 of the height, the near ridge's about 0.577 to 0.609, so the tiles
-     * (from about 0.606 focused, 0.65 at rest) sit inside the land with a margin of land above them.
+     * The far ridge's crest runs about 0.618 to 0.662 of the height, the near ridge's about 0.662 to 0.694, so the tiles
+     * (from about 0.646 focused, 0.69 at rest) sit down in the land: a focused tile's top lies within the far ridge.
      */
     val RIDGE_FAR = floatArrayOf(
-        0.567f,
-        0.10f, 0.545f, 0.20f, 0.585f, 0.33f, 0.557f,
-        0.46f, 0.533f, 0.58f, 0.577f, 0.70f, 0.563f,
-        0.82f, 0.549f, 0.92f, 0.541f, 1.00f, 0.557f,
+        0.652f,
+        0.10f, 0.630f, 0.20f, 0.670f, 0.33f, 0.642f,
+        0.46f, 0.618f, 0.58f, 0.662f, 0.70f, 0.648f,
+        0.82f, 0.634f, 0.92f, 0.626f, 1.00f, 0.642f,
     )
     val RIDGE_NEAR = floatArrayOf(
-        0.597f,
-        0.14f, 0.583f, 0.30f, 0.609f, 0.45f, 0.593f,
-        0.60f, 0.577f, 0.76f, 0.607f, 0.88f, 0.591f,
-        0.95f, 0.583f, 0.98f, 0.585f, 1.00f, 0.589f,
+        0.682f,
+        0.14f, 0.668f, 0.30f, 0.694f, 0.45f, 0.678f,
+        0.60f, 0.662f, 0.76f, 0.692f, 0.88f, 0.676f,
+        0.95f, 0.668f, 0.98f, 0.670f, 1.00f, 0.674f,
     )
 
     /** The highest any part of a ridge can reach (a curve stays inside its control points): stars are drawn only above it. */
