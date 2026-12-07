@@ -1,6 +1,7 @@
 package dev.sakwala.twilight.home
 
 import dev.sakwala.twilight.apps.TileLadder
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -109,6 +110,11 @@ class SkyLookTest {
             // Low opacity, dark, blue: a soft navy, not a black outline.
             assertTrue("${Integer.toHexString(s)}", (s ushr 24) in 0x30..0x80 && hsl[2] < 0.2f && hsl[0] in 210f..250f)
         }
+        // The hero's kicker, name and subtitle: the same navy at 60 %, stronger than the soft shadow, on every look.
+        val hero = SkyLook.HERO_SHADOW
+        assertEquals(Math.round(0.6f * 255), hero ushr 24)
+        assertEquals(SkyLook.TEXT_SHADOW and 0xFFFFFF, hero and 0xFFFFFF)
+        assertTrue((hero ushr 24) > (SkyLook.TEXT_SHADOW ushr 24))
     }
 
     /** The gradient's colour at height [y], mixed per channel as LinearGradient does. */

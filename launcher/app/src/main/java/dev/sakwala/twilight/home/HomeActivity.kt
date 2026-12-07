@@ -611,6 +611,7 @@ class HomeActivity : Activity() {
                 resources, sky.look,
                 listOf(findViewById(R.id.clock), weatherTemp, heroName),
                 listOf(findViewById(R.id.date), weatherLine, weatherToday, heroKicker, heroSub, networkName, findViewById(R.id.apps_empty)),
+                listOf(heroKicker, heroName, heroSub),
             )
         }
         sky.sky = SkyLogic.resolve(skyPrefs.get(), minute, w?.sunriseMin, w?.sunsetMin)

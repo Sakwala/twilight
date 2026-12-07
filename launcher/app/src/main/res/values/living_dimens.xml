@@ -9,6 +9,9 @@
     <!-- The shadow under text on the sky on Bright and Vivid (home/SkyText.kt). -->
     <dimen name="sky_text_shadow_radius">4dp</dimen>
     <dimen name="sky_text_shadow_dy">1dp</dimen>
+    <!-- The stronger shadow under the hero's kicker, name and subtitle on every look (home/SkyText.kt). -->
+    <dimen name="sky_hero_shadow_radius">6dp</dimen>
+    <dimen name="sky_hero_shadow_dy">1dp</dimen>
     <color name="life_cloud_day">#30FFEEDD</color>
     <color name="life_cloud_night">#269AAECB</color>
     <color name="life_rain">#4CBACBE2</color>

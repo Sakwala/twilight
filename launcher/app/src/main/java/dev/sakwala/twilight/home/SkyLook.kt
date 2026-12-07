@@ -20,6 +20,12 @@ object SkyLook {
     /** The soft low-opacity navy shadow under text on the sky on the lighter looks, so it holds over a white cloud. */
     const val TEXT_SHADOW = 0x660A1433
 
+    /**
+     * The stronger navy shadow under the hero's kicker, large name and subtitle on every look (navy at 60 %), so they
+     * hold over the sun and the moon, which are never dimmed behind text.
+     */
+    const val HERO_SHADOW = 0x990A1433.toInt()
+
     /** The secondary text colour on [look]: Deep's dimmed white, full white on the lighter looks (their clouds are white). */
     fun secondaryText(look: LookChoice): Int = if (look.steps == null) TEXT_SECONDARY else TEXT
 
