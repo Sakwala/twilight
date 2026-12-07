@@ -233,10 +233,11 @@ object SkyLifeLogic {
 
     /**
      * The share the far and near ridge darken the sky's colour at the horizon line at their crest by day on Bright and
-     * Vivid: light hazy blue hills (the owner rejected a heavy dark bottom third on 2026-12-07).
+     * Vivid: mid-dark blue hills (0.12 / 0.22 looked too light by day to the owner on 2026-12-07; before that a heavy
+     * dark bottom third had been rejected).
      */
-    const val RIDGE_FAR_DAY = 0.12f
-    const val RIDGE_NEAR_DAY = 0.22f
+    const val RIDGE_FAR_DAY = 0.25f
+    const val RIDGE_NEAR_DAY = 0.40f
     /** The same on Deep by day (a dark evening look). */
     const val RIDGE_FAR_DEEP = 0.45f
     const val RIDGE_NEAR_DEEP = 0.60f

@@ -212,11 +212,11 @@ class SkyLifeLogicTest {
             val sky = horizonOf(v, look)
             val far = SkyLifeLogic.ridgeColor(sky, false, look, false, false)
             val near = SkyLifeLogic.ridgeColor(sky, false, look, true, false)
-            assertEquals(SkyLifeLogic.darken(sky, 0.12f), far)
-            assertEquals(SkyLifeLogic.darken(sky, 0.22f), near)
+            assertEquals(SkyLifeLogic.darken(sky, 0.25f), far)
+            assertEquals(SkyLifeLogic.darken(sky, 0.40f), near)
             val l = TileLadder.luminance(near)
-            // The bottom third is the near ridge: a blue hill, clearly not near-black (Bright's dusk, the darkest, is
-            // #19314C: HSL lightness 0.20, 1.6:1 against black).
+            // The bottom third is the near ridge: a blue hill, clearly not near-black (the thresholds below held for the
+            // old 0.22 share; at 0.40 they still pass).
             val hsl = TileLadder.toHsl(near)
             val msg = "$look $name near ${Integer.toHexString(near)} L=${hsl[2]} Y=$l sky ${Integer.toHexString(sky)}"
             assertTrue(msg, hsl[2] >= 0.19f && TileLadder.contrast(near, 0xFF000000.toInt()) >= 1.5)
