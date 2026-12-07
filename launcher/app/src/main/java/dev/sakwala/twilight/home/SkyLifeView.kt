@@ -20,8 +20,8 @@ import dev.sakwala.twilight.weather.WeatherKind
  * One Choreographer frame callback drives the motion. It exists only between [start] and [stop], while the
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
- * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes,
- * 7 stars, 3 for the moon, one drawLines for up to 16 streaks); Bright and Vivid add one shade oval under each lobe.
+ * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes on Deep or 6 puffs on
+ * Bright and Vivid, 7 stars, 3 for the moon, one drawLines for up to 16 streaks).
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs), Choreographer.FrameCallback {
@@ -85,8 +85,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val cloudS = FloatArray(SkyLifeLogic.MAX_CLOUDS)
     private val cloudV = FloatArray(SkyLifeLogic.MAX_CLOUDS)
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private var shaded = false
+    /** Bright and Vivid draw [SkyLifeLogic]'s white puffs; Deep its three lobes. */
+    private var puffs = false
 
     private var streaks = 0
     private val rainX = FloatArray(SkyLifeLogic.MAX_STREAKS)
@@ -239,12 +239,9 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             cloudV[i] = cloudSpeed * (0.6f + rnd.nextFloat() * 0.8f)
         }
         val cc = res.getColor(if (night) R.color.life_cloud_night else R.color.life_cloud_day, null)
-        val shade = if (clouds == 0) null else SkyLifeLogic.shadeColors(look)
-        shaded = shade != null
+        puffs = look.steps != null
         cloudPaint.shader = if (clouds == 0) null else
-            RadialGradient(0f, 0f, 1f, SkyLifeLogic.cloudColors(cc, look), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-        shadePaint.shader = if (shade == null) null else
-            RadialGradient(0f, SkyLifeLogic.SHADE_DY, SkyLifeLogic.SHADE_R, shade, floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            RadialGradient(0f, 0f, 1f, SkyLifeLogic.cloudColors(cc, look, night), SkyLifeLogic.cloudStops(look), Shader.TileMode.CLAMP)
 
         val fall = SkyLifeLogic.rainSpeed(kind)
         for (i in 0 until streaks) {
@@ -319,12 +316,21 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             val span = cloudW * cloudS[i]
             val travel = w + 2 * CLOUD_MARGIN * span
             val x = ((cloudX[i] + cloudV[i] * t) % travel).toFloat() - CLOUD_MARGIN * span
-            for (k in LOBE_R.indices) {
+            if (puffs) {
+                // Fog flattens the puffs as it flattens Deep's lobes (0.4 is the usual flatness).
+                val squash = flat / 0.4f
+                for (k in SkyLifeLogic.PUFF_DX.indices) {
+                    canvas.save()
+                    canvas.translate(x + SkyLifeLogic.PUFF_DX[k] * span, cloudY[i] + SkyLifeLogic.PUFF_DY[k] * span * squash)
+                    canvas.scale(SkyLifeLogic.PUFF_RX[k] * span, SkyLifeLogic.PUFF_RY[k] * span * squash)
+                    canvas.drawCircle(0f, 0f, 1f, cloudPaint)
+                    canvas.restore()
+                }
+            } else for (k in LOBE_R.indices) {
                 val r = LOBE_R[k] * span
                 canvas.save()
                 canvas.translate(x + LOBE_DX[k] * span, cloudY[i] + LOBE_DY[k] * span)
                 canvas.scale(r, r * flat * 2f)
-                if (shaded) canvas.drawCircle(0f, SkyLifeLogic.SHADE_DY, SkyLifeLogic.SHADE_R, shadePaint)
                 canvas.drawCircle(0f, 0f, 1f, cloudPaint)
                 canvas.restore()
             }

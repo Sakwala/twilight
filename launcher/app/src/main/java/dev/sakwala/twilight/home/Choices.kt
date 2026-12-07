@@ -43,13 +43,13 @@ enum class NowPlayingMode(val key: String) {
  * The numbers of one lighter look: tile fills (HSL lightness of the unfocused gradient's two ends and of the focused
  * fill and glow), the least saturation of a coloured tile, the lightness of the light tint (idle glyph and the large app
  * name, lighter than the design's 0.78 so the name reads on the lighter sky), and the sky's lift (lightness factor, a floor so night's
- * near-black becomes a deep blue, a ceiling, and a saturation added), then the clouds: how much stronger their light
- * core is than on Deep (a factor on its opacity) and the opacity of the cool shade drawn under them (see [SkyLifeLogic]).
+ * near-black becomes a deep blue, a ceiling, and a saturation added), then the clouds: the opacity of a cloud's whitest
+ * point on the daytime skies (dawn, dusk; white) and at night (a cool light white), at most [SkyLifeLogic.PEAK_CAP].
  */
 class LookSteps(
     val dark1: Float, val dark2: Float, val mid: Float, val bright: Float, val minSat: Float, val tint: Float,
     val skyLift: Float, val skyFloor: Float, val skyCap: Float, val skySat: Float,
-    val cloudLight: Float = 1f, val cloudShade: Int = 0,
+    val cloudDay: Float = 0f, val cloudNight: Float = 0f,
     val sky: SkyHue = SkyHue.NONE,
 )
 
@@ -78,8 +78,8 @@ private val BLUE_SKY = SkyHue(from = 226f, to = 330f, top = 222f, bottom = 205f,
  */
 enum class LookChoice(val key: String, val steps: LookSteps?) {
     DEEP("deep", null),
-    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 0.85f, 1.6f, 0.14f, 0.56f, 0.06f, 1.2f, 0x5C, BLUE_SKY)),
-    VIVID("vivid", LookSteps(0.44f, 0.52f, 0.60f, 0.70f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f, 1.3f, 0x78, BLUE_SKY));
+    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 0.85f, 1.6f, 0.14f, 0.56f, 0.06f, 0.28f, 0.21f, BLUE_SKY)),
+    VIVID("vivid", LookSteps(0.44f, 0.52f, 0.60f, 0.70f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f, 0.34f, 0.25f, BLUE_SKY));
 
     companion object {
         /** The choice saved under [key]; anything unknown (or null) is [VIVID], the default since the owner chose it on 2026-12-07. */

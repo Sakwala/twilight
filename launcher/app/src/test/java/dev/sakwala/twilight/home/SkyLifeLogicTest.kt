@@ -63,47 +63,89 @@ class SkyLifeLogicTest {
 
     @Test fun deepCloudsAreAsBefore() {
         // What SkyLifeView drew before the looks had cloud strengths: the colour, half its alpha at 0.55, clear.
-        for (cc in listOf(day, night)) {
+        for (cc in listOf(day, night)) for (n in listOf(false, true)) {
             val half = ((cc ushr 24) / 2 shl 24) or (cc and 0x00FFFFFF)
-            assertArrayEquals(intArrayOf(cc, half, cc and 0x00FFFFFF), SkyLifeLogic.cloudColors(cc, LookChoice.DEEP))
+            assertArrayEquals(intArrayOf(cc, half, cc and 0x00FFFFFF), SkyLifeLogic.cloudColors(cc, LookChoice.DEEP, n))
         }
-        assertNull(SkyLifeLogic.shadeColors(LookChoice.DEEP))
+        assertArrayEquals(floatArrayOf(0f, 0.55f, 1f), SkyLifeLogic.cloudStops(LookChoice.DEEP), 0f)
     }
 
-    @Test fun cloudsGrowStrongerDeepBrightVivid() {
-        for (cc in listOf(day, night)) {
-            val a = LookChoice.values().map { SkyLifeLogic.cloudColors(cc, it)[0] ushr 24 }
-            assertTrue("$a", a[0] < a[1] && a[1] < a[2])
+    private val dusk = intArrayOf(0xFF0B1131.toInt(), 0xFF1C1946.toInt(), 0xFF3A1F4F.toInt(), 0xFF5A2448.toInt()) to floatArrayOf(0f, 0.45f, 0.72f, 1f)
+    private val nightSky = intArrayOf(0xFF04060E.toInt(), 0xFF081227.toInt(), 0xFF0C1C38.toInt()) to floatArrayOf(0f, 0.5f, 1f)
+    private val dawn = intArrayOf(0xFF0D1736.toInt(), 0xFF232E5E.toInt(), 0xFF3F4473.toInt(), 0xFF594F7E.toInt()) to floatArrayOf(0f, 0.45f, 0.72f, 1f)
+    private val skies = mapOf("dusk" to dusk, "night" to nightSky, "dawn" to dawn)
+
+    /** Every sky stop a lighter look draws, with whether it is night. */
+    private fun allStops() = listOf(LookChoice.BRIGHT, LookChoice.VIVID).flatMap { look ->
+        skies.flatMap { (name, v) -> SkyLook.stops(v.first, v.second, look).map { Triple(look, name == "night", it) } }
+    }
+
+    @Test fun lighterCloudsHaveNoDarkShade() {
+        // The smoky look of 2026-12-07 came from a dark shade under each lobe: no part of a cloud may darken the sky.
+        for ((look, n, bg) in allStops()) for (c in SkyLifeLogic.cloudColors(day, look, n)) {
+            assertTrue("$look $n ${Integer.toHexString(c)}", TileLadder.luminance(TileLadder.over(c, bg)) >= TileLadder.luminance(bg))
+            assertTrue("$look ${Integer.toHexString(c)}", TileLadder.luminance(c or 0xFF000000.toInt()) >= TileLadder.luminance(0xFFD0D8E8.toInt()))
         }
-        val s = LookChoice.values().map { (SkyLifeLogic.shadeColors(it)?.get(0) ?: 0) ushr 24 }
-        assertTrue("$s", s[0] == 0 && s[0] < s[1] && s[1] < s[2])
+    }
+
+    /** Deep's three lobes (SkyLifeView's LOBE_*, 0.8 as tall as wide) laid over one another: the opacity of the whitest point. */
+    private fun deepPeak(cc: Int): Float {
+        val dx = floatArrayOf(-0.30f, 0f, 0.32f); val dy = floatArrayOf(0.05f, -0.07f, 0.06f); val r = floatArrayOf(0.30f, 0.40f, 0.28f)
+        val core = (cc ushr 24) / 255f
+        var best = 0f
+        for (i in -70..70) for (j in -40..40) {
+            var clear = 1f
+            for (k in 0..2) {
+                val nx = (i / 100f - dx[k]) / r[k]; val ny = (j / 100f - dy[k]) / (r[k] * 0.8f)
+                val d = Math.sqrt((nx * nx + ny * ny).toDouble()).toFloat()
+                val w = if (d >= 1f) 0f else if (d <= 0.55f) 1f - 0.5f * d / 0.55f else 0.5f * (1f - d) / 0.45f
+                clear *= 1f - core * w
+            }
+            best = maxOf(best, 1f - clear)
+        }
+        return best
+    }
+
+    /** The whitest point's colour over [bg] on [look]. */
+    private fun peakOver(look: LookChoice, n: Boolean, bg: Int): Int {
+        val c = SkyLifeLogic.cloudColors(day, look, n)[0]
+        val core = (c ushr 24) / 255f
+        val a = Math.round(SkyLifeLogic.peakOpacity(core) * 255)
+        return TileLadder.over((a shl 24) or (c and 0x00FFFFFF), bg)
+    }
+
+    @Test fun daytimeCloudsGrowWhiterDeepBrightVivid() {
+        for ((_, v) in listOf("dusk" to dusk, "dawn" to dawn)) for (bg in v.first) {
+            val deep = TileLadder.luminance(TileLadder.over((Math.round(deepPeak(day) * 255) shl 24) or (day and 0xFFFFFF), bg))
+            val bright = TileLadder.luminance(peakOver(LookChoice.BRIGHT, false, bg))
+            val vivid = TileLadder.luminance(peakOver(LookChoice.VIVID, false, bg))
+            assertTrue("$deep $bright $vivid", deep <= bright && bright <= vivid)
+        }
+        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) {
+            val d = SkyLifeLogic.peakOpacity((SkyLifeLogic.cloudColors(day, look, false)[0] ushr 24) / 255f)
+            val n = SkyLifeLogic.peakOpacity((SkyLifeLogic.cloudColors(night, look, true)[0] ushr 24) / 255f)
+            assertTrue("$look $d $n", n < d && d <= SkyLifeLogic.PEAK_CAP + 0.01f)
+        }
     }
 
     /**
-     * Over the stops behind the clock, date and weather, a lighter look's cloud (light over its shade, at the centre and
-     * at 0.55 of the radius) leaves the text at least the contrast SkyLookTest asks for, or at least what the Deep-strength
-     * cloud left on the same sky where that was already lower; the large clock always keeps 3:1.
+     * The contrast rule over clouds (conductor, 2026-12-07; replaces the old limit, which held the secondary text at
+     * 4.5:1 or at what a Deep-strength cloud left, with a dark shade under the light): on plain sky the limits stay
+     * (SkyLookTest), and under the whitest point of a cloud white text keeps at least 3:1 against cloud-over-sky for
+     * every lifted sky stop behind the text zones, at dawn, dusk and night. [SkyLifeLogic.PEAK_CAP] is the least
+     * [SkyLifeLogic.whiteCap] over those stops.
      */
     @Test fun textStillReadsThroughTheClouds() {
-        val skies = mapOf(
-            "dusk" to (intArrayOf(0xFF0B1131.toInt(), 0xFF1C1946.toInt(), 0xFF3A1F4F.toInt(), 0xFF5A2448.toInt()) to floatArrayOf(0f, 0.45f, 0.72f, 1f)),
-            "night" to (intArrayOf(0xFF04060E.toInt(), 0xFF081227.toInt(), 0xFF0C1C38.toInt()) to floatArrayOf(0f, 0.5f, 1f)),
-            "dawn" to (intArrayOf(0xFF0D1736.toInt(), 0xFF232E5E.toInt(), 0xFF3F4473.toInt(), 0xFF594F7E.toInt()) to floatArrayOf(0f, 0.45f, 0.72f, 1f)),
-        )
-        fun secondary(bg: Int) = TileLadder.contrast(TileLadder.over(SkyLook.TEXT_SECONDARY, bg), bg)
+        var least = 1f
         for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) for ((name, v) in skies) {
-            val cc = if (name == "night") night else day
-            val light = SkyLifeLogic.cloudColors(cc, look)
-            val shade = SkyLifeLogic.shadeColors(look)!!
-            val before = SkyLifeLogic.cloudColors(cc, LookChoice.DEEP)
             val stops = SkyLook.stops(v.first, v.second, look)
-            for (i in stops.indices) if (v.second[i] <= SkyLook.TEXT_ZONE) for (k in 0..1) {
+            for (i in stops.indices) if (v.second[i] <= SkyLook.TEXT_ZONE) {
                 val bg = stops[i]
-                val now = TileLadder.over(light[k], TileLadder.over(shade[k], bg))
-                val floor = minOf(SkyLook.SMALL_TEXT, secondary(TileLadder.over(before[k], bg)))
-                assertTrue("$look $name $i $k ${secondary(now)} < $floor", secondary(now) >= floor)
-                assertTrue("$look $name $i $k clock", TileLadder.contrast(SkyLook.TEXT, now) >= SkyLook.LARGE_TEXT)
+                least = minOf(least, SkyLifeLogic.whiteCap(bg, SkyLifeLogic.DAY_RGB, SkyLook.TEXT, SkyLook.LARGE_TEXT))
+                val under = peakOver(look, name == "night", bg)
+                assertTrue("$look $name $i ${TileLadder.contrast(SkyLook.TEXT, under)}", TileLadder.contrast(SkyLook.TEXT, under) >= SkyLook.LARGE_TEXT)
             }
         }
+        assertTrue("cap ${SkyLifeLogic.PEAK_CAP} > $least", SkyLifeLogic.PEAK_CAP <= least)
     }
 }

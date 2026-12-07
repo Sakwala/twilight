@@ -1,5 +1,6 @@
 package dev.sakwala.twilight.home
 
+import dev.sakwala.twilight.apps.TileLadder
 import dev.sakwala.twilight.weather.WeatherKind
 
 /** Pure rules of the living sky layer ([SkyLifeView]): how many clouds and rain streaks, and the moon's phase. No Android types. */
@@ -33,29 +34,105 @@ object SkyLifeLogic {
         return if (kind == WeatherKind.CLOUDY || kind == WeatherKind.FOG) maxOf(byCover, byKind) else byCover
     }
 
-    /** The cool dark colour of the shade under a cloud on the lighter looks (no alpha). */
-    const val SHADE_RGB = 0x0A1236
-    /** The shade's centre below the light lobe's and its radius, in lobe radii: it shows under the cloud, the light rim above. */
-    const val SHADE_DY = 0.28f
-    const val SHADE_R = 1.08f
+    /**
+     * The lighter looks' cloud: six soft puffs, a row of three wide flat ovals for the base and three round puffs on top
+     * (centre offsets and radii as fractions of the cloud's width, y downwards), so it has a flatter base and rounded tops.
+     */
+    val PUFF_DX = floatArrayOf(-0.26f, 0.02f, 0.28f, -0.17f, 0.07f, 0.29f)
+    val PUFF_DY = floatArrayOf(0.08f, 0.09f, 0.08f, -0.01f, -0.09f, 0.00f)
+    val PUFF_RX = floatArrayOf(0.26f, 0.32f, 0.24f, 0.18f, 0.22f, 0.15f)
+    val PUFF_RY = floatArrayOf(0.12f, 0.13f, 0.11f, 0.17f, 0.21f, 0.14f)
+
+    /** A puff's radial profile on the lighter looks: a bright core, a full body, then a soft fade to nothing at the edge. */
+    val PUFF_POS = floatArrayOf(0f, 0.4f, 0.75f, 1f)
+    val PUFF_WEIGHT = floatArrayOf(1f, 0.85f, 0.4f, 0f)
+
+    /** Deep's lobe profile: the colour, half its alpha at 0.55 of the radius, clear at the edge. */
+    val DEEP_POS = floatArrayOf(0f, 0.55f, 1f)
+
+    /** The clouds' colours on the lighter looks (no alpha): white by day (dawn, dusk), a cool light blue-white at night. */
+    const val DAY_RGB = 0xFFFFFF
+    const val NIGHT_RGB = 0xDCE5F4
 
     /**
-     * A cloud lobe's radial gradient (centre, at 0.55 of the radius, edge) from the base colour [cc] on [look]: the
-     * centre's opacity times the look's cloud light, half of it at 0.55, clear at the edge. Deep is [cc] exactly.
-     * White alone cannot separate from a lifted sky without taking the text's contrast with it, so the lighter looks
-     * also draw [shadeColors] under it.
+     * The most opacity the whitest point of a cloud may reach on the lighter looks. White text ([SkyLook.TEXT]) must keep
+     * 3:1 against white at this opacity over every lifted sky stop behind the clock, date and weather (the least of
+     * [whiteCap] over those stops, rounded down; SkyLifeLogicTest.textStillReadsThroughTheClouds checks it).
      */
-    fun cloudColors(cc: Int, look: LookChoice): IntArray {
-        val rgb = cc and 0x00FFFFFF
-        val core = minOf(255, Math.round((cc ushr 24) * (look.steps?.cloudLight ?: 1f)))
-        return intArrayOf((core shl 24) or rgb, ((core / 2) shl 24) or rgb, rgb)
+    const val PEAK_CAP = 0.34f
+
+    /** The profile's weight at [d] (0 centre, 1 edge) of a puff. */
+    fun puffWeight(d: Float): Float {
+        if (d >= 1f) return 0f
+        for (i in 1 until PUFF_POS.size) if (d <= PUFF_POS[i]) {
+            val t = (d - PUFF_POS[i - 1]) / (PUFF_POS[i] - PUFF_POS[i - 1])
+            return PUFF_WEIGHT[i - 1] + (PUFF_WEIGHT[i] - PUFF_WEIGHT[i - 1]) * t
+        }
+        return 0f
     }
 
-    /** The shade's gradient (same profile, [SHADE_RGB]) on [look]; null on Deep, which draws no shade. */
-    fun shadeColors(look: LookChoice): IntArray? {
-        val a = look.steps?.cloudShade ?: 0
-        if (a <= 0) return null
-        return intArrayOf((a shl 24) or SHADE_RGB, ((a / 2) shl 24) or SHADE_RGB, SHADE_RGB)
+    /** The cloud's opacity at ([x], [y]) (in cloud widths from its centre) when each puff's core has opacity [core]: the puffs laid over one another. */
+    fun opacityAt(x: Float, y: Float, core: Float): Float {
+        var clear = 1f
+        for (k in PUFF_DX.indices) {
+            val nx = (x - PUFF_DX[k]) / PUFF_RX[k]
+            val ny = (y - PUFF_DY[k]) / PUFF_RY[k]
+            clear *= 1f - core * puffWeight(Math.sqrt((nx * nx + ny * ny).toDouble()).toFloat())
+        }
+        return 1f - clear
+    }
+
+    /** The opacity of the cloud's whitest point for a puff core of [core], sampled every 0.01 cloud widths. */
+    fun peakOpacity(core: Float): Float {
+        var best = 0f
+        for (i in -60..60) for (j in -35..30) best = maxOf(best, opacityAt(i / 100f, j / 100f, core))
+        return best
+    }
+
+    private val coreCache = HashMap<Float, Float>()
+
+    /** The puff core opacity whose whitest point is [peak]. */
+    @Synchronized
+    fun coreForPeak(peak: Float): Float = coreCache.getOrPut(peak) {
+        var lo = 0f
+        var hi = 1f
+        repeat(20) {
+            val mid = (lo + hi) / 2
+            if (peakOpacity(mid) > peak) hi = mid else lo = mid
+        }
+        lo
+    }
+
+    /** The highest opacity of [rgb] laid over the opaque [bg] that leaves [text] at least [min] contrast, in steps of 0.005. */
+    fun whiteCap(bg: Int, rgb: Int, text: Int, min: Double): Float {
+        var a = 0f
+        while (a < 1f) {
+            val next = a + 0.005f
+            val top = (Math.round(next * 255) shl 24) or (rgb and 0x00FFFFFF)
+            if (TileLadder.contrast(text, TileLadder.over(top, bg)) < min) break
+            a = next
+        }
+        return a
+    }
+
+    /** The gradient positions of one lobe or puff on [look]. */
+    fun cloudStops(look: LookChoice): FloatArray = if (look.steps == null) DEEP_POS else PUFF_POS
+
+    /**
+     * One lobe's (Deep) or puff's (Bright, Vivid) radial gradient colours. Deep is the base colour [cc] exactly: the
+     * colour, half its alpha at 0.55, clear. The lighter looks draw [DAY_RGB] or, at [night], [NIGHT_RGB], with the core
+     * chosen so the cloud's whitest point reaches the look's cloudDay or cloudNight, never more than [PEAK_CAP].
+     */
+    fun cloudColors(cc: Int, look: LookChoice, night: Boolean): IntArray {
+        val st = look.steps
+        if (st == null) {
+            val rgb = cc and 0x00FFFFFF
+            val a = cc ushr 24
+            return intArrayOf(cc, ((a / 2) shl 24) or rgb, rgb)
+        }
+        val rgb = if (night) NIGHT_RGB else DAY_RGB
+        val core = coreForPeak(minOf(PEAK_CAP, if (night) st.cloudNight else st.cloudDay))
+        return IntArray(PUFF_WEIGHT.size) { i -> (Math.round(core * PUFF_WEIGHT[i] * 255) shl 24) or rgb }
     }
 
     /** Rain streaks: a few for drizzle, more for rain, most for thunder, none otherwise. */
