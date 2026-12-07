@@ -72,12 +72,31 @@ class SkyLogicTest {
     @Test
     fun mixFollowsTheAltitudeLimits() {
         assertEquals(SkyLogic.SkyMix.plain(Sky.NIGHT), SkyLogic.mix(sun(-30.0, true, null)))
-        assertEquals(SkyLogic.SkyMix.plain(Sky.NIGHT), SkyLogic.mix(sun(-9.0, false, null)))
-        assertEquals(SkyLogic.SkyMix(Sky.NIGHT, Sky.DAWN, 0.25f), SkyLogic.mix(sun(-6.0, true, null)))
-        assertEquals(SkyLogic.SkyMix(Sky.NIGHT, Sky.DUSK, 0.75f), SkyLogic.mix(sun(0.0, false, 0.99)))
-        assertEquals(SkyLogic.SkyMix.plain(Sky.DAWN), SkyLogic.mix(sun(3.0, true, 0.05)))
+        assertEquals(SkyLogic.SkyMix.plain(Sky.NIGHT), SkyLogic.mix(sun(-12.0, false, null)))
+        assertEquals(SkyLogic.SkyMix(Sky.NIGHT, Sky.TWILIGHT, 0.25f), SkyLogic.mix(sun(-10.0, true, null)))
+        assertEquals(SkyLogic.SkyMix(Sky.TWILIGHT, Sky.GOLDEN, 0f), SkyLogic.mix(sun(-4.0, true, null)))
+        assertEquals(SkyLogic.SkyMix(Sky.TWILIGHT, Sky.GOLDEN, 0.5f), SkyLogic.mix(sun(0.0, false, 0.99)))
+        assertEquals(SkyLogic.SkyMix(Sky.GOLDEN, Sky.DAWN, 0f), SkyLogic.mix(sun(4.0, true, 0.02)))
+        assertEquals(SkyLogic.SkyMix(Sky.GOLDEN, Sky.DAWN, 0.5f), SkyLogic.mix(sun(10.0, true, 0.06)))
+        assertEquals(SkyLogic.SkyMix(Sky.GOLDEN, Sky.DUSK, 0.75f), SkyLogic.mix(sun(13.0, false, 0.92)))
+        assertEquals(SkyLogic.SkyMix.plain(Sky.DAWN), SkyLogic.mix(sun(16.0, true, 0.12)))
         assertEquals(SkyLogic.SkyMix.plain(Sky.DUSK), SkyLogic.mix(sun(20.0, false, 0.8)))
-        assertEquals(0.75f, SkyLogic.mix(sun(-6.0, true, null)).nightShare, 1e-6f)
+        // Every step is exactly two skies.
+        for (i in -200..800) {
+            val m = SkyLogic.mix(sun(i / 10.0, i % 3 == 0, 0.5 + i / 2000.0))
+            assertTrue("$i $m", m.t in 0f..1f)
+        }
+    }
+
+    @Test
+    fun theNightWeightBlendsEachSkysWeight() {
+        assertEquals(listOf(0f, 1f, 0f, 1f, 0.6f, 0.15f), listOf(Sky.DUSK, Sky.NIGHT, Sky.DAWN, Sky.DARK, Sky.TWILIGHT, Sky.GOLDEN).map { it.night })
+        assertEquals(1f, SkyLogic.SkyMix.plain(Sky.NIGHT).night, 0f)
+        assertEquals(0.6f, SkyLogic.SkyMix.plain(Sky.TWILIGHT).night, 1e-6f)
+        assertEquals(0.9f, SkyLogic.mix(sun(-10.0, true, null)).night, 1e-6f)
+        assertEquals(0.375f, SkyLogic.mix(sun(0.0, true, null)).night, 1e-6f)
+        assertEquals(0.075f, SkyLogic.mix(sun(10.0, false, 0.94)).night, 1e-6f)
+        assertEquals(0f, SkyLogic.mix(sun(60.0, true, 0.5)).night, 0f)
     }
 
     @Test
@@ -88,27 +107,39 @@ class SkyLogicTest {
         assertEquals(SkyLogic.SkyMix.plain(Sky.DUSK), SkyLogic.mix(sun(50.0, false, 0.60)))
     }
 
+    private val all = Sky.values().toList()
+
+    /** Rising in the morning and through noon, falling in the evening. */
+    private fun ordered(p: SkyLogic.SkyMix, m: SkyLogic.SkyMix, s: SkyLogic.SunState) {
+        if (p.from == m.from && p.to == m.to && m.from != m.to) {
+            if (m.from == Sky.DAWN && m.to == Sky.DUSK || s.morning) assertTrue("$p -> $m", m.t >= p.t) else assertTrue("$p -> $m", m.t <= p.t)
+        }
+    }
+
     @Test
     fun aWholeDayAtHomeChangesSmoothly() {
         // 2026-12-07 00:00 at UTC+05:30 (latitude 7, longitude 80), every 5 minutes for a day.
         val start = 1_796_601_600_000L - 330 * 60_000L
         var prev: SkyLogic.SkyMix? = null
+        var most = 0f
         val seen = mutableSetOf<Pair<Sky, Sky>>()
         for (i in 0..288) {
             val ms = start + i * 5 * 60_000L
-            val m = SkyLogic.mix(SkyLogic.sunState(ms, (i * 5) % 1440, 7.0, 80.0))
+            val s = SkyLogic.sunState(ms, (i * 5) % 1440, 7.0, 80.0)
+            val m = SkyLogic.mix(s)
             seen.add(m.from to m.to)
             val p = prev
             if (p != null) {
-                for (s in listOf(Sky.NIGHT, Sky.DAWN, Sky.DUSK)) assertTrue("$s at $i: $p -> $m", Math.abs(m.share(s) - p.share(s)) <= 0.1f)
-                if (p.from == m.from && p.to == m.to && m.from != m.to) {
-                    // Rising in the morning and through noon, falling in the evening (NIGHT -> DUSK counts down).
-                    if (m.to == Sky.DUSK && m.from == Sky.NIGHT) assertTrue(m.t <= p.t) else assertTrue(m.t >= p.t)
-                }
+                for (k in all) most = maxOf(most, Math.abs(m.share(k) - p.share(k)))
+                ordered(p, m, s)
             }
             prev = m
         }
-        assertTrue(seen.containsAll(listOf(Sky.NIGHT to Sky.DAWN, Sky.DAWN to Sky.DUSK, Sky.NIGHT to Sky.DUSK, Sky.NIGHT to Sky.NIGHT, Sky.DAWN to Sky.DAWN, Sky.DUSK to Sky.DUSK)))
+        assertTrue("largest step $most", most <= MAX_STEP)
+        assertTrue(seen.toString(), seen.containsAll(listOf(
+            Sky.NIGHT to Sky.TWILIGHT, Sky.TWILIGHT to Sky.GOLDEN, Sky.GOLDEN to Sky.DAWN, Sky.DAWN to Sky.DUSK, Sky.GOLDEN to Sky.DUSK,
+            Sky.NIGHT to Sky.NIGHT, Sky.DAWN to Sky.DAWN, Sky.DUSK to Sky.DUSK,
+        )))
     }
 
     @Test
@@ -117,18 +148,25 @@ class SkyLogicTest {
         assertEquals(50.0, noon.altitude, 1e-9)
         assertEquals(0.5, noon.progress!!, 1e-9)
         assertEquals(0.0, SkyLogic.sunState(0L, hm(6, 0), null, null).altitude, 1e-9)
-        assertTrue(SkyLogic.sunState(0L, hm(5, 0), null, null).let { it.morning && it.altitude < -9 && it.progress == null })
+        assertTrue(SkyLogic.sunState(0L, hm(5, 0), null, null).let { it.morning && it.altitude < -12 && it.progress == null })
         assertEquals(SkyLogic.SkyMix.plain(Sky.NIGHT), SkyLogic.mix(SkyLogic.sunState(0L, hm(2, 0), null, null)))
-        assertEquals(Sky.DAWN, SkyLogic.mix(SkyLogic.sunState(0L, hm(5, 50), null, null)).to)
-        assertEquals(Sky.DUSK, SkyLogic.mix(SkyLogic.sunState(0L, hm(18, 10), null, null)).to)
+        assertEquals(SkyLogic.SkyMix(Sky.TWILIGHT, Sky.GOLDEN, 0.2f), SkyLogic.mix(SkyLogic.sunState(0L, hm(5, 50), null, null)).let { it.copy(t = Math.round(it.t * 10) / 10f) })
+        assertEquals(Sky.GOLDEN, SkyLogic.mix(SkyLogic.sunState(0L, hm(6, 30), null, null)).from)
+        assertEquals(Sky.DAWN, SkyLogic.mix(SkyLogic.sunState(0L, hm(6, 30), null, null)).to)
+        assertEquals(Sky.DUSK, SkyLogic.mix(SkyLogic.sunState(0L, hm(17, 45), null, null)).to)
+        assertEquals(Sky.TWILIGHT, SkyLogic.mix(SkyLogic.sunState(0L, hm(18, 30), null, null)).to)
         assertEquals(SkyLogic.SkyMix(Sky.DAWN, Sky.DUSK, 0.5f), SkyLogic.mix(noon))
-        // Smooth too: no share moves more than 0.1 in 5 minutes.
+        // Smooth too, and in order.
         var prev = SkyLogic.mix(SkyLogic.sunState(0L, 0, null, null))
+        var most = 0f
         for (m in 5..1440 step 5) {
-            val now = SkyLogic.mix(SkyLogic.sunState(0L, m, null, null))
-            for (s in listOf(Sky.NIGHT, Sky.DAWN, Sky.DUSK)) assertTrue("$s at $m", Math.abs(now.share(s) - prev.share(s)) <= 0.1f)
+            val s = SkyLogic.sunState(0L, m, null, null)
+            val now = SkyLogic.mix(s)
+            for (k in all) most = maxOf(most, Math.abs(now.share(k) - prev.share(k)))
+            ordered(prev, now, s)
             prev = now
         }
+        assertTrue("largest step $most", most <= MAX_STEP)
     }
 
     @Test
@@ -138,6 +176,14 @@ class SkyLogicTest {
         assertEquals(SkyLogic.SkyMix.plain(Sky.NIGHT), SkyLogic.mixFor(SkyChoice.NIGHT, sun(40.0, true, 0.3)))
         assertEquals(SkyLogic.SkyMix.plain(Sky.DAWN), SkyLogic.mixFor(SkyChoice.DAWN, sun(40.0, false, 0.7)))
         assertEquals(SkyLogic.SkyMix.plain(Sky.DARK), SkyLogic.mixFor(SkyChoice.DARK, anySun))
-        assertEquals(SkyLogic.SkyMix(Sky.NIGHT, Sky.DAWN, 7f / 12f), SkyLogic.mixFor(SkyChoice.AUTO, anySun))
+        assertEquals(SkyLogic.SkyMix(Sky.TWILIGHT, Sky.GOLDEN, 0.25f), SkyLogic.mixFor(SkyChoice.AUTO, anySun))
+        for (c in SkyChoice.values()) if (c != SkyChoice.AUTO) assertEquals(c, SkyChoice.parse(c.key))
+        assertEquals(SkyChoice.AUTO, SkyChoice.parse("twilight"))
+        assertEquals(SkyChoice.AUTO, SkyChoice.parse("golden"))
+    }
+
+    private companion object {
+        /** No sky's share moves more than this between two samples 5 minutes apart. */
+        const val MAX_STEP = 0.12f
     }
 }

@@ -64,7 +64,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var sky = Sky.DARK
     /** The skies behind this view (see [SkyDrawable.mix]); [sky] is its first. */
     private var mix = SkyLogic.SkyMix.plain(Sky.DARK)
-    /** How much of the sky is Night: the stars' opacity, the clouds' night colour, the moon's night form. */
+    /** How much of a night the sky is ([SkyLogic.SkyMix.night]): the stars' opacity, the clouds' night colour, the moon's night form. */
     private var nightShare = 0f
     /** The sun for the golden glow; null on a fixed sky choice. */
     private var glowSun: SkyLogic.SunState? = null
@@ -220,7 +220,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val motionChanged = motion != this.motion
         this.mix = mix
         this.sky = mix.from
-        this.nightShare = mix.nightShare
+        this.nightShare = mix.night
         this.glowSun = glowSun
         this.kind = kind
         this.cloudPct = cloudPct
