@@ -8,6 +8,47 @@
 
 <p align="center"><strong>Where the evening begins.</strong></p>
 
+<p align="center">
+  <img src="docs/screenshots/home.png" width="100%" alt="Twilight's home screen on a 1920x1080 TV: a large clock and the date at the top left, the weather at the top right, the focused app's name in large letters, a row of coloured app tiles with the focused one wider, and a row of input chips below">
+</p>
+
+A calm home screen for Android TV: a clock, the weather and your apps.<br>
+No ads and no recommendations.<br>
+It comes with tools that switch off a TV's preinstalled apps, and undo that.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/tile-menu.png" alt="The menu on an app tile: Play, Move left, Move right, Remove from home, Close and App info"></td>
+    <td width="33%"><img src="docs/screenshots/all-apps.png" alt="All apps: a grid of every installed app as coloured tiles with their names"></td>
+    <td width="33%"><img src="docs/screenshots/settings.png" alt="Twilight's settings panel: Sky, Glow, Accent, Motion, Now playing, Ambient photos, Ambient screen, Ambient screen after, Location and TV settings"></td>
+  </tr>
+  <tr>
+    <td>The tile menu. Close appears only on a privileged system install, not on an ordinary one.</td>
+    <td>All apps, every app on the TV in one grid.</td>
+    <td>The settings panel: sky, colours, motion, ambient screen, location.</td>
+  </tr>
+</table>
+
+All four pictures were taken on a 1920x1080 Android 14 TV running the published build.
+
+## Quick start
+
+You need a computer on the same network as the TV with Python 3, a JDK 17 (with `JAVA_HOME` set)
+and the Android SDK with platform 36, and USB debugging switched on at the TV
+([how](#install)). From a clone of this repository:
+
+```bash
+python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt
+TV_HOST=192.168.1.50 launcher/build-and-install.sh
+```
+
+`TV_HOST` is your TV's IP address. Accept the "Allow USB debugging?" prompt if the TV shows it. The
+script builds Twilight, installs it, switches off a stock launcher it recognises, and pressing Home
+then lands on Twilight; if it does not, the stock launcher is put back. The full steps, per-TV
+options and how to undo it are under [Install](#install).
+
+## About this fork
+
 Twilight is a home screen for Android TV. Twilight is the soft light between day and night: where the evening begins. This repository
 is a fork of [cleanyourtv](https://github.com/Gathin23/cleanyourtv) and stands on its work: the
 per-TV lists of preinstalled apps that are safe to switch off (one folder per TV model in
@@ -16,7 +57,7 @@ per-TV lists of preinstalled apps that are safe to switch off (one folder per TV
 ([`PROMPT.md`](PROMPT.md)). cleanyourtv's own small Java home screen, its themes and its add-ons
 were removed from this fork and Twilight, in [`launcher/`](launcher/), took their place.
 
-Translations of the old README were removed; this page is in English only for now. Screenshots to come.
+Translations of the old README were removed; this page is in English only for now.
 The logo, icon and banner, their colours and font are in [`docs/brand/`](docs/brand/README.md).
 
 ## Status
