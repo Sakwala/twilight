@@ -98,6 +98,19 @@ class SkyLookTest {
         }
     }
 
+    @Test
+    fun textOnTheSkyIsWhiteWithASoftShadowOnTheLighterLooksOnly() {
+        // Deep keeps the layout's dimmed secondary white and no shadow.
+        assertTrue(SkyLook.secondaryText(LookChoice.DEEP) == SkyLook.TEXT_SECONDARY && SkyLook.textShadow(LookChoice.DEEP) == 0)
+        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) {
+            assertTrue(SkyLook.secondaryText(look) == SkyLook.TEXT)
+            val s = SkyLook.textShadow(look)
+            val hsl = TileLadder.toHsl(s or 0xFF000000.toInt())
+            // Low opacity, dark, blue: a soft navy, not a black outline.
+            assertTrue("${Integer.toHexString(s)}", (s ushr 24) in 0x30..0x80 && hsl[2] < 0.2f && hsl[0] in 210f..250f)
+        }
+    }
+
     /** The gradient's colour at height [y], mixed per channel as LinearGradient does. */
     private fun at(stops: IntArray, pos: FloatArray, y: Float): Int {
         val i = (1 until pos.size).first { y <= pos[it] }

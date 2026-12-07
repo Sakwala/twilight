@@ -96,6 +96,8 @@ class HomeActivity : Activity() {
     )
 
     private var tileArt: TileArt? = null
+    /** The look the text on the sky last wore (see [SkyText]); null before the first. */
+    private var textLook: LookChoice? = null
     private var watcher: PackageWatcher? = null
     private var weather: WeatherSource? = null
     private var started = false
@@ -589,6 +591,14 @@ class HomeActivity : Activity() {
         val w = Weather.lastStored(this)
         sky.look = skyPrefs.look()
         life.look = sky.look
+        if (textLook != sky.look) {
+            textLook = sky.look
+            SkyText.apply(
+                resources, sky.look,
+                listOf(findViewById(R.id.clock), weatherTemp, heroName),
+                listOf(findViewById(R.id.date), weatherLine, weatherToday, heroKicker, heroSub, networkName, findViewById(R.id.apps_empty)),
+            )
+        }
         sky.sky = SkyLogic.resolve(skyPrefs.get(), minute, w?.sunriseMin, w?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = w?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }

@@ -7,6 +7,9 @@
     <dimen name="life_rain_length">22dp</dimen>
     <dimen name="life_rain_width">1dp</dimen>
     <dimen name="life_rain_speed">620dp</dimen>
+    <!-- The shadow under text on the sky on Bright and Vivid (home/SkyText.kt). -->
+    <dimen name="sky_text_shadow_radius">4dp</dimen>
+    <dimen name="sky_text_shadow_dy">1dp</dimen>
     <color name="life_cloud_day">#30FFEEDD</color>
     <color name="life_cloud_night">#269AAECB</color>
     <color name="life_rain">#4CBACBE2</color>

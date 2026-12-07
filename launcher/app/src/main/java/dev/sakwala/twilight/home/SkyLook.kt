@@ -17,6 +17,15 @@ object SkyLook {
     /** The darkest light tint the name can wear on a lifted look: blue at the tint lightness 0.85. */
     const val NAME_WORST = 0xFFB3B3FF.toInt()
 
+    /** The soft low-opacity navy shadow under text on the sky on the lighter looks, so it holds over a white cloud. */
+    const val TEXT_SHADOW = 0x660A1433
+
+    /** The secondary text colour on [look]: Deep's dimmed white, full white on the lighter looks (their clouds are white). */
+    fun secondaryText(look: LookChoice): Int = if (look.steps == null) TEXT_SECONDARY else TEXT
+
+    /** The shadow colour under text on the sky on [look]; 0 (none) on Deep. */
+    fun textShadow(look: LookChoice): Int = if (look.steps == null) 0 else TEXT_SHADOW
+
     const val SMALL_TEXT = 4.5
     const val LARGE_TEXT = 3.0
 

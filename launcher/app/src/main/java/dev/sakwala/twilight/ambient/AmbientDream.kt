@@ -19,6 +19,7 @@ import dev.sakwala.twilight.home.SkyLifeLogic
 import dev.sakwala.twilight.home.SkyLifeView
 import dev.sakwala.twilight.home.SkyLogic
 import dev.sakwala.twilight.home.SkyPrefs
+import dev.sakwala.twilight.home.SkyText
 import dev.sakwala.twilight.media.NowPlaying
 import dev.sakwala.twilight.media.NowPlayingState
 import dev.sakwala.twilight.weather.TodayLine
@@ -229,6 +230,7 @@ class AmbientDream : DreamService() {
         val stored = Weather.lastStored(this)
         s.look = prefs.look()
         life?.look = s.look
+        SkyText.apply(resources, s.look, listOf(clock, weatherLine, mediaTitle), listOf(date, todayLine, mediaArtist))
         s.sky = SkyLogic.resolve(prefs.get(), minute, stored?.sunriseMin, stored?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = stored?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }
