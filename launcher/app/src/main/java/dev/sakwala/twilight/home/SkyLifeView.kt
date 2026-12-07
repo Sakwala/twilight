@@ -24,7 +24,7 @@ import dev.sakwala.twilight.weather.WeatherKind
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
  * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes on Deep or 6 puffs on
- * Bright and Vivid, 7 stars, 2 for the sun, 3 for the moon, one drawLines for up to 16 streaks). The bodies' positions
+ * Bright and Vivid, 7 stars, 1 for the sun, 3 for the moon, one drawLines for up to 16 streaks). The bodies' positions
  * change only through [set] (on the minute tick and on a settings change), never per frame.
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -41,9 +41,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         const val MAX_STARS = 12
         const val NANOS = 1_000_000_000.0
         const val MOON_GLOW = 3.2f
-        /** The sun's halo in sun radii, and where its inner (brighter) part ends as a fraction of the halo. */
-        const val SUN_HALO = 5f
-        const val SUN_HALO_INNER = 0.3f
+        /** The sun's core with the brightest of its glow, in sun radii: what must stay clear of the text. */
+        const val SUN_CORE_REACH = 1.5f
         /** The moon's disc with the brightest of its glow, in moon radii: what must stay clear of the text. */
         const val MOON_REACH = 1.5f
         val NO_ZONES = FloatArray(0)
@@ -122,10 +121,11 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val moonFloor = SkyLifeLogic.textFloor(moonLitA / 255f, (moonGlowColor ushr 24) / 255f)
 
     private val sunColor = res.getColor(R.color.life_sun, null)
-    private val sunHaloColor = res.getColor(R.color.life_sun_halo, null)
-    private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sunColor }
-    private val sunHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val sunFloor = SkyLifeLogic.textFloor((sunColor ushr 24) / 255f, (sunHaloColor ushr 24) / 255f)
+    private val sunLowColor = res.getColor(R.color.life_sun_low, null)
+    private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    /** One soft body: its whitest point is its core, at the colour's alpha; over text at most [SkyLifeLogic.PEAK_CAP]. */
+    private val sunFloor = SkyLifeLogic.textFloor((sunColor ushr 24) / 255f)
+    private var sunDrawR = 0f
 
     private var sunBody: SkyBodies.Body? = null
     private var moonBody: SkyBodies.Body? = null
@@ -316,17 +316,19 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (!night && sun != null) {
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.height) * h
-            var k = SkyLifeLogic.horizonFade(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
-            k *= SkyLifeLogic.zoneDim(sunX, sunY, sunR * SUN_HALO * SUN_HALO_INNER, sunR, w, h, zones, sunFloor)
+            val fade = SkyLifeLogic.horizonFade(sun.height)
+            val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SUN_CORE_REACH, sunR, w, h, zones, sunFloor)
+            val k = fade * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f) * dim
             if (k > 0.004f) {
                 sunShown = true
-                sunPaint.alpha = Math.round((sunColor ushr 24) * k)
-                sunHaloPaint.shader = RadialGradient(
-                    sunX, sunY, sunR * SUN_HALO,
-                    intArrayOf(sunHaloColor, ((sunHaloColor ushr 24) / 3 shl 24) or (sunHaloColor and 0x00FFFFFF), sunHaloColor and 0x00FFFFFF),
-                    floatArrayOf(0f, SUN_HALO_INNER, 1f), Shader.TileMode.CLAMP,
+                // Over text it keeps its colour and shrinks a little; near the horizon it turns warmer as it fades.
+                sunDrawR = sunR * SkyLifeLogic.SUN_REACH * SkyLifeLogic.sunScale(dim, sunFloor)
+                sunPaint.shader = RadialGradient(
+                    sunX, sunY, sunDrawR,
+                    SkyLifeLogic.sunColors(SkyLifeLogic.sunTint(sunColor, sunLowColor, fade), sunColor ushr 24),
+                    SkyLifeLogic.SUN_STOPS, Shader.TileMode.CLAMP,
                 )
-                sunHaloPaint.alpha = Math.round(255 * k)
+                sunPaint.alpha = Math.round(255 * k)
             }
         }
 
@@ -386,10 +388,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
             }
         }
-        if (sunShown) {
-            canvas.drawCircle(sunX, sunY, sunR * SUN_HALO, sunHaloPaint)
-            canvas.drawCircle(sunX, sunY, sunR, sunPaint)
-        }
+        if (sunShown) canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
         if (moonShown) {
             canvas.drawCircle(moonX, moonY, moonR * MOON_GLOW, moonGlowPaint)
             // By day only the lit part and a faint glow: no dark disc.

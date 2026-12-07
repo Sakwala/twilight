@@ -206,6 +206,45 @@ class SkyLifeLogicTest {
         assertEquals(1f, dim(1200f, 500f), 0f)
     }
 
+    @Test fun theSunIsOneSoftBodyWithoutAnEdge() {
+        val s = SkyLifeLogic.SUN_STOPS; val a = SkyLifeLogic.SUN_SHARES
+        assertEquals(s.size, a.size)
+        assertEquals(0f, s.first(), 0f); assertEquals(1f, s.last(), 0f)
+        assertEquals(1f, a.first(), 0f); assertEquals(0f, a.last(), 0f)
+        for (i in 1 until s.size) {
+            assertTrue(s[i] > s[i - 1] && a[i] <= a[i - 1])
+            // No hard edge: never more than the whole core opacity lost over one sun radius.
+            val perRadius = (a[i - 1] - a[i]) / ((s[i] - s[i - 1]) * SkyLifeLogic.SUN_REACH)
+            assertTrue("stop $i falls $perRadius per radius", perRadius <= 1f)
+        }
+        // In free sky it still reads as a bright body: at least 0.7 of the core to 0.9 sun radii.
+        val at09 = 0.9f / SkyLifeLogic.SUN_REACH
+        assertTrue(s.indices.all { s[it] > at09 || a[it] >= 0.7f })
+        // One hue: only the alpha falls, so a dimmed sun is a warm glow, not a grey disc.
+        val c = SkyLifeLogic.sunColors(0xFFF9EC, 0xF5)
+        assertTrue(c.all { (it and 0xFFFFFF) == 0xFFF9EC })
+        assertEquals(0xF5, c.first() ushr 24)
+        assertEquals(0, c.last() ushr 24)
+    }
+
+    @Test fun theSunWarmsNearTheHorizonAndShrinksOverText() {
+        val high = 0xFFFFF9EC.toInt(); val low = 0xFFFFB27A.toInt()
+        assertEquals(0xFFF9EC, SkyLifeLogic.sunTint(high, low, 1f))
+        assertEquals(0xFFB27A, SkyLifeLogic.sunTint(high, low, 0f))
+        val mid = SkyLifeLogic.sunTint(high, low, 0.5f)
+        assertTrue((mid and 0xFF) in 0x7A..0xEC && (mid shr 16) == 0xFF)
+        // Warmer as it fades: blue falls monotonically toward the horizon.
+        var last = 0x100
+        for (i in 10 downTo 0) { val b = SkyLifeLogic.sunTint(high, low, i / 10f) and 0xFF; assertTrue(b <= last); last = b }
+        val floor = SkyLifeLogic.textFloor(0xF5 / 255f)
+        assertEquals(1f, SkyLifeLogic.sunScale(1f, floor), 0f)
+        assertEquals(SkyLifeLogic.SUN_TEXT_SCALE, SkyLifeLogic.sunScale(floor, floor), 1e-6f)
+        assertTrue(SkyLifeLogic.sunScale((1f + floor) / 2, floor) in SkyLifeLogic.SUN_TEXT_SCALE..1f)
+        assertEquals(1f, SkyLifeLogic.sunScale(1f, 1f), 0f)
+        // Over text the sun's whitest point (its core) stays under the clouds' cap.
+        assertTrue(floor * 0xF5 / 255f <= SkyLifeLogic.PEAK_CAP + 1e-6f)
+    }
+
     @Test fun withoutAPlaceTheBodiesFollowTheClock() {
         val (sun, moon) = SkyLifeLogic.bodies(0L, 12 * 60, 0.5, null, null)
         assertEquals(0.5, sun!!.progress, 1e-9)
