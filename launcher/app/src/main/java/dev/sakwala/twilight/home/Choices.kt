@@ -70,7 +70,7 @@ class SkyHue(
 }
 
 /** The lighter looks' blue sky (owner, 2026-12-07: lifted indigo and plum "looks purplish"; the TV photo is blue to cyan-blue). */
-private val BLUE_SKY = SkyHue(from = 226f, to = 330f, top = 222f, bottom = 205f, glowKeep = 0.7f, glowWhite = 0.4f)
+private val BLUE_SKY = SkyHue(from = 226f, to = 330f, top = 222f, bottom = 205f, glowKeep = 0.6f, glowWhite = 0.65f)
 
 /**
  * How light the home screen draws: [DEEP] is the original dark design (no steps: every colour as it is), [BRIGHT] and
