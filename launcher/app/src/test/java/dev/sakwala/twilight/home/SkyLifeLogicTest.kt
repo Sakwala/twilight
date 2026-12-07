@@ -348,7 +348,7 @@ class SkyLifeLogicTest {
         // A point on each text (pixels on the Vivid screenshot of 2026-12-07) is in a zone.
         val onText = listOf(
             "clock" to (300f to 190f), "date" to (250f to 342f), "network" to (1590f to 112f), "temperature" to (1520f to 250f),
-            "weather lines" to (1640f to 345f), "APPS" to (130f to 423f), "app name" to (300f to 540f), "long app name" to (840f to 540f),
+            "weather lines" to (1640f to 345f),
         )
         for ((name, p) in onText) assertEquals(name, 0.3f, dim(p.first, p.second), 0f)
         // The gap between the clock and the weather block, and between the date line and "APPS", are free.
@@ -356,6 +356,26 @@ class SkyLifeLogicTest {
         assertEquals(1f, dim(130f, 386f), 0f)
         // The middle of the sky below the weather and right of the app name is free.
         assertEquals(1f, dim(1200f, 500f), 0f)
+    }
+
+    @Test fun theHeroTextDimsOnlyAsWideAsItIs() {
+        val w = 1920f; val h = 1080f
+        val z = SkyLifeLogic.HOME_TEXT_ZONES
+        val r = SkyLifeLogic.SUN_SIZE * h
+        // "APPS" and "YouTube" as laid out on the 1920 x 1080 screenshot of 2026-12-07 (px in the sky view).
+        val rects = floatArrayOf(99f, 416f, 164f, 431f, 99f, 483f, 557f, 591f, 0f, 0f, 0f, 0f)
+        fun dim(x: Float, y: Float, n: Int = 2) = SkyLifeLogic.zoneDim(x, y, r * SkyLifeLogic.DIM_REACH, r * SkyLifeLogic.DIM_EASE, w, h, z, 0.3f, rects, n)
+        // The 10:00 sun (x 0.35, y 0.42) is right of "YouTube" and is not dimmed (the old fixed allowance to 0.45 of the width dimmed it).
+        assertEquals(1f, dim(0.35f * w, 0.42f * h), 0f)
+        // Over the name it is at the floor; over "APPS" too.
+        assertEquals(0.3f, dim(300f, 540f), 0f)
+        assertEquals(0.3f, dim(130f, 423f), 0f)
+        // Only the first count rectangles count: the third (empty) one and the rest are ignored.
+        assertEquals(1f, dim(300f, 540f, 0), 0f)
+        assertEquals(1f, SkyLifeLogic.zoneDim(1f, 1f, 0f, 1f, w, h, FloatArray(0), 0.3f, rects, 3), 0f)
+        // Just clear of the name's right edge by reach plus half the ease: half way.
+        val x = 557f + r * SkyLifeLogic.DIM_REACH + r * SkyLifeLogic.DIM_EASE / 2
+        assertEquals(0.65f, dim(x, 540f), 1e-4f)
     }
 
     @Test fun theSunShrinksOverTextAndStaysUnderTheCap() {

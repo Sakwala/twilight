@@ -197,11 +197,12 @@ object SkyLifeLogic {
     const val DEEP_SUN = 0.5f
 
     /**
-     * The home screen's text as tight rectangles (left, top, right, bottom in fractions of the view), measured on the
+     * The home screen's fixed text as tight rectangles (left, top, right, bottom in fractions of the view), measured on the
      * Vivid screenshot of 2026-12-07 (1920 x 1080, text pixels in px in the comments) with about 0.01 of the view as
      * padding. Where a value can grow, the side it grows to has an allowance: the clock for four wide digits, the date
-     * for a long weekday and month, the network label leftward for "Ethernet", the temperature for three digits, and the
-     * large app name to 0.45 of the width. The free sky between them stays free.
+     * for a long weekday and month, the network label leftward for "Ethernet", the temperature for three digits. The
+     * kicker, the large app name and its subtitle change with the focus: [HomeActivity] passes their text's own bounds
+     * (see [zoneDim]'s rects). The free sky between them stays free.
      */
     val HOME_TEXT_ZONES = floatArrayOf(
         0.040f, 0.099f, 0.320f, 0.248f, // clock digits, 98..489 x 118..256
@@ -209,9 +210,10 @@ object SkyLifeLogic {
         0.765f, 0.086f, 0.858f, 0.121f, // network label with its icon, 1540..1627 x 104..120
         0.699f, 0.186f, 0.850f, 0.292f, // temperature with its icon, 1362..1592 x 212..304
         0.749f, 0.284f, 0.956f, 0.353f, // the two weather lines, 1458..1816 x 318..370
-        0.042f, 0.375f, 0.096f, 0.409f, // "APPS", 99..164 x 416..431
-        0.042f, 0.437f, 0.450f, 0.557f, // the large app name, 99..496 x 483..591; fixed width allowance to 0.45
     )
+
+    /** The most text rectangles in px [zoneDim] takes besides the fixed zones: the kicker, the large name, its subtitle. */
+    const val MAX_TEXT_RECTS = 3
 
     /** Fully dimmed over text the sun's body is drawn at this share of its size. */
     const val SUN_TEXT_SCALE = 0.85f
@@ -419,26 +421,40 @@ object SkyLifeLogic {
         return if (sum <= PEAK_CAP) 1f else PEAK_CAP / sum
     }
 
+    private val NO_RECTS = FloatArray(0)
+
     /**
-     * The dim factor for a body centred at ([cx], [cy]) px on a [w] x [h] view whose disc or inner halo reaches [reach] px:
-     * [floor] where it overlaps one of [zones] (from [HOME_TEXT_ZONES]), 1 once it is [ease] px clear of them all, linear between.
+     * The dim factor for a body centred at ([cx], [cy]) px on a [w] x [h] view whose padded disc reaches [reach] px
+     * ([DIM_REACH] radii): [floor] where it overlaps one of [zones] (fractions, from [HOME_TEXT_ZONES]) or one of the first
+     * [rectCount] text rectangles in [rects] (px in the view: left, top, right, bottom), 1 once it is [ease] px clear of
+     * them all, linear between.
      */
-    fun zoneDim(cx: Float, cy: Float, reach: Float, ease: Float, w: Float, h: Float, zones: FloatArray, floor: Float): Float {
+    fun zoneDim(
+        cx: Float, cy: Float, reach: Float, ease: Float, w: Float, h: Float, zones: FloatArray, floor: Float,
+        rects: FloatArray = NO_RECTS, rectCount: Int = 0,
+    ): Float {
         var k = 1f
         var i = 0
         while (i + 3 < zones.size) {
-            val dx = maxOf(zones[i] * w - cx, 0f, cx - zones[i + 2] * w)
-            val dy = maxOf(zones[i + 1] * h - cy, 0f, cy - zones[i + 3] * h)
-            val gap = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat() - reach
-            val z = when {
-                gap <= 0f -> floor
-                gap >= ease -> 1f
-                else -> floor + (1f - floor) * gap / ease
-            }
-            k = minOf(k, z)
+            k = minOf(k, rectDim(cx, cy, reach, ease, zones[i] * w, zones[i + 1] * h, zones[i + 2] * w, zones[i + 3] * h, floor))
             i += 4
         }
+        for (j in 0 until minOf(rectCount, rects.size / 4)) {
+            val o = j * 4
+            k = minOf(k, rectDim(cx, cy, reach, ease, rects[o], rects[o + 1], rects[o + 2], rects[o + 3], floor))
+        }
         return k
+    }
+
+    private fun rectDim(cx: Float, cy: Float, reach: Float, ease: Float, l: Float, t: Float, r: Float, b: Float, floor: Float): Float {
+        val dx = maxOf(l - cx, 0f, cx - r)
+        val dy = maxOf(t - cy, 0f, cy - b)
+        val gap = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat() - reach
+        return when {
+            gap <= 0f -> floor
+            gap >= ease -> 1f
+            else -> floor + (1f - floor) * gap / ease
+        }
     }
 
     /**

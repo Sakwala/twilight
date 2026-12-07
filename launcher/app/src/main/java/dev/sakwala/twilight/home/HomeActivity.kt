@@ -122,6 +122,12 @@ class HomeActivity : Activity() {
      * nothing stored. An empty or unparsable value clears it.
      */
     private var previewMs: Long? = null
+    /** The hero text's bounds for the sky layer, reused (see [pushTextRects]). */
+    private val textRects = FloatArray(SkyLifeLogic.MAX_TEXT_RECTS * 4)
+    private val lifeAt = IntArray(2)
+    private val textAt = IntArray(2)
+    private val pushTextRectsNow = Runnable { pushTextRects() }
+    private val heroLayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pushTextRects() }
     private var nowPlaying: NowPlaying? = null
     private var media: NowPlayingState? = null
     private var mode = NowPlayingMode.BOTH
@@ -178,6 +184,8 @@ class HomeActivity : Activity() {
         heroName = findViewById(R.id.hero_name)
         FontWeight.set(heroName, FontWeight.TITLE)
         heroSub = findViewById(R.id.hero_sub)
+        // The sky layer dims the sun and the moon only over the hero's real text: its bounds after every layout.
+        for (tv in listOf(heroKicker, heroName, heroSub)) tv.addOnLayoutChangeListener(heroLayout)
         weatherBlock = findViewById(R.id.weather_block)
         weatherGlyph = findViewById(R.id.weather_glyph)
         weatherTemp = findViewById(R.id.weather_temp)
@@ -535,6 +543,9 @@ class HomeActivity : Activity() {
         heroKicker.text = kicker
         heroName.text = name
         heroSub.text = sub
+        // After the layout pass the new text gets (a text of the same width does not move the view's bounds).
+        life.removeCallbacks(pushTextRectsNow)
+        life.post(pushTextRectsNow)
         val from = heroName.currentTextColor
         heroAnim?.cancel()
         if (from == color) return
@@ -621,6 +632,40 @@ class HomeActivity : Activity() {
         val place = PlaceStore.saved(this)
         val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
         life.set(sky.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, skyPrefs.motion())
+    }
+
+    /**
+     * Passes the bounds of the hero's text (kicker, large name, subtitle) to the sky layer, in its own px: each
+     * TextView's laid-out lines (from the leftmost line start to the rightmost line end, not the view's width), shown
+     * views with text only. Allocates nothing.
+     */
+    private fun pushTextRects() {
+        life.getLocationInWindow(lifeAt)
+        var n = 0
+        n = textRect(heroKicker, n)
+        n = textRect(heroName, n)
+        n = textRect(heroSub, n)
+        life.setTextRects(textRects, n)
+    }
+
+    private fun textRect(tv: TextView, n: Int): Int {
+        val l = tv.layout
+        if (n >= SkyLifeLogic.MAX_TEXT_RECTS || l == null || tv.text.isEmpty() || !tv.isShown || l.lineCount == 0) return n
+        tv.getLocationInWindow(textAt)
+        var lo = Float.MAX_VALUE
+        var hi = -Float.MAX_VALUE
+        for (i in 0 until l.lineCount) {
+            lo = minOf(lo, l.getLineLeft(i))
+            hi = maxOf(hi, l.getLineRight(i))
+        }
+        val ox = (textAt[0] - lifeAt[0] + tv.totalPaddingLeft - tv.scrollX).toFloat()
+        val oy = (textAt[1] - lifeAt[1] + tv.totalPaddingTop - tv.scrollY).toFloat()
+        val o = n * 4
+        textRects[o] = ox + lo
+        textRects[o + 1] = oy + l.getLineTop(0)
+        textRects[o + 2] = ox + hi
+        textRects[o + 3] = oy + l.getLineBottom(l.lineCount - 1)
+        return n + 1
     }
 
     /** Applies the saved glow strength and accent to the views that wear them. */

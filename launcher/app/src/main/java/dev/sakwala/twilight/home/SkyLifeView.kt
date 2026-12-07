@@ -137,6 +137,10 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var hazeR = 0f
     private var coronaR = 0f
 
+    /** The hero text's own bounds in px in this view (see [setTextRects]); copied, never kept by reference. */
+    private val textRects = FloatArray(SkyLifeLogic.MAX_TEXT_RECTS * 4)
+    private var textCount = 0
+
     private var sunBody: SkyBodies.Body? = null
     private var moonBody: SkyBodies.Body? = null
     private var sunShown = false
@@ -204,6 +208,20 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (changed) configure() else if (moved) placeBodies()
         if (changed || moved || motionChanged) invalidate()
         update()
+    }
+
+    /**
+     * The home screen's changing text (kicker, large name, subtitle) as the first [count] rectangles of [rects] (px in this
+     * view: left, top, right, bottom). The bodies' dim is recomputed only when they differ from the last ones.
+     */
+    fun setTextRects(rects: FloatArray, count: Int) {
+        val n = minOf(count, SkyLifeLogic.MAX_TEXT_RECTS, rects.size / 4)
+        var same = n == textCount
+        for (i in 0 until n * 4) if (textRects[i] != rects[i]) { same = false; textRects[i] = rects[i] }
+        textCount = n
+        if (same) return
+        placeBodies()
+        invalidate()
     }
 
     /** From the activity's onStart: motion may run. */
@@ -348,6 +366,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (w <= 0f || h <= 0f || sky == Sky.DARK) return
         val night = sky == Sky.NIGHT
         val zones = if (calm) NO_ZONES else SkyLifeLogic.HOME_TEXT_ZONES
+        val rects = if (calm) 0 else textCount
 
         val sun = sunBody
         sunR = SkyLifeLogic.SUN_SIZE * minOf(w, h)
@@ -355,7 +374,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.height) * h
             val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
-            val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SkyLifeLogic.DIM_REACH, sunR * SkyLifeLogic.DIM_EASE, w, h, zones, sunFloor)
+            val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SkyLifeLogic.DIM_REACH, sunR * SkyLifeLogic.DIM_EASE, w, h, zones, sunFloor, textRects, rects)
             val k = ease * dim
             if (k > 0.004f) {
                 sunShown = true
@@ -379,7 +398,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.height) * h
-            val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * SkyLifeLogic.DIM_REACH, moonR * SkyLifeLogic.DIM_EASE, w, h, zones, moonFloor)
+            val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * SkyLifeLogic.DIM_REACH, moonR * SkyLifeLogic.DIM_EASE, w, h, zones, moonFloor, textRects, rects)
             // By day the whole moon is washed to about half strength.
             val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
             if (k > 0.004f) {
