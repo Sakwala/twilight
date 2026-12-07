@@ -57,7 +57,7 @@ class LookSteps(
 enum class LookChoice(val key: String, val steps: LookSteps?) {
     DEEP("deep", null),
     BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 0.85f, 1.6f, 0.14f, 0.56f, 0.06f)),
-    VIVID("vivid", LookSteps(0.46f, 0.54f, 0.56f, 0.66f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f));
+    VIVID("vivid", LookSteps(0.44f, 0.52f, 0.60f, 0.70f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f));
 
     companion object {
         /** The choice saved under [key]; anything unknown (or null) is [BRIGHT]. */

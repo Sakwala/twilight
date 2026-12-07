@@ -78,10 +78,10 @@ class SkyLookTest {
 
     @Test
     fun theLargeAppNameReadsOnTheSkyBehindIt() {
-        // The name spans 0.44..0.56 of the screen's height (480..590 of 1080 in raw-screenshot-deep.png).
+        // The name spans 0.44..0.62 of the height (480..590 of 1080 in raw-screenshot-deep.png; lower when the screen has no chips).
         for (look in LookChoice.values()) for ((name, stops) in lifted(look)) {
             val pos = skies.getValue(name).second
-            for (y in listOf(0.44f, 0.50f, 0.56f)) for (t in heroTints(look)) {
+            for (y in listOf(0.44f, 0.50f, 0.56f, 0.62f)) for (t in heroTints(look)) {
                 val bg = at(stops, pos, y)
                 assertTrue("$look $name $y ${Integer.toHexString(t)} ${TileLadder.contrast(t, bg)}", TileLadder.contrast(t, bg) >= SkyLook.LARGE_TEXT)
             }
