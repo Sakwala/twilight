@@ -148,4 +148,63 @@ class SkyLifeLogicTest {
         }
         assertTrue("cap ${SkyLifeLogic.PEAK_CAP} > $least", SkyLifeLogic.PEAK_CAP <= least)
     }
+
+    @Test fun arcRunsFromLeftOverTheTopToRight() {
+        assertEquals(0.06f, SkyLifeLogic.arcX(0.0), 1e-6f)
+        assertEquals(0.50f, SkyLifeLogic.arcX(0.5), 1e-6f)
+        assertEquals(0.94f, SkyLifeLogic.arcX(1.0), 1e-6f)
+        assertEquals(0.60f, SkyLifeLogic.arcY(0.0), 1e-6f)
+        assertEquals(0.10f, SkyLifeLogic.arcY(1.0), 1e-6f)
+        assertTrue(SkyLifeLogic.arcY(0.5) in 0.10f..0.60f)
+    }
+
+    @Test fun bodiesFadeNearTheHorizon() {
+        assertEquals(0f, SkyLifeLogic.horizonFade(0.0), 0f)
+        assertEquals(0.5f, SkyLifeLogic.horizonFade(0.125), 1e-6f)
+        assertEquals(1f, SkyLifeLogic.horizonFade(0.25), 0f)
+        assertEquals(1f, SkyLifeLogic.horizonFade(1.0), 0f)
+        assertEquals(0f, SkyLifeLogic.horizonFade(-0.1), 0f)
+    }
+
+    @Test fun textFloorKeepsTheBodyUnderTheCloudCap() {
+        val f = SkyLifeLogic.textFloor(0.96f, 0.28f)
+        assertTrue(f * (0.96f + 0.28f) <= SkyLifeLogic.PEAK_CAP + 1e-6f)
+        // The composite of the dimmed layers never exceeds their dimmed sum.
+        val composite = 1 - (1 - f * 0.96f) * (1 - f * 0.28f)
+        assertTrue(composite <= SkyLifeLogic.PEAK_CAP + 1e-6f)
+        assertEquals(1f, SkyLifeLogic.textFloor(0.1f, 0.1f), 0f)
+    }
+
+    @Test fun bodiesOverTextAreDimmedAndEaseAtTheEdge() {
+        val w = 1920f; val h = 1080f
+        val z = SkyLifeLogic.HOME_TEXT_ZONES
+        // In the middle of the clock zone: the floor.
+        assertEquals(0.3f, SkyLifeLogic.zoneDim(0.15f * w, 0.2f * h, 40f, 40f, w, h, z, 0.3f), 1e-6f)
+        // At the top of the arc in the middle: clear of every zone.
+        assertEquals(1f, SkyLifeLogic.zoneDim(SkyLifeLogic.arcX(0.5) * w, SkyLifeLogic.arcY(1.0) * h, 40f, 40f, w, h, z, 0.3f), 0f)
+        // Half an ease clear of the clock zone's right edge: half way.
+        val x = 0.29f * w + 40f + 20f
+        assertEquals(0.65f, SkyLifeLogic.zoneDim(x, 0.2f * h, 40f, 40f, w, h, z, 0.3f), 1e-4f)
+        // The ambient screen has no zones.
+        assertEquals(1f, SkyLifeLogic.zoneDim(0.15f * w, 0.2f * h, 40f, 40f, w, h, FloatArray(0), 0.3f), 0f)
+    }
+
+    @Test fun withoutAPlaceTheBodiesFollowTheClock() {
+        val (sun, moon) = SkyLifeLogic.bodies(0L, 12 * 60, 0.5, null, null)
+        assertEquals(0.5, sun!!.progress, 1e-9)
+        assertNull(moon)
+        val (sun2, _) = SkyLifeLogic.bodies(Instant.parse("2026-12-07T06:45:00Z").toEpochMilli(), 0, 0.5, 6.9, 79.9)
+        assertTrue(sun2 != null && sun2.progress in 0.4..0.6)
+    }
+
+    @Test fun previewTimeParsesOnlyTheExactForm() {
+        val tz = java.util.TimeZone.getTimeZone("Asia/Colombo")
+        assertEquals(Instant.parse("2026-12-24T15:30:00Z").toEpochMilli(), SkyLifeLogic.previewTime("2026-12-24T21:00", tz))
+        assertNull(SkyLifeLogic.previewTime("", tz))
+        assertNull(SkyLifeLogic.previewTime(null, tz))
+        assertNull(SkyLifeLogic.previewTime("2026-12-24 21:00", tz))
+        assertNull(SkyLifeLogic.previewTime("2026-13-24T21:00", tz))
+        assertNull(SkyLifeLogic.previewTime("2026-12-24T25:00", tz))
+        assertNull(SkyLifeLogic.previewTime("tomorrow", tz))
+    }
 }

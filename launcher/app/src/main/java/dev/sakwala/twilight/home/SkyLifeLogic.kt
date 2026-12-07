@@ -158,4 +158,94 @@ object SkyLifeLogic {
 
     /** The lit part of the disc for a [phase] from [moonPhase]: 0 new, 1 full. */
     fun litFraction(phase: Double): Double = (1 - Math.cos(2 * Math.PI * phase)) / 2
+
+    // ---- the sun and the moon on their arc ([SkyBodies] gives progress and height; these place them on the view)
+
+    /** The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] down by [ARC_RISE] at the top. */
+    const val ARC_LEFT = 0.06f
+    const val ARC_SPAN = 0.88f
+    const val ARC_BASE = 0.60f
+    const val ARC_RISE = 0.50f
+    /** Below this height a body fades toward the horizon, so rising and setting are soft. */
+    const val HORIZON_FADE = 0.25
+
+    /** The body's centre across the view (fraction of the width) for a [progress] 0 rising .. 1 setting. */
+    fun arcX(progress: Double): Float = (ARC_LEFT + ARC_SPAN * progress).toFloat()
+
+    /** The body's centre down the view (fraction of the height) for a [height] 0 horizon .. 1 top. */
+    fun arcY(height: Double): Float = (ARC_BASE - ARC_RISE * height).toFloat()
+
+    /** The opacity factor near the horizon: 0 on it, 1 from [HORIZON_FADE] up. */
+    fun horizonFade(height: Double): Float = (height / HORIZON_FADE).coerceIn(0.0, 1.0).toFloat()
+
+    /** The moon by day is pale: this share of its night opacity, and not drawn at all with less than [DAY_MOON_MIN_LIT] lit. */
+    const val DAY_MOON = 0.45f
+    const val DAY_MOON_MIN_LIT = 0.02
+    /** The sun on the Deep look (a dark evening look) is drawn at this share of its opacity. */
+    const val DEEP_SUN = 0.5f
+
+    /**
+     * The home screen's text as rectangles (left, top, right, bottom in fractions of the view), measured on the Vivid
+     * screenshot of 2026-12-07 (1920 x 1080) and activity_home.xml, with room for wider values: the clock and the date
+     * top left; the network label and the weather top right; the kicker, the large app name and its subtitle on the left
+     * in the middle (the name is as wide as the app's name, so the zone reaches to the middle of the screen).
+     */
+    val HOME_TEXT_ZONES = floatArrayOf(
+        0.04f, 0.08f, 0.29f, 0.35f,
+        0.66f, 0.06f, 0.96f, 0.36f,
+        0.04f, 0.37f, 0.50f, 0.57f,
+    )
+
+    /**
+     * The least factor for a body whose layers have the peak opacities [alphas] (laid over each other): at that factor
+     * their sum, an upper bound of the composite, is [PEAK_CAP], so white text over it keeps 3:1 as under the clouds.
+     */
+    fun textFloor(vararg alphas: Float): Float {
+        val sum = alphas.sum()
+        return if (sum <= PEAK_CAP) 1f else PEAK_CAP / sum
+    }
+
+    /**
+     * The dim factor for a body centred at ([cx], [cy]) px on a [w] x [h] view whose disc or inner halo reaches [reach] px:
+     * [floor] where it overlaps one of [zones] (from [HOME_TEXT_ZONES]), 1 once it is [ease] px clear of them all, linear between.
+     */
+    fun zoneDim(cx: Float, cy: Float, reach: Float, ease: Float, w: Float, h: Float, zones: FloatArray, floor: Float): Float {
+        var k = 1f
+        var i = 0
+        while (i + 3 < zones.size) {
+            val dx = maxOf(zones[i] * w - cx, 0f, cx - zones[i + 2] * w)
+            val dy = maxOf(zones[i + 1] * h - cy, 0f, cy - zones[i + 3] * h)
+            val gap = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat() - reach
+            val z = when {
+                gap <= 0f -> floor
+                gap >= ease -> 1f
+                else -> floor + (1f - floor) * gap / ease
+            }
+            k = minOf(k, z)
+            i += 4
+        }
+        return k
+    }
+
+    /**
+     * The sun and the moon at [utcMs] (local [minuteOfDay]; moon [phase]) from the stored place [lat], [lon], or from
+     * the clock alone when no place is stored.
+     */
+    fun bodies(utcMs: Long, minuteOfDay: Int, phase: Double, lat: Double?, lon: Double?): Pair<SkyBodies.Body?, SkyBodies.Body?> =
+        if (lat == null || lon == null) Pair(SkyBodies.sunByClock(minuteOfDay), SkyBodies.moonByClock(minuteOfDay, phase))
+        else Pair(SkyBodies.sun(utcMs, lat, lon), SkyBodies.moon(utcMs, lat, lon))
+
+    /**
+     * A preview time `yyyy-MM-dd'T'HH:mm` (local in [tz]) as milliseconds since the epoch; null when [s] is null, empty or
+     * not exactly that form. A preview aid for development only: it changes nothing stored.
+     */
+    fun previewTime(s: String?, tz: java.util.TimeZone): Long? {
+        if (s.isNullOrBlank()) return null
+        val t = s.trim()
+        if (!Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}""").matches(t)) return null
+        val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm", java.util.Locale.ROOT)
+        f.timeZone = tz
+        f.isLenient = false
+        return try { f.parse(t)?.time } catch (_: java.text.ParseException) { null }
+    }
 }
