@@ -255,6 +255,66 @@ class SkyLifeLogicTest {
         assertTrue(SkyLifeLogic.arcY(0.0) > SkyLifeLogic.RIDGE_TOP)
     }
 
+    private fun minY(r: FloatArray): Float { var m = r[0]; for (i in 0 until r.size step 2) m = minOf(m, r[i]); return m }
+    private fun maxY(r: FloatArray): Float { var m = r[0]; for (i in 0 until r.size step 2) m = maxOf(m, r[i]); return m }
+
+    @Test fun groundWithoutAnAnchorStaysWhereItIs() {
+        assertEquals(0.664f, SkyLifeLogic.RIDGE_NEAR_LOW, 1e-6f)
+        assertEquals(0.035f, SkyLifeLogic.GROUND_MARGIN, 0f)
+        assertEquals(0f, SkyLifeLogic.groundShift(null, 1080f), 0f)
+        assertEquals(0f, SkyLifeLogic.groundShift(700f, 0f), 0f)
+        assertArrayEquals(SkyLifeLogic.RIDGE_FAR, SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_FAR, 0f), 0f)
+        assertEquals(SkyLifeLogic.arcY(0.3), SkyLifeLogic.arcY(0.3, 0f), 0f)
+        assertTrue(SkyLook.hourStops(0f) === SkyLook.HOUR_STOPS)
+    }
+
+    @Test fun groundOnTheTvStartsAMarginAboveTheFocusedTile() {
+        // Chips shown: the focused tile's top at 0.659 of the height.
+        val h = 1080f
+        val s = SkyLifeLogic.groundShift(0.659f * h, h)
+        assertEquals(-0.04f, s, 1e-5f)
+        val far = SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_FAR, s)
+        val near = SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_NEAR, s)
+        assertEquals(0.548f, minY(far), 1e-5f)
+        assertEquals(0.592f, maxY(far), 1e-5f)
+        assertEquals(0.592f, minY(near), 1e-5f)
+        assertEquals(0.624f, maxY(near), 1e-5f)
+        // The near ridge's lowest point is the margin above the tile; x never moves.
+        assertEquals(0.659f - SkyLifeLogic.GROUND_MARGIN, maxY(near), 1e-5f)
+        for (i in 1 until far.size step 2) assertEquals(SkyLifeLogic.RIDGE_FAR[i], far[i], 0f)
+        // The horizon line moves with the ground; the arc's top stays.
+        assertEquals(0.59f, SkyLifeLogic.arcY(0.0, s), 1e-5f)
+        assertEquals(0.59f, SkyLifeLogic.arcY(1.0, s), 1e-5f)
+        assertEquals(0.165f, SkyLifeLogic.arcY(0.5, s), 1e-5f)
+        assertEquals(0.59f, SkyLook.hourStops(s)[2], 1e-5f)
+    }
+
+    @Test fun groundOnTheEmulatorFollowsTheLowerRow() {
+        // No chips: the row about 0.09 lower, so the ground moves down 0.05 from where it is with no anchor.
+        val h = 720f
+        val s = SkyLifeLogic.groundShift(0.749f * h, h)
+        assertEquals(0.05f, s, 1e-5f)
+        assertEquals(0.749f - SkyLifeLogic.GROUND_MARGIN, maxY(SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_NEAR, s)), 1e-5f)
+        assertEquals(0.68f, SkyLifeLogic.arcY(0.0, s), 1e-5f)
+        assertEquals(0.165f, SkyLifeLogic.arcY(0.5, s), 1e-5f)
+    }
+
+    @Test fun groundShiftIsClampedAndBodiesStillSetBehindTheLand() {
+        val h = 1080f
+        assertEquals(SkyLifeLogic.GROUND_SHIFT_MIN, SkyLifeLogic.groundShift(0.2f * h, h), 0f)
+        assertEquals(SkyLifeLogic.GROUND_SHIFT_MAX, SkyLifeLogic.groundShift(1.2f * h, h), 0f)
+        assertEquals(-0.08f, SkyLifeLogic.GROUND_SHIFT_MIN, 0f)
+        assertEquals(0.12f, SkyLifeLogic.GROUND_SHIFT_MAX, 0f)
+        for (s in listOf(SkyLifeLogic.GROUND_SHIFT_MIN, 0f, SkyLifeLogic.GROUND_SHIFT_MAX)) {
+            val top = minOf(minY(SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_FAR, s)), minY(SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_NEAR, s)))
+            assertEquals(SkyLifeLogic.RIDGE_TOP + s, top, 1e-5f)
+            assertTrue("shift $s", SkyLifeLogic.arcY(0.0, s) > top)
+            // The hour skies' stops stay in order.
+            val st = SkyLook.hourStops(s)
+            assertTrue("shift $s", st[1] < st[2] && st[2] < st[3])
+        }
+    }
+
     @Test fun ridgesAtNightAreDarkerAndTheAmbientScreenKeepsLess() {
         for (near in listOf(false, true)) {
             val day = SkyLifeLogic.ridgeShare(false, LookChoice.BRIGHT, near, false)

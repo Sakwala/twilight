@@ -116,12 +116,25 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val nearPath = Path()
     private var pathW = 0f
     private var pathH = 0f
+    private var pathShift = 0f
+    /** The ridges' outlines moved by [shift]; filled in [configure]. */
+    private val farShifted = FloatArray(SkyLifeLogic.RIDGE_FAR.size)
+    private val nearShifted = FloatArray(SkyLifeLogic.RIDGE_NEAR.size)
     private val farPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val nearPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     /** The crest colours and the height the ridges' gradients were last built for. */
     private var farCrest = 0
     private var nearCrest = 0
     private var landH = 0f
+    private var landShift = 0f
+
+    /** The top of a focused app tile in this view's pixels, or null (see [setGroundAnchor]). */
+    private var anchor: Float? = null
+    /** How far the ground and the horizon line are moved down, fraction of the height ([SkyLifeLogic.groundShift]). */
+    var groundShift = 0f
+        private set
+    /** Stars are drawn only above this (fraction of the height): the highest crest, moved by [groundShift]. */
+    private var starLimit = SkyLifeLogic.RIDGE_TOP
 
     private val moonPath = Path()
     private val moonBox = RectF()
@@ -155,6 +168,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var glowSx = Float.NaN
     private var glowW = 0f
     private var glowH = 0f
+    private var glowShift = 0f
     private var bandTop = 0f
     private var bandBottom = 0f
     private val bandAlpha = IntArray(3)
@@ -194,6 +208,29 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     init {
         isFocusable = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /**
+     * Anchors the ground to the tiles: [yPx] is the top of a focused app tile in this view's own pixels. Every ridge, the
+     * horizon line, the golden band and the stars' lower limit move by [SkyLifeLogic.groundShift] so the ground starts a
+     * set margin above the tiles on every screen size. Null keeps the places with no anchor (the ambient screen, the
+     * first-run screen, an empty app row).
+     */
+    fun setGroundAnchor(yPx: Float?) {
+        if (yPx == anchor) return
+        anchor = yPx
+        if (updateShift()) {
+            configure()
+            invalidate()
+        }
+    }
+
+    /** Recomputes [groundShift] for the anchor and the height; true when it changed. */
+    private fun updateShift(): Boolean {
+        val s = SkyLifeLogic.groundShift(anchor, height.toFloat())
+        if (s == groundShift) return false
+        groundShift = s
+        return true
     }
 
     /** The night sky's stars (positions in percent of the box, as [SkyDrawable] has them); this view draws them at night. */
@@ -265,6 +302,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        updateShift()
         configure()
     }
 
@@ -340,11 +378,14 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             )
         }
 
-        if (w != pathW || h != pathH) {
+        val shift = groundShift
+        starLimit = SkyLifeLogic.RIDGE_TOP + shift
+        if (w != pathW || h != pathH || shift != pathShift) {
             pathW = w
             pathH = h
-            ridge(farPath, SkyLifeLogic.RIDGE_FAR, w, h)
-            ridge(nearPath, SkyLifeLogic.RIDGE_NEAR, w, h)
+            pathShift = shift
+            ridge(farPath, SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_FAR, shift, farShifted), w, h)
+            ridge(nearPath, SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_NEAR, shift, nearShifted), w, h)
         }
         // The land takes the sky's own colour at the horizon line, darkened (more at night, on Deep and when calm); in a
         // mix the two skies' ridge colours are blended by t.
@@ -353,21 +394,22 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val t = if (mix.to == mix.from) 0f else mix.t
         val far = SkyLifeLogic.lerpArgb(crest(mix.from, false), crest(mix.to, false), t)
         val near = SkyLifeLogic.lerpArgb(crest(mix.from, true), crest(mix.to, true), t)
-        if (far != farCrest || near != nearCrest || h != landH || farPaint.shader == null) {
+        if (far != farCrest || near != nearCrest || h != landH || shift != landShift || farPaint.shader == null) {
             farCrest = far
             nearCrest = near
             landH = h
-            farPaint.shader = LinearGradient(0f, SkyLifeLogic.RIDGE_FAR_TOP * h, 0f, h, far, SkyLifeLogic.ridgeFoot(far), Shader.TileMode.CLAMP)
-            nearPaint.shader = LinearGradient(0f, SkyLifeLogic.RIDGE_NEAR_TOP * h, 0f, h, near, SkyLifeLogic.ridgeFoot(near), Shader.TileMode.CLAMP)
+            landShift = shift
+            farPaint.shader = LinearGradient(0f, (SkyLifeLogic.RIDGE_FAR_TOP + shift) * h, 0f, h, far, SkyLifeLogic.ridgeFoot(far), Shader.TileMode.CLAMP)
+            nearPaint.shader = LinearGradient(0f, (SkyLifeLogic.RIDGE_NEAR_TOP + shift) * h, 0f, h, near, SkyLifeLogic.ridgeFoot(near), Shader.TileMode.CLAMP)
         }
 
         placeBodies()
     }
 
-    /** The [near] or far ridge's crest colour on the plain sky [s]. */
+    /** The [near] or far ridge's crest colour on the plain sky [s]: from the sky's colour at the (moved) horizon line. */
     private fun crest(s: Sky, near: Boolean): Int {
-        val stops = SkyDrawable.baseStops(s)
-        val horizon = SkyLifeLogic.colorAt(SkyLook.skyStops(s, SkyDrawable.baseColors(res, s), stops, look), stops, SkyLifeLogic.ARC_BASE)
+        val stops = SkyDrawable.baseStops(s, groundShift)
+        val horizon = SkyLifeLogic.colorAt(SkyLook.skyStops(s, SkyDrawable.baseColors(res, s), stops, look), stops, SkyLifeLogic.ARC_BASE + groundShift)
         // The land's night shade for a sky that is mostly night (Night, Twilight).
         return SkyLifeLogic.ridgeColor(horizon, s.night >= 0.5f, look, near, calm)
     }
@@ -405,12 +447,13 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (gs != null && strength > 0.004f) {
             glowShown = true
             val sx = SkyLifeLogic.glowX(sunBody?.progress, gs.morning).coerceIn(0.001f, 0.999f)
-            if (sx != glowSx || w != glowW || h != glowH || glowPaint.shader == null) {
+            if (sx != glowSx || w != glowW || h != glowH || groundShift != glowShift || glowPaint.shader == null) {
                 glowSx = sx
                 glowW = w
                 glowH = h
-                bandTop = (SkyLifeLogic.ARC_BASE - SkyLifeLogic.BAND_HEIGHT / 2) * h
-                bandBottom = (SkyLifeLogic.ARC_BASE + SkyLifeLogic.BAND_HEIGHT / 2) * h
+                glowShift = groundShift
+                bandTop = (SkyLifeLogic.ARC_BASE + groundShift - SkyLifeLogic.BAND_HEIGHT / 2) * h
+                bandBottom = (SkyLifeLogic.ARC_BASE + groundShift + SkyLifeLogic.BAND_HEIGHT / 2) * h
                 val colours = LinearGradient(0f, bandTop, 0f, bandBottom, SkyLifeLogic.bandColors(), SkyLifeLogic.BAND_STOPS, Shader.TileMode.CLAMP)
                 val k = SkyLifeLogic.bandMask(sx)
                 for (i in 0..2) bandAlpha[i] = Math.round(255 * k[i]) shl 24
@@ -429,7 +472,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         // The sun whenever it is up and any day sky shows (a plain Night choice keeps it hidden).
         if (nightShare < 1f && sun != null) {
             sunX = SkyLifeLogic.arcX(sun.progress) * w
-            sunY = SkyLifeLogic.arcY(sun.progress) * h
+            sunY = SkyLifeLogic.arcY(sun.progress, groundShift) * h
             val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
             if (ease > 0.004f) {
                 sunShown = true
@@ -450,7 +493,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         moonR = SkyLifeLogic.MOON_SIZE * minOf(w, h)
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
-            moonY = SkyLifeLogic.arcY(moon.progress) * h
+            moonY = SkyLifeLogic.arcY(moon.progress, groundShift) * h
             // By day the whole moon is washed to about half strength; in a mix it moves between the two by the night
             // share, and a moon too thin for the day fades out with the night.
             val share = if (lit >= SkyLifeLogic.DAY_MOON_MIN_LIT) SkyLifeLogic.DAY_MOON + (1f - SkyLifeLogic.DAY_MOON) * nightShare else nightShare
@@ -514,8 +557,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
         if (nightShare > 0f) {
             for (i in 0 until starCount) {
-                // Only above the far ridge's crest.
-                if (starY[i] / 100f >= SkyLifeLogic.RIDGE_TOP) continue
+                // Only above the far ridge's crest (moved with the ground).
+                if (starY[i] / 100f >= starLimit) continue
                 val k = 0.6 + 0.4 * Math.sin(TWO_PI * t / starPeriod[i] + starOffset[i])
                 val p = starPaints[i]
                 p.alpha = (255 * k * nightShare).toInt()

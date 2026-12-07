@@ -180,8 +180,13 @@ object SkyLifeLogic {
     /** The body's centre across the view (fraction of the width) for a [progress] 0 rising .. 1 setting. */
     fun arcX(progress: Double): Float = (ARC_LEFT + ARC_SPAN * progress).toFloat()
 
-    /** The body's centre down the view (fraction of the height) for a [progress] 0 rising .. 1 setting. */
-    fun arcY(progress: Double): Float = (ARC_BASE - ARC_RISE * Math.sin(Math.PI * progress)).toFloat()
+    /**
+     * The body's centre down the view (fraction of the height) for a [progress] 0 rising .. 1 setting, with the ground
+     * moved down by [shift] ([groundShift]): the horizon line moves with it, the arc's top stays at 0.165 (the rise grows
+     * or shrinks by the same amount).
+     */
+    fun arcY(progress: Double, shift: Float = 0f): Float =
+        (ARC_BASE + shift - (ARC_RISE + shift) * Math.sin(Math.PI * progress)).toFloat()
 
     // ---- the golden hour: a warm band along the whole horizon, brightest under the sun (Auto only)
 
@@ -268,8 +273,9 @@ object SkyLifeLogic {
     /**
      * The ridges' outlines as fractions of the view: the left end's height, then for each gentle hill one cubic curve
      * (first control x, y, second control x, y, end x, y). Below the outline the land is filled down to the foot.
-     * The far ridge's crest runs about 0.588 to 0.632 of the height, the near ridge's about 0.632 to 0.664, so more ground shows
-     * above the tiles (a focused tile's top is at about 0.671, within the near ridge).
+     * The far ridge's crest runs about 0.588 to 0.632 of the height, the near ridge's about 0.632 to 0.664. These are the
+     * places with no anchor; on the home screen every y moves by [groundShift] so the ground starts [GROUND_MARGIN] above
+     * the focused tile on every screen (on the TV: far 0.548 to 0.592, near 0.592 to 0.624).
      */
     val RIDGE_FAR = floatArrayOf(
         0.622f,
@@ -296,6 +302,43 @@ object SkyLifeLogic {
         var i = 2
         while (i < r.size) { top = minOf(top, r[i]); i += 2 }
         return top
+    }
+
+    // ---- the ground anchored to the tiles
+
+    /** The near ridge's lowest crest point as placed above (fraction of the height): 0.664. */
+    val RIDGE_NEAR_LOW: Float = ridgeLow(RIDGE_NEAR)
+
+    /** The gap kept between the near ridge's lowest crest point and the top of a focused app tile, as a share of the height. */
+    const val GROUND_MARGIN = 0.035f
+
+    /** The ground moves by at most this much up ([GROUND_SHIFT_MIN]) or down ([GROUND_SHIFT_MAX]), as a share of the height. */
+    const val GROUND_SHIFT_MIN = -0.08f
+    const val GROUND_SHIFT_MAX = 0.12f
+
+    /**
+     * How far (fraction of the height, positive down) every ridge y and the horizon line [ARC_BASE] move so the near ridge's
+     * lowest crest point sits [GROUND_MARGIN] above [anchorPx], the top of a focused app tile in the sky view's own pixels
+     * on a view [heightPx] high: (anchor / height - margin) - [RIDGE_NEAR_LOW], within [GROUND_SHIFT_MIN] ..
+     * [GROUND_SHIFT_MAX]. No anchor (the ambient screen, the first-run screen, an empty app row) or no height: 0, the
+     * places above. On the TV, the chips shown, a focused tile's top is at 0.659 of the height: -0.04.
+     */
+    fun groundShift(anchorPx: Float?, heightPx: Float): Float {
+        if (anchorPx == null || heightPx <= 0f) return 0f
+        return (anchorPx / heightPx - GROUND_MARGIN - RIDGE_NEAR_LOW).coerceIn(GROUND_SHIFT_MIN, GROUND_SHIFT_MAX)
+    }
+
+    /** A ridge outline [r] (see [RIDGE_FAR]) with every y moved down by [shift]; x unchanged. Writes into [out] and returns it. */
+    fun shiftRidge(r: FloatArray, shift: Float, out: FloatArray = FloatArray(r.size)): FloatArray {
+        for (i in r.indices) out[i] = if (i % 2 == 0) r[i] + shift else r[i]
+        return out
+    }
+
+    private fun ridgeLow(r: FloatArray): Float {
+        var low = r[0]
+        var i = 2
+        while (i < r.size) { low = maxOf(low, r[i]); i += 2 }
+        return low
     }
 
     /** The share a ridge ([near] or far) moves the sky's colour at the horizon towards [LAND_NAVY] by, at [night], on [look], on the [calm] ambient screen. */

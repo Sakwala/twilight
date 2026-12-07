@@ -84,6 +84,29 @@ class SkyDrawable(context: Context) : Drawable() {
         get() = if (mix.t >= 0.5f) mix.to else mix.from
         set(value) { mix = SkyLogic.SkyMix.plain(value) }
 
+    /** The horizon line's move ([SkyLifeView.groundShift]) the twilight and golden-hour gradients are built for. */
+    private var horizonShift = 0f
+
+    /**
+     * Moves the twilight and golden-hour skies' horizon stop with the ground ([SkyLifeView.groundShift], fraction of the
+     * height). Their gradients are built and rendered again only when the line moves by more than [HORIZON_STEP] from
+     * where they were built; a smaller move keeps the bitmaps as they are.
+     */
+    fun setHorizonShift(shift: Float) {
+        if (Math.abs(shift - horizonShift) <= HORIZON_STEP) return
+        horizonShift = shift
+        specs.remove(Sky.TWILIGHT)
+        specs.remove(Sky.GOLDEN)
+        for (i in 0..1) if (rasterSkies[i] == Sky.TWILIGHT || rasterSkies[i] == Sky.GOLDEN) {
+            rasters[i] = null
+            rasterSkies[i] = null
+        }
+        if (needed(Sky.TWILIGHT) || needed(Sky.GOLDEN)) {
+            rebuild()
+            invalidateSelf()
+        }
+    }
+
     /** How light the gradients are drawn; set from the saved look. */
     var look: LookChoice = LookChoice.DEEP
         set(value) {
@@ -129,7 +152,7 @@ class SkyDrawable(context: Context) : Drawable() {
             )
             Sky.DARK -> Spec(intArrayOf(ground, ground), floatArrayOf(0f, 1f), null, null, null, emptyList())
             // Their warmth along the horizon is SkyLifeView's band; their stars are SkyLifeView's night stars.
-            Sky.TWILIGHT, Sky.GOLDEN -> Spec(bg(s, SkyLook.HOUR_STOPS), SkyLook.HOUR_STOPS, null, null, null, emptyList())
+            Sky.TWILIGHT, Sky.GOLDEN -> SkyLook.hourStops(horizonShift).let { st -> Spec(bg(s, st), st, null, null, null, emptyList()) }
         }
     }
 
@@ -257,6 +280,9 @@ class SkyDrawable(context: Context) : Drawable() {
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 
     internal companion object {
+        /** The twilight and golden-hour bitmaps are rendered again only for a horizon move larger than this share of the height. */
+        const val HORIZON_STEP = 0.01f
+
         /** A sky bitmap's side for a bounds side of [n] pixels: half, at least 1. */
         fun half(n: Int): Int = maxOf(1, n / 2)
 
@@ -265,13 +291,13 @@ class SkyDrawable(context: Context) : Drawable() {
         val NIGHT_STOPS = floatArrayOf(0f, 0.5f, 1f)
         val DAWN_STOPS = floatArrayOf(0f, 0.45f, 0.72f, 1f)
 
-        /** Where [s]'s gradient colours sit (Dark: top and foot). */
-        fun baseStops(s: Sky): FloatArray = when (s) {
+        /** Where [s]'s gradient colours sit (Dark: top and foot); the hour skies' horizon stop moved by [shift]. */
+        fun baseStops(s: Sky, shift: Float = 0f): FloatArray = when (s) {
             Sky.DUSK -> DUSK_STOPS
             Sky.NIGHT -> NIGHT_STOPS
             Sky.DAWN -> DAWN_STOPS
             Sky.DARK -> floatArrayOf(0f, 1f)
-            Sky.TWILIGHT, Sky.GOLDEN -> SkyLook.HOUR_STOPS
+            Sky.TWILIGHT, Sky.GOLDEN -> SkyLook.hourStops(shift)
         }
 
         /** [s]'s gradient colours before any look lifts them ([SkyLook.stops]); [SkyLifeView] takes its land's colour from them. */

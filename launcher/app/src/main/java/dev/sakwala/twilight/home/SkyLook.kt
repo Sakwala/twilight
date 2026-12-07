@@ -50,6 +50,10 @@ object SkyLook {
     /** Where the twilight and golden-hour colours sit: top, middle, the horizon line ([SkyLifeLogic.ARC_BASE]), the foot. */
     val HOUR_STOPS = floatArrayOf(0f, 0.5f, SkyLifeLogic.ARC_BASE, 1f)
 
+    /** [HOUR_STOPS] with the horizon line moved down by [shift] ([SkyLifeLogic.groundShift]); [HOUR_STOPS] itself for 0. */
+    fun hourStops(shift: Float): FloatArray =
+        if (shift == 0f) HOUR_STOPS else floatArrayOf(0f, 0.5f, SkyLifeLogic.ARC_BASE + shift, 1f)
+
     /**
      * Sky [s]'s gradient [colors] at [positions] as drawn on [look]. [Sky.TWILIGHT] and [Sky.GOLDEN] are drawn as they are
      * on every look: the lift steers violet to magenta into blue and raises the lightness, which would take away the purple,
