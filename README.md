@@ -9,18 +9,24 @@
 <p align="center"><strong>Where the evening begins.</strong></p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="100%" alt="Twilight's home screen on a 1920x1080 TV: a large clock and the date at the top left, the weather at the top right, the focused app's name in large letters, a row of coloured app tiles with the focused one wider, and a row of input chips below">
+  <img src="docs/screenshots/home.png" width="100%" alt="Twilight's home screen on a 1920x1080 TV in the afternoon: a large clock and the date at the top left, the weather at the top right with a sun in the sky between them, the focused app's name in large letters, dark hills across the lower part, a row of coloured app tiles in the ground with the focused one wider, and a row of input chips below">
 </p>
 
 A calm home screen for Android TV: a clock, the weather and your apps.<br>
 No ads and no recommendations.<br>
 It comes with tools that switch off a TV's preinstalled apps, and undo that.
 
+<p align="center">
+  <a href="docs/video/twilight-a-day.mp4"><img src="docs/screenshots/a-day.webp" width="70%" alt="The home screen over one day, midnight to midnight: the sky goes from night through a purple twilight, a golden hour and the day sky and back, the sun and the moon cross it, and the clock stays at the real time"></a><br>
+  <b>A day on the screen.</b> One day from midnight to midnight, with the sky, the sun and the moon fast-forwarded; the clock shows the real time.<br>
+  <a href="docs/video/twilight-a-day.mp4">Full video (MP4, 70 seconds)</a>
+</p>
+
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/tile-menu.png" alt="The menu on an app tile: Play, Move left, Move right, Remove from home, Close and App info"></td>
-    <td width="33%"><img src="docs/screenshots/all-apps.png" alt="All apps: a grid of every installed app as coloured tiles with their names"></td>
-    <td width="33%"><img src="docs/screenshots/settings.png" alt="Twilight's settings panel: Sky, Look, Glow, Accent, Motion, Now playing, Ambient photos, Ambient screen, Ambient screen after, Location and TV settings"></td>
+    <td width="33%"><img src="docs/screenshots/tile-menu.png" alt="The menu on an app tile over the dimmed home screen: Play, Move left, Move right, Remove from home, Close and App info"></td>
+    <td width="33%"><img src="docs/screenshots/all-apps.png" alt="All apps: a grid of every installed app as a coloured tile with its name, on a near-black background"></td>
+    <td width="33%"><img src="docs/screenshots/settings.png" alt="Twilight's settings panel over the home screen: Sky (Auto), Look (Vivid), Glow, Accent, Motion, Now playing, Ambient photos, Ambient screen, Ambient screen after, Location (Colombo) and TV settings"></td>
   </tr>
   <tr>
     <td>The tile menu. Close appears only on a privileged system install, not on an ordinary one.</td>
@@ -29,7 +35,7 @@ It comes with tools that switch off a TV's preinstalled apps, and undo that.
   </tr>
 </table>
 
-All four pictures are screenshots from a 1920x1080 Android 14 TV running the published build, in the default Vivid look. A screenshot shows what Twilight draws; a TV's own picture mode usually makes it brighter still.
+The pictures are screenshots, and the day video a screen recording, from a 1920x1080 Android 14 TV running the published build, in the default Vivid look, with the place set to Colombo. A screenshot shows what Twilight draws; a TV's own picture mode usually makes it brighter still.
 
 ## Quick start
 
@@ -91,8 +97,8 @@ Twilight is written in Kotlin with Android Views. Application id `dev.sakwala.tw
 - Weather for a place you pick, from Open-Meteo. On first run Twilight asks once whether to find
   your town from your internet address through ipwho.is; nothing is looked up unless you say yes
   (or choose "Guess from internet address" in settings).
-- A sky background that follows the hour and the weather.
-- One row of pinned apps, shown as coloured glyph tiles.
+- A sky that follows the sun. With Sky on Auto it goes from night through a purple twilight and a golden hour, with an orange band along the horizon, to the day sky by the sun's height, and back in the evening. A sun by day and the moon in its real phase cross one arc from the left to the right, from the real sun and moon for the chosen place. Dark hills run across the lower part, with the tiles in them. Clouds and rain follow the weather. Dusk, Night, Dawn or Dark can be chosen instead of Auto.
+- One row of pinned apps, shown as coloured glyph tiles; the focused tile is a wider card.
 - An inputs row: the TV's HDMI and other inputs through Android's TV Input Framework, plus the TV's
   own source picker and Live TV app where the per-TV options name them.
 - All apps.
