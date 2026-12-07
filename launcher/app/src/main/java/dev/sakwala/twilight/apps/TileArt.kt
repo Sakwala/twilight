@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import dev.sakwala.twilight.R
+import dev.sakwala.twilight.home.LookChoice
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
@@ -20,10 +21,10 @@ class TileStyle(val look: AppLook, val ladder: Ladder)
 
 /**
  * Tile colours for apps. A known app's colours come from resources at once; any other app's come from the colour of its
- * icon (never its banner), read on one background thread. Create it in onStart and call [close] in onStop: that stops the
- * thread, drops queued work and empties the cache.
+ * icon (never its banner), read on one background thread, all drawn on the steps of [look]. Create it in onStart and call
+ * [close] in onStop: that stops the thread, drops queued work and empties the cache.
  */
-class TileArt(context: Context) {
+class TileArt(context: Context, val look: LookChoice) {
     private val appContext = context.applicationContext
     private val pm: PackageManager = appContext.packageManager
     private val main = Handler(Looper.getMainLooper())
@@ -36,12 +37,13 @@ class TileArt(context: Context) {
 
     private val cache = LruCache<String, Ladder>(CACHE_ENTRIES)
 
-    private val neutral: Ladder = ladder("neutral")
+    private val designNeutral: Ladder = ladder("neutral")
+    private val neutral: Ladder = TileLadder.lift(designNeutral, look)
     private val rows: Map<KnownRow, Ladder> = mapOf(
         KnownRow.YOUTUBE to ladder("youtube"), KnownRow.NETFLIX to ladder("netflix"), KnownRow.PRIME to ladder("prime"),
         KnownRow.APPLE_TV to ladder("apple_tv"), KnownRow.SPOTIFY to ladder("spotify"), KnownRow.DIALOG to ladder("dialog"),
         KnownRow.RADIO_FM to ladder("radio_fm"),
-    )
+    ).mapValues { TileLadder.lift(it.value, look) }
 
     private fun ladder(name: String): Ladder {
         val r = appContext.resources
@@ -103,7 +105,7 @@ class TileArt(context: Context) {
         val px = IntArray(SAMPLE * SAMPLE)
         bmp.getPixels(px, 0, SAMPLE, 0, 0, SAMPLE, SAMPLE)
         bmp.recycle()
-        return TileLadder.of(TileMath.tileColor(px), neutral)
+        return TileLadder.of(TileMath.tileColor(px), designNeutral, look)
     }
 
     private fun loadIcon(e: AppEntry): Drawable? = try {

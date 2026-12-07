@@ -227,7 +227,7 @@ class HomeActivity : Activity() {
         super.onStart()
         started = true
         loader = Executors.newSingleThreadExecutor { r -> Thread(r, "twilight-load") }
-        tileArt = TileArt(this)
+        tileArt = TileArt(this, skyPrefs.look())
         // The previous TileArt dropped its queued decodes on stop: rebind so those tiles ask the new one.
         // Rebinding detaches the focused tile and focus would fall to the first button of the screen:
         // remember that focus was on the app row so it is put back once the list is shown.
@@ -619,6 +619,13 @@ class HomeActivity : Activity() {
         applySky(onlyIfHourChanged = false)
         applyLooks()
         mode = skyPrefs.nowPlaying()
+        val art = tileArt
+        if (art != null && art.look != skyPrefs.look()) {
+            // Another look: new tile colours for every app. Rebinding in place (no item animator) keeps focus where it is.
+            art.close()
+            tileArt = TileArt(this, skyPrefs.look())
+            appsAdapter.notifyItemRangeChanged(0, appsAdapter.itemCount)
+        }
         showCard()
         showTileMark()
         focusedView?.let { if (it.isFocused) renderFocus(it) }

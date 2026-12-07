@@ -17,6 +17,7 @@ import dev.sakwala.twilight.apps.AppPrefs
 import dev.sakwala.twilight.apps.PackageWatcher
 import dev.sakwala.twilight.apps.TileArt
 import dev.sakwala.twilight.home.DesignContext
+import dev.sakwala.twilight.home.SkyPrefs
 import dev.sakwala.twilight.menu.MenuAction
 import dev.sakwala.twilight.media.AppCloser
 import dev.sakwala.twilight.media.PlayRules
@@ -61,7 +62,7 @@ class AllAppsActivity : Activity() {
         super.onStart()
         started = true
         loader = Executors.newSingleThreadExecutor { r -> Thread(r, "twilight-load") }
-        tileArt = TileArt(this)
+        tileArt = TileArt(this, SkyPrefs(this).look())
         // The previous TileArt dropped its queued decodes on stop: rebind so those tiles ask the new one.
         if (adapter.itemCount > 0) adapter.notifyDataSetChanged()
         watcher = PackageWatcher(this) { pkg ->

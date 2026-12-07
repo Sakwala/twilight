@@ -293,7 +293,7 @@ class AppTileView(context: Context) : View(context) {
         clip.addRoundRect(rect, rad, rad, Path.Direction.CW)
         canvas.clipPath(clip)
         val side = lerp(iconIdle, iconFocus)
-        val tint = argb.evaluate(p, ladder.light, glyphFocused) as Int
+        val tint = argb.evaluate(p, ladder.icon, ladder.iconFocused ?: glyphFocused) as Int
         val cx = rect.centerX()
         val cy = rect.centerY()
         val g = glyph
