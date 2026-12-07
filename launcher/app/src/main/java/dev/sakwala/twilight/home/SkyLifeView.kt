@@ -41,10 +41,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         const val CALM_MS = 100L
         const val MAX_STARS = 12
         const val NANOS = 1_000_000_000.0
-        /** The sun's body with the brightest of its corona, in sun radii: what must stay clear of the text. */
-        const val SUN_CORE_REACH = 1.5f
-        /** The moon's disc with the brightest of its glow, in moon radii: what must stay clear of the text. */
-        const val MOON_REACH = 1.5f
         val NO_ZONES = FloatArray(0)
         const val TWO_PI = 2 * Math.PI
         /** One cloud is three soft ovals: centre offsets and radii as fractions of the cloud's width. */
@@ -359,7 +355,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.height) * h
             val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
-            val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SUN_CORE_REACH, sunR, w, h, zones, sunFloor)
+            val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SkyLifeLogic.DIM_REACH, sunR * SkyLifeLogic.DIM_EASE, w, h, zones, sunFloor)
             val k = ease * dim
             if (k > 0.004f) {
                 sunShown = true
@@ -383,7 +379,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.height) * h
-            val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * MOON_REACH, moonR, w, h, zones, moonFloor)
+            val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * SkyLifeLogic.DIM_REACH, moonR * SkyLifeLogic.DIM_EASE, w, h, zones, moonFloor)
             // By day the whole moon is washed to about half strength.
             val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
             if (k > 0.004f) {

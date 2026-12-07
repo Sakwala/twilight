@@ -163,13 +163,21 @@ object SkyLifeLogic {
 
     /**
      * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
-     * behind the ridges) up by [ARC_RISE] to 0.385 at the top, so the bodies travel in the band under the clock, the date
+     * behind the ridges) up by [ARC_RISE] to 0.41 at the top, so the bodies travel in the band under the clock, the date
      * and the weather and above the app tiles (which start at about 0.65).
      */
     const val ARC_LEFT = 0.06f
     const val ARC_SPAN = 0.88f
     const val ARC_BASE = 0.63f
-    const val ARC_RISE = 0.245f
+    const val ARC_RISE = 0.22f
+    /**
+     * What of a body must stay clear of the text, in its own radii: the disc (1) with a pad of [DIM_PAD]. A body whose
+     * padded disc overlaps a text rectangle is at its floor; it is undimmed once it is [DIM_EASE] radii clear of them all.
+     */
+    const val DIM_PAD = 0.25f
+    const val DIM_REACH = 1f + DIM_PAD
+    const val DIM_EASE = 0.5f
+
     /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
     const val RISE_EASE = 0.04
 

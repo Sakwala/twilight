@@ -153,11 +153,11 @@ class SkyLifeLogicTest {
         assertEquals(0.06f, SkyLifeLogic.arcX(0.0), 1e-6f)
         assertEquals(0.50f, SkyLifeLogic.arcX(0.5), 1e-6f)
         assertEquals(0.94f, SkyLifeLogic.arcX(1.0), 1e-6f)
-        // The horizon line at 0.63 of the height, the top of the arc at 0.385: under the clock, date and weather
+        // The horizon line at 0.63 of the height, the top of the arc at 0.41: under the clock, date and weather
         // (the lowest of them, the weather lines, ends at 0.353) and above the tiles (about 0.65).
         assertEquals(0.63f, SkyLifeLogic.arcY(0.0), 1e-6f)
-        assertEquals(0.385f, SkyLifeLogic.arcY(1.0), 1e-6f)
-        assertTrue(SkyLifeLogic.arcY(0.5) in 0.385f..0.63f)
+        assertEquals(0.41f, SkyLifeLogic.arcY(1.0), 1e-6f)
+        assertTrue(SkyLifeLogic.arcY(0.5) in 0.41f..0.63f)
     }
 
     @Test fun bodiesEaseInOnlyJustAboveTheHorizon() {
@@ -313,6 +313,32 @@ class SkyLifeLogicTest {
         assertEquals(0.65f, SkyLifeLogic.zoneDim(x, 0.2f * h, 40f, 40f, w, h, z, 0.3f), 1e-4f)
         // The ambient screen has no zones.
         assertEquals(1f, SkyLifeLogic.zoneDim(0.15f * w, 0.2f * h, 40f, 40f, w, h, FloatArray(0), 0.3f), 0f)
+    }
+
+    @Test fun aBodyHighOnTheArcIsNotDimmedByTheDateOrTheWeatherLines() {
+        val w = 1920f; val h = 1080f
+        val all = SkyLifeLogic.HOME_TEXT_ZONES
+        val date = all.copyOfRange(4, 8)
+        val weather = all.copyOfRange(16, 20)
+        assertEquals(0.341f, date[3], 0f)
+        assertEquals(0.353f, weather[3], 0f)
+        for (r in listOf(SkyLifeLogic.SUN_SIZE * h, SkyLifeLogic.MOON_SIZE * h)) {
+            val reach = r * SkyLifeLogic.DIM_REACH; val ease = r * SkyLifeLogic.DIM_EASE
+            // At the top of the arc (progress 0.5, height 1): fully undimmed by both.
+            val topX = SkyLifeLogic.arcX(0.5) * w; val topY = SkyLifeLogic.arcY(1.0) * h
+            for (z in listOf(date, weather)) assertEquals(1f, SkyLifeLogic.zoneDim(topX, topY, reach, ease, w, h, z, 0.3f), 0f)
+            // Straight under the date line, the arc's top is more than reach and ease below it.
+            assertTrue("$r", topY - date[3] * h >= reach + ease)
+            // Everywhere along the arc (height = sin(pi * progress)) neither the date line nor the weather lines dim it.
+            for (i in 0..200) {
+                val p = i / 200.0
+                val x = SkyLifeLogic.arcX(p) * w; val y = SkyLifeLogic.arcY(Math.sin(Math.PI * p)) * h
+                for (z in listOf(date, weather)) assertEquals("$r $p", 1f, SkyLifeLogic.zoneDim(x, y, reach, ease, w, h, z, 0.3f), 0f)
+            }
+        }
+        // The moon also clears the weather lines straight under them at the arc's top height.
+        val m = SkyLifeLogic.MOON_SIZE * h
+        assertTrue(SkyLifeLogic.arcY(1.0) * h - weather[3] * h >= m * (SkyLifeLogic.DIM_REACH + SkyLifeLogic.DIM_EASE))
     }
 
     @Test fun textZonesAreTightAroundTheText() {
