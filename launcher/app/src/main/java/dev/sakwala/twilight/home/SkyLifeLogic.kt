@@ -164,11 +164,13 @@ object SkyLifeLogic {
     /**
      * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
      * behind the ridges) up by [ARC_RISE] along one plain sine, so the top, in the middle, is at 0.575 - 0.41 = 0.165 of
-     * the height. The arc passes behind the clock and the weather; that is intended (the sun and the moon are never dimmed,
-     * the text carries its own shadow).
+     * the height. Rising at x 0.20 and setting at x 0.80, so it climbs between the clock and the weather: the clock and the
+     * date end at about x 0.29 and y 0.33, the weather begins at about x 0.70 and ends at y 0.345, and the arc is at y 0.37
+     * where it passes x 0.30 and x 0.70, below both blocks. In the middle it passes behind the top text; that is intended
+     * (the sun and the moon are never dimmed, the text carries its own shadow).
      */
-    const val ARC_LEFT = 0.06f
-    const val ARC_SPAN = 0.88f
+    const val ARC_LEFT = 0.20f
+    const val ARC_SPAN = 0.60f
     const val ARC_BASE = 0.575f
     const val ARC_RISE = 0.41f
 

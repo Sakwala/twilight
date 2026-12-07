@@ -150,9 +150,9 @@ class SkyLifeLogicTest {
     }
 
     @Test fun arcRunsLowFromLeftToRightUnderTheText() {
-        assertEquals(0.06f, SkyLifeLogic.arcX(0.0), 1e-6f)
+        assertEquals(0.20f, SkyLifeLogic.arcX(0.0), 1e-6f)
         assertEquals(0.50f, SkyLifeLogic.arcX(0.5), 1e-6f)
-        assertEquals(0.94f, SkyLifeLogic.arcX(1.0), 1e-6f)
+        assertEquals(0.80f, SkyLifeLogic.arcX(1.0), 1e-6f)
         // The horizon line at 0.575 of the height at both ends; the top, in the free middle of the sky, at 0.165.
         assertEquals(0.575f, SkyLifeLogic.arcY(0.0), 1e-6f)
         assertEquals(0.575f, SkyLifeLogic.arcY(1.0), 1e-6f)
@@ -165,6 +165,15 @@ class SkyLifeLogicTest {
             assertEquals("progress $p", SkyLifeLogic.arcY(p), SkyLifeLogic.arcY(1 - p), 1e-6f)
         }
         assertEquals((0.575 - 0.41 * Math.sin(Math.PI / 4)).toFloat(), SkyLifeLogic.arcY(0.25), 0.001f)
+    }
+
+    @Test fun arcStaysUnderTheClockAndTheWeatherAtItsSides() {
+        // The clock and date end at about x 0.29, the weather begins at about x 0.70; both end above y 0.36.
+        for (i in 0..1000) {
+            val p = i / 1000.0
+            val x = SkyLifeLogic.arcX(p)
+            if (x < 0.30f || x > 0.70f) assertTrue("progress $p y ${SkyLifeLogic.arcY(p)}", SkyLifeLogic.arcY(p) >= 0.36f)
+        }
     }
 
     @Test fun arcIsContinuousAndRisesToTheMiddleThenFalls() {
