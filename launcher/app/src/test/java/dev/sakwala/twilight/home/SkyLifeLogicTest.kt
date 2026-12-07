@@ -183,10 +183,27 @@ class SkyLifeLogicTest {
         // At the top of the arc in the middle: clear of every zone.
         assertEquals(1f, SkyLifeLogic.zoneDim(SkyLifeLogic.arcX(0.5) * w, SkyLifeLogic.arcY(1.0) * h, 40f, 40f, w, h, z, 0.3f), 0f)
         // Half an ease clear of the clock zone's right edge: half way.
-        val x = 0.29f * w + 40f + 20f
+        val x = 0.32f * w + 40f + 20f
         assertEquals(0.65f, SkyLifeLogic.zoneDim(x, 0.2f * h, 40f, 40f, w, h, z, 0.3f), 1e-4f)
         // The ambient screen has no zones.
         assertEquals(1f, SkyLifeLogic.zoneDim(0.15f * w, 0.2f * h, 40f, 40f, w, h, FloatArray(0), 0.3f), 0f)
+    }
+
+    @Test fun textZonesAreTightAroundTheText() {
+        val w = 1920f; val h = 1080f
+        val z = SkyLifeLogic.HOME_TEXT_ZONES
+        fun dim(px: Float, py: Float) = SkyLifeLogic.zoneDim(px, py, 0f, 1f, w, h, z, 0.3f)
+        // A point on each text (pixels on the Vivid screenshot of 2026-12-07) is in a zone.
+        val onText = listOf(
+            "clock" to (300f to 190f), "date" to (250f to 342f), "network" to (1590f to 112f), "temperature" to (1520f to 250f),
+            "weather lines" to (1640f to 345f), "APPS" to (130f to 423f), "app name" to (300f to 540f), "long app name" to (840f to 540f),
+        )
+        for ((name, p) in onText) assertEquals(name, 0.3f, dim(p.first, p.second), 0f)
+        // The gap between the clock and the weather block, and between the date line and "APPS", are free.
+        assertEquals(1f, dim(960f, 190f), 0f)
+        assertEquals(1f, dim(130f, 386f), 0f)
+        // The middle of the sky below the weather and right of the app name is free.
+        assertEquals(1f, dim(1200f, 500f), 0f)
     }
 
     @Test fun withoutAPlaceTheBodiesFollowTheClock() {

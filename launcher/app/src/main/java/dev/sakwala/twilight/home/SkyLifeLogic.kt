@@ -185,15 +185,20 @@ object SkyLifeLogic {
     const val DEEP_SUN = 0.5f
 
     /**
-     * The home screen's text as rectangles (left, top, right, bottom in fractions of the view), measured on the Vivid
-     * screenshot of 2026-12-07 (1920 x 1080) and activity_home.xml, with room for wider values: the clock and the date
-     * top left; the network label and the weather top right; the kicker, the large app name and its subtitle on the left
-     * in the middle (the name is as wide as the app's name, so the zone reaches to the middle of the screen).
+     * The home screen's text as tight rectangles (left, top, right, bottom in fractions of the view), measured on the
+     * Vivid screenshot of 2026-12-07 (1920 x 1080, text pixels in px in the comments) with about 0.01 of the view as
+     * padding. Where a value can grow, the side it grows to has an allowance: the clock for four wide digits, the date
+     * for a long weekday and month, the network label leftward for "Ethernet", the temperature for three digits, and the
+     * large app name to 0.45 of the width. The free sky between them stays free.
      */
     val HOME_TEXT_ZONES = floatArrayOf(
-        0.04f, 0.08f, 0.29f, 0.35f,
-        0.66f, 0.06f, 0.96f, 0.36f,
-        0.04f, 0.37f, 0.50f, 0.57f,
+        0.040f, 0.099f, 0.320f, 0.248f, // clock digits, 98..489 x 118..256
+        0.046f, 0.293f, 0.270f, 0.341f, // date line, 108..409 x 327..357
+        0.765f, 0.086f, 0.858f, 0.121f, // network label with its icon, 1540..1627 x 104..120
+        0.699f, 0.186f, 0.850f, 0.292f, // temperature with its icon, 1362..1592 x 212..304
+        0.749f, 0.284f, 0.956f, 0.353f, // the two weather lines, 1458..1816 x 318..370
+        0.042f, 0.375f, 0.096f, 0.409f, // "APPS", 99..164 x 416..431
+        0.042f, 0.437f, 0.450f, 0.557f, // the large app name, 99..496 x 483..591; fixed width allowance to 0.45
     )
 
     /**
