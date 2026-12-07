@@ -2,8 +2,6 @@
 <resources>
     <!-- The living sky layer (home/SkyLifeView.kt). Speeds are per second. -->
     <dimen name="life_moon_radius">17dp</dimen>
-    <!-- The sun's radius; it is drawn as one soft body reaching five radii (SkyLifeLogic.SUN_REACH). -->
-    <dimen name="life_sun_radius">20dp</dimen>
     <dimen name="life_cloud_width">340dp</dimen>
     <dimen name="life_cloud_speed">9dp</dimen>
     <dimen name="life_rain_length">22dp</dimen>
@@ -18,7 +16,4 @@
     <color name="life_moon_lit">#EEF6F1E2</color>
     <color name="life_moon_dark">#2E9FB0CC</color>
     <color name="life_moon_glow">#22D4DEEE</color>
-    <color name="life_sun">#F5FFF9EC</color>
-    <!-- The sun's colour at the horizon (a soft orange; only its rgb is used). -->
-    <color name="life_sun_low">#FFFFB27A</color>
 </resources>

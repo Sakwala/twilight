@@ -25,7 +25,7 @@ import dev.sakwala.twilight.weather.WeatherKind
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
  * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes on Deep or 6 puffs on
- * Bright and Vivid, 7 stars, 1 for the sun, 3 for the moon, 2 ridges, one drawLines for up to 16 streaks). The bodies' positions
+ * Bright and Vivid, 7 stars, 3 for the sun, 3 for the moon, 2 ridges, one drawLines for up to 16 streaks). The bodies' positions
  * change only through [set] (on the minute tick and on a settings change), never per frame.
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -42,7 +42,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         const val MAX_STARS = 12
         const val NANOS = 1_000_000_000.0
         const val MOON_GLOW = 3.2f
-        /** The sun's core with the brightest of its glow, in sun radii: what must stay clear of the text. */
+        /** The sun's body with the brightest of its corona, in sun radii: what must stay clear of the text. */
         const val SUN_CORE_REACH = 1.5f
         /** The moon's disc with the brightest of its glow, in moon radii: what must stay clear of the text. */
         const val MOON_REACH = 1.5f
@@ -60,7 +60,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val unit = res.getDimension(R.dimen.star_unit)
     private val starColor = res.getColor(R.color.sky_star, null) and 0x00FFFFFF
     private val moonR = res.getDimension(R.dimen.life_moon_radius)
-    private val sunR = res.getDimension(R.dimen.life_sun_radius)
     private val cloudW = res.getDimension(R.dimen.life_cloud_width)
     private val cloudSpeed = res.getDimension(R.dimen.life_cloud_speed)
     private val rainLen = res.getDimension(R.dimen.life_rain_length)
@@ -129,12 +128,16 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     /** The moon's lit part and glow over text: at most [SkyLifeLogic.PEAK_CAP] together. */
     private val moonFloor = SkyLifeLogic.textFloor(moonLitA / 255f, (moonGlowColor ushr 24) / 255f)
 
-    private val sunColor = res.getColor(R.color.life_sun, null)
-    private val sunLowColor = res.getColor(R.color.life_sun_low, null)
+    /** The sun in three layers: a wide haze, a corona and the body with a soft edge; radius per size. */
+    private var sunR = 0f
+    private val hazePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val coronaPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    /** One soft body: its whitest point is its core, at the colour's alpha; over text at most [SkyLifeLogic.PEAK_CAP]. */
-    private val sunFloor = SkyLifeLogic.textFloor((sunColor ushr 24) / 255f)
+    /** Over text the body and the corona together at most [SkyLifeLogic.PEAK_CAP]; the haze is too weak to count. */
+    private val sunFloor = SkyLifeLogic.textFloor(SkyLifeLogic.BODY_PEAK, SkyLifeLogic.CORONA_PEAK)
     private var sunDrawR = 0f
+    private var hazeR = 0f
+    private var coronaR = 0f
 
     private var sunBody: SkyBodies.Body? = null
     private var moonBody: SkyBodies.Body? = null
@@ -349,21 +352,25 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val zones = if (calm) NO_ZONES else SkyLifeLogic.HOME_TEXT_ZONES
 
         val sun = sunBody
+        sunR = SkyLifeLogic.SUN_SIZE * minOf(w, h)
         if (!night && sun != null) {
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.height) * h
-            val fade = SkyLifeLogic.riseEase(sun.height)
+            val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
             val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SUN_CORE_REACH, sunR, w, h, zones, sunFloor)
-            val k = fade * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f) * dim
+            val k = ease * dim
             if (k > 0.004f) {
                 sunShown = true
-                // Over text it keeps its colour and shrinks a little; near the horizon it turns warmer as it fades.
-                sunDrawR = sunR * SkyLifeLogic.SUN_REACH * SkyLifeLogic.sunScale(dim, sunFloor)
-                sunPaint.shader = RadialGradient(
-                    sunX, sunY, sunDrawR,
-                    SkyLifeLogic.sunColors(SkyLifeLogic.sunTint(sunColor, sunLowColor, fade), sunColor ushr 24),
-                    SkyLifeLogic.SUN_STOPS, Shader.TileMode.CLAMP,
-                )
+                val warm = SkyLifeLogic.sunWarmth(sun.height)
+                hazeR = maxOf(w * SkyLifeLogic.HAZE_REACH, sunR * 9f)
+                hazePaint.shader = RadialGradient(sunX, sunY, hazeR, SkyLifeLogic.hazeColors(warm), SkyLifeLogic.HAZE_STOPS, Shader.TileMode.CLAMP)
+                hazePaint.alpha = Math.round(255 * ease)
+                coronaR = sunR * SkyLifeLogic.CORONA_REACH
+                coronaPaint.shader = RadialGradient(sunX, sunY, coronaR, SkyLifeLogic.coronaColors(warm), SkyLifeLogic.CORONA_STOPS, Shader.TileMode.CLAMP)
+                coronaPaint.alpha = Math.round(255 * k)
+                // Over text the body keeps its colour and shrinks a little.
+                sunDrawR = sunR * SkyLifeLogic.BODY_REACH * SkyLifeLogic.sunScale(dim, sunFloor)
+                sunPaint.shader = RadialGradient(sunX, sunY, sunDrawR, SkyLifeLogic.bodyColors(warm), SkyLifeLogic.BODY_STOPS, Shader.TileMode.CLAMP)
                 sunPaint.alpha = Math.round(255 * k)
             }
         }
@@ -426,7 +433,11 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
             }
         }
-        if (sunShown) canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
+        if (sunShown) {
+            canvas.drawCircle(sunX, sunY, hazeR, hazePaint)
+            canvas.drawCircle(sunX, sunY, coronaR, coronaPaint)
+            canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
+        }
         if (moonShown) {
             canvas.drawCircle(moonX, moonY, moonR * MOON_GLOW, moonGlowPaint)
             // By day, and by night over text, only the lit part and a faint glow: no dark disc.

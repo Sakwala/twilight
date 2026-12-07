@@ -205,32 +205,8 @@ object SkyLifeLogic {
         0.042f, 0.437f, 0.450f, 0.557f, // the large app name, 99..496 x 483..591; fixed width allowance to 0.45
     )
 
-    /**
-     * The sun is one soft radial body, [SUN_REACH] sun radii across from its centre: at each of [SUN_STOPS] (fractions of
-     * that reach) the share [SUN_SHARES] of its core opacity. A bright core to about 0.9 radii falls off smoothly to
-     * nothing, with no step anywhere, so a lower strength is a soft warm glow rather than a flat disc.
-     */
-    const val SUN_REACH = 5f
-    val SUN_STOPS = floatArrayOf(0f, 0.10f, 0.18f, 0.26f, 0.40f, 0.60f, 1f)
-    val SUN_SHARES = floatArrayOf(1f, 0.95f, 0.70f, 0.35f, 0.13f, 0.045f, 0f)
-    /** Fully dimmed over text the sun is drawn at this share of its size. */
+    /** Fully dimmed over text the sun's body is drawn at this share of its size. */
     const val SUN_TEXT_SCALE = 0.85f
-
-    /** The sun's colour (rgb) at a [fade] from [horizonFade]: [high] in open sky, turning to [low] (a soft orange) at the horizon. */
-    fun sunTint(high: Int, low: Int, fade: Float): Int {
-        val f = fade.coerceIn(0f, 1f)
-        var rgb = 0
-        for (shift in intArrayOf(16, 8, 0)) {
-            val a = (high shr shift) and 0xFF
-            val b = (low shr shift) and 0xFF
-            rgb = rgb or (Math.round(b + (a - b) * f) shl shift)
-        }
-        return rgb
-    }
-
-    /** The colours at [SUN_STOPS] for a sun of colour [rgb] and core opacity [coreAlpha] (0..255): one hue, only the alpha falls. */
-    fun sunColors(rgb: Int, coreAlpha: Int): IntArray =
-        IntArray(SUN_SHARES.size) { (Math.round(coreAlpha * SUN_SHARES[it]) shl 24) or (rgb and 0x00FFFFFF) }
 
     /** The sun's size factor for a text dim [dim] from [zoneDim] with its [floor]: 1 in free sky, [SUN_TEXT_SCALE] at the floor. */
     fun sunScale(dim: Float, floor: Float): Float {
