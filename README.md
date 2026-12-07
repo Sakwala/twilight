@@ -47,6 +47,14 @@ script builds Twilight, installs it, switches off a stock launcher it recognises
 then lands on Twilight; if it does not, the stock launcher is put back. The full steps, per-TV
 options and how to undo it are under [Install](#install).
 
+**Contents:** [About this fork](#about-this-fork) · [Status](#status) ·
+[What Twilight shows](#what-twilight-shows) · [What it does not do yet](#what-it-does-not-do-yet) ·
+[Install](#install) · [Setup after install](#setup-over-adb) · [Safety](#safety) ·
+[Privacy](#privacy) · [TVs with a tested list](#tvs-with-a-tested-list) ·
+[Debloating with the kept tools](#doing-it-by-hand) ([protecting Home](#how-the-scripts-protect-home),
+[restoring](#restoring-your-tv), [after a firmware update](#after-a-firmware-update)) ·
+[Keeping up with cleanyourtv](#keeping-up-with-cleanyourtv) · [Credits and licence](#credits-and-licence)
+
 ## About this fork
 
 Twilight is a home screen for Android TV. Twilight is the soft light between day and night: where the evening begins. This repository
@@ -191,6 +199,47 @@ nothing on the TV says so.
 | `settings put secure screensaver_components dev.sakwala.twilight/dev.sakwala.twilight.ambient.AmbientDream` | The ambient screen as the TV's screensaver. |
 | `pm grant dev.sakwala.twilight android.permission.READ_MEDIA_IMAGES` | The TV's photos on the ambient screen (Android 13 and newer; below that, grant `android.permission.READ_EXTERNAL_STORAGE`). |
 
+## Safety
+
+Network ADB is an open door: it is plaintext on port 5555, and on some firmware any device on the
+network gets a shell. Close it when you are done:
+
+1. On the TV: Developer options → turn **USB debugging**, **Network/ADB debugging** and
+   **Wireless debugging** off, whichever the TV has, and revoke the USB debugging authorisations.
+2. Reboot the TV, then confirm from your computer that the port is gone:
+   `python3 tools/adb-closed.py <tv ip>` must say the port is closed.
+
+Wireless debugging has a port of its own, which has to be checked before the reboot: the full steps
+are in [docs/faq.md](docs/faq.md#isnt-adb-access-a-security-hole).
+
+<details>
+<summary><b>Is this safe? Can it brick the TV?</b></summary>
+
+Nothing is flashed, rooted or deleted; packages are disabled in the user profile, and the TV's own
+Settings → Apps page can re-enable them even without the tools. If the TV no longer starts far
+enough for that, a factory reset from its recovery menu is usually the way back.
+
+More: [docs/faq.md](docs/faq.md#is-this-safe-can-it-brick-the-tv)
+
+</details>
+
+Twilight keeps working without debugging. This fork works only through settings the TV itself offers
+its owner: it does not root the TV, flash firmware, or bypass any lock, DRM or copy protection, and
+it contains no manufacturer software, firmware or APKs. You run it on a TV you own, at your own
+risk, and changing a TV's software may affect its warranty or support.
+
+## Privacy
+
+What leaves the TV because of Twilight:
+
+- Weather requests to Open-Meteo, for the place you picked.
+- One lookup at ipwho.is to guess that place from your internet address, only if you say yes when
+  Twilight asks on first run, or choose "Guess from internet address" in settings.
+- Album cover fetches for the "now playing" card.
+
+Twilight's permissions: internet (weather, album covers), network state, Wi-Fi state, read images,
+kill background processes, write settings, and force-stop (only granted to a system install).
+
 ## TVs with a tested list
 
 Brands with a debloat list under [`examples/`](examples/README.md), most lists first:
@@ -323,47 +372,6 @@ TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/check.py examples/<your tv>/
 
 Two more pages for the lists: [docs/privacy.md](docs/privacy.md) on the microphone and what can be
 said about it, and [docs/REMOTE.md](docs/REMOTE.md) on helping someone in another home.
-
-## Safety
-
-Network ADB is an open door: it is plaintext on port 5555, and on some firmware any device on the
-network gets a shell. Close it when you are done:
-
-1. On the TV: Developer options → turn **USB debugging**, **Network/ADB debugging** and
-   **Wireless debugging** off, whichever the TV has, and revoke the USB debugging authorisations.
-2. Reboot the TV, then confirm from your computer that the port is gone:
-   `python3 tools/adb-closed.py <tv ip>` must say the port is closed.
-
-Wireless debugging has a port of its own, which has to be checked before the reboot: the full steps
-are in [docs/faq.md](docs/faq.md#isnt-adb-access-a-security-hole).
-
-<details>
-<summary><b>Is this safe? Can it brick the TV?</b></summary>
-
-Nothing is flashed, rooted or deleted; packages are disabled in the user profile, and the TV's own
-Settings → Apps page can re-enable them even without the tools. If the TV no longer starts far
-enough for that, a factory reset from its recovery menu is usually the way back.
-
-More: [docs/faq.md](docs/faq.md#is-this-safe-can-it-brick-the-tv)
-
-</details>
-
-Twilight keeps working without debugging. This fork works only through settings the TV itself offers
-its owner: it does not root the TV, flash firmware, or bypass any lock, DRM or copy protection, and
-it contains no manufacturer software, firmware or APKs. You run it on a TV you own, at your own
-risk, and changing a TV's software may affect its warranty or support.
-
-## Privacy
-
-What leaves the TV because of Twilight:
-
-- Weather requests to Open-Meteo, for the place you picked.
-- One lookup at ipwho.is to guess that place from your internet address, only if you say yes when
-  Twilight asks on first run, or choose "Guess from internet address" in settings.
-- Album cover fetches for the "now playing" card.
-
-Twilight's permissions: internet (weather, album covers), network state, Wi-Fi state, read images,
-kill background processes, write settings, and force-stop (only granted to a system install).
 
 ## Keeping up with cleanyourtv
 
