@@ -69,20 +69,34 @@ class SkyDrawable(context: Context) : Drawable() {
             invalidateSelf()
         }
 
+    /** How light the gradients are drawn; set from the saved look. */
+    var look: LookChoice = LookChoice.DEEP
+        set(value) {
+            if (field == value) return
+            field = value
+            specs.clear()
+            raster = null
+            rebuild()
+            invalidateSelf()
+        }
+
     private fun c(id: Int) = res.getColor(id, null)
+
+    /** A sky's gradient colours at [positions], lifted for [look]. */
+    private fun bg(colors: IntArray, positions: FloatArray) = SkyLook.stops(colors, positions, look)
 
     private fun spec(s: Sky): Spec = specs.getOrPut(s) {
         when (s) {
             Sky.DUSK -> Spec(
-                intArrayOf(c(R.color.sky_dusk_0), c(R.color.sky_dusk_1), c(R.color.sky_dusk_2), c(R.color.sky_dusk_3)),
-                floatArrayOf(0f, 0.45f, 0.72f, 1f),
+                bg(intArrayOf(c(R.color.sky_dusk_0), c(R.color.sky_dusk_1), c(R.color.sky_dusk_2), c(R.color.sky_dusk_3)), DUSK_STOPS),
+                DUSK_STOPS,
                 intArrayOf(c(R.color.sky_dusk_glow_0), c(R.color.sky_dusk_glow_1), c(R.color.sky_dusk_glow_2)),
                 floatArrayOf(0f, 0.35f, 0.8f), floatArrayOf(0.80f, 1.04f, 0.60f, 0.70f),
                 listOf(Star(54f, 17f, 2f, .6f), Star(66f, 29f, 1.6f, .45f), Star(80f, 25f, 2f, .5f), Star(60f, 41f, 1.6f, .3f), Star(91f, 37f, 1.8f, .4f)),
             )
             Sky.NIGHT -> Spec(
-                intArrayOf(c(R.color.sky_night_0), c(R.color.sky_night_1), c(R.color.sky_night_2)),
-                floatArrayOf(0f, 0.5f, 1f),
+                bg(intArrayOf(c(R.color.sky_night_0), c(R.color.sky_night_1), c(R.color.sky_night_2)), NIGHT_STOPS),
+                NIGHT_STOPS,
                 intArrayOf(c(R.color.sky_night_glow_0), c(R.color.sky_night_glow_1), c(R.color.sky_night_glow_2)),
                 floatArrayOf(0f, 0.45f, 0.8f), floatArrayOf(0.88f, -0.08f, 0.45f, 0.60f),
                 listOf(
@@ -91,8 +105,8 @@ class SkyDrawable(context: Context) : Drawable() {
                 ),
             )
             Sky.DAWN -> Spec(
-                intArrayOf(c(R.color.sky_dawn_0), c(R.color.sky_dawn_1), c(R.color.sky_dawn_2), c(R.color.sky_dawn_3)),
-                floatArrayOf(0f, 0.45f, 0.72f, 1f),
+                bg(intArrayOf(c(R.color.sky_dawn_0), c(R.color.sky_dawn_1), c(R.color.sky_dawn_2), c(R.color.sky_dawn_3)), DAWN_STOPS),
+                DAWN_STOPS,
                 intArrayOf(c(R.color.sky_dawn_glow_0), c(R.color.sky_dawn_glow_1), c(R.color.sky_dawn_glow_2)),
                 floatArrayOf(0f, 0.35f, 0.8f), floatArrayOf(0.68f, 1.06f, 0.62f, 0.72f),
                 listOf(Star(84f, 22f, 2.4f, .8f)),
@@ -171,4 +185,11 @@ class SkyDrawable(context: Context) : Drawable() {
     override fun setColorFilter(colorFilter: ColorFilter?) {}
     @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity(): Int = PixelFormat.OPAQUE
+
+    internal companion object {
+        /** Where each sky's gradient colours sit, top 0 to bottom 1. */
+        val DUSK_STOPS = floatArrayOf(0f, 0.45f, 0.72f, 1f)
+        val NIGHT_STOPS = floatArrayOf(0f, 0.5f, 1f)
+        val DAWN_STOPS = floatArrayOf(0f, 0.45f, 0.72f, 1f)
+    }
 }
