@@ -39,7 +39,7 @@ class SkyPrefs(context: Context) {
         sp.edit().putString("now_playing", mode.key).apply()
     }
 
-    /** How light the home screen draws (default bright). */
+    /** How light the home screen draws (default vivid). */
     fun look(): LookChoice = LookChoice.parse(sp.getString("look", null))
 
     fun setLook(choice: LookChoice) {

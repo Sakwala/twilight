@@ -54,13 +54,13 @@ class ChoicesTest {
     }
 
     @Test
-    fun lookStepsDeepBrightVividDeepAndDefaultsToBright() {
+    fun lookStepsDeepBrightVividDeepAndDefaultsToVivid() {
         var c = LookChoice.DEEP
         val seen = ArrayList<LookChoice>()
         repeat(3) { c = LookChoice.next(c); seen.add(c) }
         assertEquals(listOf(LookChoice.BRIGHT, LookChoice.VIVID, LookChoice.DEEP), seen)
-        assertEquals(LookChoice.BRIGHT, LookChoice.parse(null))
-        assertEquals(LookChoice.BRIGHT, LookChoice.parse("zzz"))
+        assertEquals(LookChoice.VIVID, LookChoice.parse(null))
+        assertEquals(LookChoice.VIVID, LookChoice.parse("zzz"))
         for (l in LookChoice.values()) assertEquals(l, LookChoice.parse(l.key))
         assertEquals(null, LookChoice.DEEP.steps)
     }

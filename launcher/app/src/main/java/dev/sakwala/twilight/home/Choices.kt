@@ -60,8 +60,8 @@ enum class LookChoice(val key: String, val steps: LookSteps?) {
     VIVID("vivid", LookSteps(0.44f, 0.52f, 0.60f, 0.70f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f));
 
     companion object {
-        /** The choice saved under [key]; anything unknown (or null) is [BRIGHT]. */
-        fun parse(key: String?): LookChoice = values().firstOrNull { it.key == key } ?: BRIGHT
+        /** The choice saved under [key]; anything unknown (or null) is [VIVID], the default since the owner chose it on 2026-12-07. */
+        fun parse(key: String?): LookChoice = values().firstOrNull { it.key == key } ?: VIVID
 
         /** Deep, bright, vivid, then deep again. */
         fun next(choice: LookChoice): LookChoice = values()[(choice.ordinal + 1) % values().size]
