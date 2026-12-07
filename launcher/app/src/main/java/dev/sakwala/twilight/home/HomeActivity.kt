@@ -614,13 +614,14 @@ class HomeActivity : Activity() {
                 listOf(heroKicker, heroName, heroSub),
             )
         }
-        sky.sky = SkyLogic.resolve(skyPrefs.get(), minute, w?.sunriseMin, w?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = w?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }
         val atMs = cal.timeInMillis
         val phase = SkyLifeLogic.moonPhase(atMs)
         val place = PlaceStore.saved(this)
         val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
+        // Auto mixes two skies by the sun's altitude (SkyLogic.mix); the fixed choices are their plain sky.
+        sky.mix = SkyLogic.mixFor(skyPrefs.get(), SkyLogic.sunState(atMs, minute, place?.lat, place?.lon))
         life.set(sky.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, skyPrefs.motion())
     }
 

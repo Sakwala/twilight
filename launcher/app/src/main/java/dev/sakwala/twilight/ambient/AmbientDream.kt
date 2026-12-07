@@ -232,13 +232,13 @@ class AmbientDream : DreamService() {
         s.look = prefs.look()
         life?.look = s.look
         SkyText.apply(resources, s.look, listOf(clock, weatherLine, mediaTitle), listOf(date, todayLine, mediaArtist))
-        s.sky = SkyLogic.resolve(prefs.get(), minute, stored?.sunriseMin, stored?.sunsetMin)
         val nowMs = System.currentTimeMillis()
         val fresh = stored?.takeIf { WeatherLogic.isShowable(nowMs, it.fetchedAtMs) }
         val atMs = cal.timeInMillis
         val phase = SkyLifeLogic.moonPhase(atMs)
         val place = PlaceStore.saved(this)
         val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
+        s.mix = SkyLogic.mixFor(prefs.get(), SkyLogic.sunState(atMs, minute, place?.lat, place?.lon))
         life?.set(s.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, prefs.motion())
     }
 

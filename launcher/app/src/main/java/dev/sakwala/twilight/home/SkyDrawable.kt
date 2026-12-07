@@ -40,16 +40,20 @@ class SkyDrawable(context: Context) : Drawable() {
     // Dark gradients have only a few of the 256 levels to cross a whole screen, which shows as large
     // blocks and rings on this TV's panel. Dithering the gradients softens those edges. (A grain layer
     // over the sky was tried on 2026-12-06 and removed: it looked like noise on a TV screen.)
-    private val fill = Paint(Paint.DITHER_FLAG)
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    // Index 0 paints the mix's first sky, index 1 its second (see [mix]).
+    private val fills = arrayOf(Paint(Paint.DITHER_FLAG), Paint(Paint.DITHER_FLAG))
+    private val glowPaints = arrayOf(Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG), Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG))
+    /** Draws a ready sky bitmap; its alpha carries the second sky's share. */
+    private val layerPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val scrimPaint = Paint(Paint.DITHER_FLAG)
 
     // The gradients rendered once per sky and size with fine dithering (see SkyRaster), on a background
-    // thread; until it is ready, and for the Dark sky, the plain gradients are drawn.
+    // thread; until it is ready, and for the Dark sky, the plain gradients are drawn. At most two are kept: the
+    // mix's two skies while they blend; outside a blend the one not shown is released.
     private val main = Handler(Looper.getMainLooper())
-    private var raster: Bitmap? = null
-    private var rasterSky: Sky? = null
+    private val rasters = arrayOfNulls<Bitmap>(2)
+    private val rasterSkies = arrayOfNulls<Sky>(2)
     private var rasterJob = 0
 
     /** True when [SkyLifeView] draws (and twinkles) the night stars, so this drawable leaves them out. */
@@ -62,13 +66,20 @@ class SkyDrawable(context: Context) : Drawable() {
     /** The night sky's stars, positions in percent of the box. */
     internal fun nightStars(): List<Star> = spec(Sky.NIGHT).stars
 
-    var sky: Sky = Sky.DUSK
+    /** The skies drawn: [SkyLogic.SkyMix.from] in full and [SkyLogic.SkyMix.to] over it at opacity t. */
+    var mix: SkyLogic.SkyMix = SkyLogic.SkyMix.plain(Sky.DUSK)
         set(value) {
             if (field == value) return
+            val skiesChanged = value.from != field.from || value.to != field.to
             field = value
-            rebuild()
+            if (skiesChanged) rebuild()
             invalidateSelf()
         }
+
+    /** One plain sky; reads back the sky with the larger share. */
+    var sky: Sky
+        get() = if (mix.t >= 0.5f) mix.to else mix.from
+        set(value) { mix = SkyLogic.SkyMix.plain(value) }
 
     /** How light the gradients are drawn; set from the saved look. */
     var look: LookChoice = LookChoice.DEEP
@@ -76,7 +87,8 @@ class SkyDrawable(context: Context) : Drawable() {
             if (field == value) return
             field = value
             specs.clear()
-            raster = null
+            rasters.fill(null)
+            rasterSkies.fill(null)
             rebuild()
             invalidateSelf()
         }
@@ -123,18 +135,43 @@ class SkyDrawable(context: Context) : Drawable() {
     private fun rebuild() {
         val b = bounds
         if (b.isEmpty) return
-        val sp = spec(sky)
-        fill.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), sp.bg, sp.bgStops, Shader.TileMode.CLAMP)
-        glowPaint.shader = if (sp.glow != null) RadialGradient(0f, 0f, 1f, sp.glow, sp.glowStops, Shader.TileMode.CLAMP) else null
+        val m = mix
+        for (i in 0..1) {
+            val s = if (i == 0) m.from else m.to
+            val sp = spec(s)
+            fills[i].shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), sp.bg, sp.bgStops, Shader.TileMode.CLAMP)
+            glowPaints[i].shader = if (sp.glow != null) RadialGradient(0f, 0f, 1f, sp.glow, sp.glowStops, Shader.TileMode.CLAMP) else null
+        }
         scrimPaint.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), scrim, floatArrayOf(0f, 0.32f, 0.72f, 1f), Shader.TileMode.CLAMP)
-        startRaster(sp, sky, b.width(), b.height())
+        // Release what the mix no longer shows (or a wrong size), then render what it lacks.
+        for (i in 0..1) {
+            val s = rasterSkies[i]
+            val r = rasters[i]
+            if (s == null || !needed(s) || r == null || r.width != b.width() || r.height != b.height()) {
+                rasters[i] = null
+                rasterSkies[i] = null
+            }
+        }
+        val job = ++rasterJob
+        startRaster(job, m.from, b.width(), b.height())
+        if (m.to != m.from) startRaster(job, m.to, b.width(), b.height())
     }
 
-    private fun startRaster(sp: Spec, forSky: Sky, w: Int, h: Int) {
-        val job = ++rasterJob
-        val old = raster
-        if (old != null && rasterSky == forSky && old.width == w && old.height == h) return
-        if (forSky == Sky.DARK) return
+    /** True when the current mix draws [s]. */
+    private fun needed(s: Sky): Boolean = s == mix.from || s == mix.to
+
+    /** The ready bitmap of [s] at [w] x [h], or null. */
+    private fun rasterFor(s: Sky, w: Int, h: Int): Bitmap? {
+        for (i in 0..1) {
+            val r = rasters[i]
+            if (rasterSkies[i] == s && r != null && r.width == w && r.height == h) return r
+        }
+        return null
+    }
+
+    private fun startRaster(job: Int, forSky: Sky, w: Int, h: Int) {
+        if (forSky == Sky.DARK || rasterFor(forSky, w, h) != null) return
+        val sp = spec(forSky)
         val box = sp.glowBox
         Thread {
             val bmp = try {
@@ -147,9 +184,12 @@ class SkyDrawable(context: Context) : Drawable() {
                 null
             }
             main.post {
-                if (bmp != null && job == rasterJob) {
-                    raster = bmp
-                    rasterSky = forSky
+                val b = bounds
+                if (bmp != null && job == rasterJob && needed(forSky) && bmp.width == b.width() && bmp.height == b.height()) {
+                    // A free slot: empty, or holding a sky the mix no longer draws.
+                    val i = if (rasterSkies[0] == null || !needed(rasterSkies[0]!!)) 0 else 1
+                    rasters[i] = bmp
+                    rasterSkies[i] = forSky
                     invalidateSelf()
                 }
             }
@@ -159,27 +199,49 @@ class SkyDrawable(context: Context) : Drawable() {
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
-        val sp = spec(sky)
+        val m = mix
+        // The first sky opaque, the second over it at opacity t: channel by channel (1 - t) x first + t x second,
+        // and each keeps its own dithering. No bitmap is rendered for a new t.
+        layer(canvas, 0, m.from, 255)
+        if (m.to != m.from) {
+            val a = Math.round(255 * m.t.coerceIn(0f, 1f))
+            if (a > 0) layer(canvas, 1, m.to, a)
+        }
+        if (m.from == Sky.DARK) canvas.drawRect(b, scrimPaint)
+    }
+
+    /** Sky [s] (painted with slot [i]'s fallback paints) at opacity [alpha] 0..255. */
+    private fun layer(canvas: Canvas, i: Int, s: Sky, alpha: Int) {
+        val b = bounds
+        val sp = spec(s)
         val w = b.width().toFloat()
         val h = b.height().toFloat()
-        val ready = raster?.takeIf { rasterSky == sky && it.width == b.width() && it.height == b.height() }
-        if (ready != null) canvas.drawBitmap(ready, b.left.toFloat(), b.top.toFloat(), null) else canvas.drawRect(b, fill)
+        val ready = rasterFor(s, b.width(), b.height())
+        if (ready != null) {
+            layerPaint.alpha = alpha
+            canvas.drawBitmap(ready, b.left.toFloat(), b.top.toFloat(), layerPaint)
+        } else {
+            fills[i].alpha = alpha
+            canvas.drawRect(b, fills[i])
+        }
         val box = sp.glowBox
+        val glowPaint = glowPaints[i]
         if (ready == null && box != null && glowPaint.shader != null) {
+            glowPaint.alpha = alpha
             canvas.save()
             canvas.translate(b.left + box[0] * w, b.top + box[1] * h)
             canvas.scale(box[2] * w, box[3] * h)
             canvas.drawCircle(0f, 0f, 1f, glowPaint)
             canvas.restore()
         }
-        if (!(sky == Sky.NIGHT && nightStarsElsewhere)) for (s in sp.stars) {
-            val r = s.r * unit
-            val cx = b.left + s.x / 100f * w
-            val cy = b.top + s.y / 100f * h
-            starPaint.shader = RadialGradient(cx, cy, r, (starColor and 0x00FFFFFF) or ((s.a * 255f).toInt() shl 24), starColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
+        if (!(s == Sky.NIGHT && nightStarsElsewhere)) for (st in sp.stars) {
+            val r = st.r * unit
+            val cx = b.left + st.x / 100f * w
+            val cy = b.top + st.y / 100f * h
+            starPaint.shader = RadialGradient(cx, cy, r, (starColor and 0x00FFFFFF) or ((st.a * 255f).toInt() shl 24), starColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            starPaint.alpha = alpha
             canvas.drawCircle(cx, cy, r, starPaint)
         }
-        if (sky == Sky.DARK) canvas.drawRect(b, scrimPaint)
     }
 
     override fun setAlpha(alpha: Int) {}
