@@ -53,6 +53,10 @@ script builds Twilight, installs it, switches off a stock launcher it recognises
 then lands on Twilight; if it does not, the stock launcher is put back. The full steps, per-TV
 options and how to undo it are under [Install](#install).
 
+No JDK or Android SDK? Download the signed APK from the
+[latest release](https://github.com/Sakwala/twilight/releases/latest) and install it without building
+([how](#without-building)).
+
 **Contents:** [About this fork](#about-this-fork) · [Status](#status) ·
 [What Twilight shows](#what-twilight-shows) · [What it does not do yet](#what-it-does-not-do-yet) ·
 [Install](#install) · [Setup after install](#setup-over-adb) · [Safety](#safety) ·
@@ -90,7 +94,7 @@ worked or did not.
 ## What Twilight shows
 
 Twilight is written in Kotlin with Android Views. Application id `dev.sakwala.twilight`, Android 8
-(SDK 26) and newer, about 5,500 lines of source, a release APK of about 340 KB. It draws on a fixed
+(SDK 26) and newer, about 5,500 lines of source, a release APK of about 360 KB. It draws on a fixed
 1280x720 dp canvas scaled to the TV, so it looks the same on every screen.
 
 - A large clock and the date.
@@ -175,6 +179,27 @@ TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/tv.py 'cmd package set-home-
 If you also applied a debloat list with `tools/disable.sh`, use `tools/restore.sh` as in
 [Restoring your TV](#restoring-your-tv) instead. Either way Twilight stays installed until you remove it
 in the TV's Settings → Apps.
+
+### Without building
+
+Each [release](https://github.com/Sakwala/twilight/releases) carries a signed APK
+(`twilight-<version>.apk`) and its SHA-256 checksum. You then need only Python 3 and ADB switched on
+at the TV, not a JDK or the Android SDK. Put the APK where the script expects a build and tell it to
+skip building:
+
+```bash
+python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt
+mkdir -p launcher/app/build/outputs/apk/release
+cp ~/Downloads/twilight-0.1.0.apk launcher/app/build/outputs/apk/release/app-release.apk
+SKIP_BUILD=1 TV_HOST=192.168.1.50 launcher/build-and-install.sh
+```
+
+The script installs it, switches the stock launcher off and makes Twilight Home, as above. A released
+APK is built without per-TV options, so `TV_CONFIG` has no effect here; build it yourself if your TV's
+folder has a `config.json`. Every release is signed with the same key (certificate SHA-256
+`d3afd109e7e3e655d8d7d0f2967d15a71ba253ad2dab7ea72e4b71b79222146a`), so a newer release installs over
+an older one. A Twilight you built yourself is signed with your own debug key: remove it in the TV's
+Settings → Apps before installing a release, and the other way round.
 
 ### With a coding agent
 
