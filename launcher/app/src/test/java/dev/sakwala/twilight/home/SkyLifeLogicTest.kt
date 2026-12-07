@@ -294,18 +294,24 @@ class SkyLifeLogicTest {
         for (i in 0..10) { val b = SkyLifeLogic.bodyColors(i / 10f)[0] and 0xFF; assertTrue(b <= last); last = b }
     }
 
-    @Test fun theSunHasThreeSoftLayers() {
+    @Test fun theSunHasASoftGlowAndACrispDisc() {
         for ((stops, colors) in listOf(
             SkyLifeLogic.HAZE_STOPS to SkyLifeLogic.hazeColors(0.5f),
             SkyLifeLogic.CORONA_STOPS to SkyLifeLogic.coronaColors(0.5f),
-            SkyLifeLogic.BODY_STOPS to SkyLifeLogic.bodyColors(0.5f),
         )) {
             assertEquals(stops.size, colors.size)
             assertEquals(0f, stops.first(), 0f); assertEquals(1f, stops.last(), 0f)
             for (i in 1 until stops.size) assertTrue(stops[i] > stops[i - 1] && (colors[i] ushr 24) <= (colors[i - 1] ushr 24))
-            // Every layer ends in nothing: no edge.
+            // The haze and the corona end in nothing: no edge.
             assertEquals(0, colors.last() ushr 24)
         }
+        // The body is a disc of one radius: the same opacity from the core to the rim, nothing past it.
+        val body = SkyLifeLogic.bodyColors(0.5f)
+        assertEquals(SkyLifeLogic.BODY_STOPS.size, body.size)
+        assertEquals(listOf(0f, 0.82f, 1f), SkyLifeLogic.BODY_STOPS.toList())
+        for (c in body) assertEquals(Math.round(SkyLifeLogic.BODY_PEAK * 255), c ushr 24)
+        assertEquals(0.044f, SkyLifeLogic.SUN_SIZE, 0f)
+        assertEquals(0.037f, SkyLifeLogic.MOON_SIZE, 0f)
         assertEquals(Math.round(SkyLifeLogic.HAZE_PEAK * 255), SkyLifeLogic.hazeColors(0f)[0] ushr 24)
         assertEquals(Math.round(SkyLifeLogic.CORONA_PEAK * 255), SkyLifeLogic.coronaColors(0f)[0] ushr 24)
         assertEquals(Math.round(SkyLifeLogic.BODY_PEAK * 255), SkyLifeLogic.bodyColors(0f)[0] ushr 24)

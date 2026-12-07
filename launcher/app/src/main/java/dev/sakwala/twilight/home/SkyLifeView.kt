@@ -143,7 +143,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val hazePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val coronaPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private var sunDrawR = 0f
     private var hazeR = 0f
     private var coronaR = 0f
 
@@ -441,8 +440,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 coronaR = sunR * SkyLifeLogic.CORONA_REACH
                 coronaPaint.shader = RadialGradient(sunX, sunY, coronaR, SkyLifeLogic.coronaColors(warm), SkyLifeLogic.CORONA_STOPS, Shader.TileMode.CLAMP)
                 coronaPaint.alpha = Math.round(255 * ease)
-                sunDrawR = sunR * SkyLifeLogic.BODY_REACH
-                sunPaint.shader = RadialGradient(sunX, sunY, sunDrawR, SkyLifeLogic.bodyColors(warm), SkyLifeLogic.BODY_STOPS, Shader.TileMode.CLAMP)
+                sunPaint.shader = RadialGradient(sunX, sunY, sunR, SkyLifeLogic.bodyColors(warm), SkyLifeLogic.BODY_STOPS, Shader.TileMode.CLAMP)
                 sunPaint.alpha = Math.round(255 * ease)
             }
         }
@@ -529,7 +527,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (sunShown) {
             canvas.drawCircle(sunX, sunY, hazeR, hazePaint)
             canvas.drawCircle(sunX, sunY, coronaR, coronaPaint)
-            canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
+            canvas.drawCircle(sunX, sunY, sunR, sunPaint)
         }
         if (moonShown) {
             canvas.drawCircle(moonX, moonY, haloR, moonGlowPaint)

@@ -342,10 +342,10 @@ object SkyLifeLogic {
         return out
     }
 
-    // ---- the sun: a wide haze, a corona and a body with a soft edge
+    // ---- the sun: a wide haze, a corona and a body with a crisp edge
 
     /** The sun's radius as a share of the view's smaller side. */
-    const val SUN_SIZE = 0.038f
+    const val SUN_SIZE = 0.044f
     /** Under this height the sun warms from white towards orange-gold (fully at the horizon). */
     const val WARM_HEIGHT = 0.4
 
@@ -368,13 +368,12 @@ object SkyLifeLogic {
     private val CORONA_LOW = intArrayOf(0xFFA550, 0xFFA550, 0xFF782D, 0xFFB450)
     private val CORONA_ALPHA = floatArrayOf(CORONA_PEAK, CORONA_PEAK, 0.18f, 0f)
 
-    /** The body is drawn to [BODY_REACH] sun radii: core, edge at 0.82, rim at 1, and a soft fall to nothing past it. */
-    const val BODY_REACH = 1.15f
+    /** The body is a disc of exactly one sun radius at [BODY_PEAK] opacity right up to the rim: core, edge at 0.82, rim at 1; no fall-off past it. */
     const val BODY_PEAK = 0.92f
-    val BODY_STOPS = floatArrayOf(0f, 0.82f / 1.15f, 1f / 1.15f, 1f)
-    private val BODY_HIGH = intArrayOf(0xFFFDF0, 0xFFE082, 0xFFD76E, 0xFFD76E)
-    private val BODY_LOW = intArrayOf(0xFFBE6E, 0xF96922, 0xF55F1E, 0xF55F1E)
-    private val BODY_ALPHA = floatArrayOf(BODY_PEAK, BODY_PEAK, BODY_PEAK * 0.85f, 0f)
+    val BODY_STOPS = floatArrayOf(0f, 0.82f, 1f)
+    private val BODY_HIGH = intArrayOf(0xFFFDF0, 0xFFE082, 0xFFD76E)
+    private val BODY_LOW = intArrayOf(0xFFBE6E, 0xF96922, 0xF55F1E)
+    private val BODY_ALPHA = floatArrayOf(BODY_PEAK, BODY_PEAK, BODY_PEAK)
 
     private fun layer(high: IntArray, low: IntArray, alpha: FloatArray, warmth: Float): IntArray =
         IntArray(alpha.size) { (Math.round(alpha[it] * 255) shl 24) or (lerpArgb(high[it], low[it], warmth) and 0x00FFFFFF) }
@@ -391,7 +390,7 @@ object SkyLifeLogic {
     // ---- the moon: a halo, the earthshine, the lit part shaded with a few soft maria
 
     /** The moon's radius as a share of the view's smaller side. */
-    const val MOON_SIZE = 0.032f
+    const val MOON_SIZE = 0.037f
     /** The halo's colour; it reaches [haloReach] moon radii at the opacity [haloPeak], both growing with the lit fraction. */
     const val HALO_RGB = 0xCBE0FF
     fun haloReach(lit: Double): Float = (2.2 + 2.0 * lit.coerceIn(0.0, 1.0)).toFloat()
