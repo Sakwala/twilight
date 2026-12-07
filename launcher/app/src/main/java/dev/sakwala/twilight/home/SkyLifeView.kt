@@ -2,10 +2,11 @@ package dev.sakwala.twilight.home
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.ComposeShader
 import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -146,14 +147,19 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var hazeR = 0f
     private var coronaR = 0f
 
-    /** The golden glow: shader rebuilt only when its centre or the size changes; its alpha carries the strength. */
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val glowMatrix = Matrix()
+    /**
+     * The golden band along the horizon: one shader (its colours top to bottom, times its strength across the view),
+     * rebuilt only when the sun's x or the size changes; the paint's alpha carries the strength by altitude and look.
+     */
+    private val glowPaint = Paint(Paint.DITHER_FLAG)
     private var glowShown = false
-    private var glowCx = Float.NaN
-    private var glowCy = 0f
-    private var glowRx = 0f
-    private var glowRy = 0f
+    private var glowSx = Float.NaN
+    private var glowW = 0f
+    private var glowH = 0f
+    private var bandTop = 0f
+    private var bandBottom = 0f
+    private val bandAlpha = IntArray(3)
+    private val bandX = FloatArray(3)
 
     private var sunBody: SkyBodies.Body? = null
     private var moonBody: SkyBodies.Body? = null
@@ -399,18 +405,22 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val strength = if (gs == null) 0f else SkyLifeLogic.glowStrength(gs.altitude) * SkyLifeLogic.glowLook(look)
         if (gs != null && strength > 0.004f) {
             glowShown = true
-            val cx = SkyLifeLogic.glowX(sunBody?.progress, gs.morning) * w
-            val rx = SkyLifeLogic.GLOW_WIDTH / 2 * w
-            val ry = SkyLifeLogic.GLOW_HEIGHT * h
-            if (cx != glowCx || rx != glowRx || ry != glowRy || glowPaint.shader == null) {
-                glowCx = cx
-                glowCy = SkyLifeLogic.ARC_BASE * h
-                glowRx = rx
-                glowRy = ry
-                val g = RadialGradient(cx, glowCy, rx, SkyLifeLogic.glowColors(), SkyLifeLogic.GLOW_STOPS, Shader.TileMode.CLAMP)
-                glowMatrix.setScale(1f, ry / rx, cx, glowCy)
-                g.setLocalMatrix(glowMatrix)
-                glowPaint.shader = g
+            val sx = SkyLifeLogic.glowX(sunBody?.progress, gs.morning).coerceIn(0.001f, 0.999f)
+            if (sx != glowSx || w != glowW || h != glowH || glowPaint.shader == null) {
+                glowSx = sx
+                glowW = w
+                glowH = h
+                bandTop = (SkyLifeLogic.ARC_BASE - SkyLifeLogic.BAND_HEIGHT / 2) * h
+                bandBottom = (SkyLifeLogic.ARC_BASE + SkyLifeLogic.BAND_HEIGHT / 2) * h
+                val colours = LinearGradient(0f, bandTop, 0f, bandBottom, SkyLifeLogic.bandColors(), SkyLifeLogic.BAND_STOPS, Shader.TileMode.CLAMP)
+                val k = SkyLifeLogic.bandMask(sx)
+                for (i in 0..2) bandAlpha[i] = Math.round(255 * k[i]) shl 24
+                bandX[0] = 0f
+                bandX[1] = sx
+                bandX[2] = 1f
+                val across = LinearGradient(0f, 0f, w, 0f, bandAlpha, bandX, Shader.TileMode.CLAMP)
+                // The colours kept where the strength across is: the colours' alpha times the mask's.
+                glowPaint.shader = ComposeShader(colours, across, PorterDuff.Mode.DST_IN)
             }
             glowPaint.alpha = Math.round(255 * strength)
         }
@@ -514,8 +524,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
             }
         }
-        // The golden glow under the sun and the land; the sky's own horizon glow stays in the sky bitmap.
-        if (glowShown) canvas.drawRect(glowCx - glowRx, glowCy - glowRy, glowCx + glowRx, glowCy + glowRy, glowPaint)
+        // The golden band under the bodies and the land; the sky's own horizon glow stays in the sky bitmap.
+        if (glowShown) canvas.drawRect(0f, bandTop, w, bandBottom, glowPaint)
         if (sunShown) {
             canvas.drawCircle(sunX, sunY, hazeR, hazePaint)
             canvas.drawCircle(sunX, sunY, coronaR, coronaPaint)

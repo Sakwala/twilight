@@ -201,10 +201,10 @@ class SkyLookTest {
 
     @Test
     fun theGoldenGlowAtFullStrengthLeavesTheHeroSubtitleReadable() {
-        // The hero subtitle, the lowest text on the sky, at about 0.53 of the height; the glow is centred on the horizon
-        // line (ARC_BASE) and at worst sits straight under the text.
+        // The hero subtitle, the lowest text on the sky, at about 0.53 of the height; the band is centred on the horizon
+        // line (ARC_BASE) and at worst is at full strength (under the sun) straight under the text.
         val y = 0.53f
-        val r = (SkyLifeLogic.ARC_BASE - y) / SkyLifeLogic.GLOW_HEIGHT
+        val r = (SkyLifeLogic.ARC_BASE - y) / (SkyLifeLogic.BAND_HEIGHT / 2)
         for (look in LookChoice.values()) {
             val glow = SkyLifeLogic.glowAt(r, SkyLifeLogic.glowLook(look))
             val backs = skies.keys.map { skyAt(look, it, y) } +

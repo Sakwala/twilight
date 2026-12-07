@@ -399,4 +399,28 @@ class SkyLifeLogicTest {
         assertEquals(SkyLifeLogic.arcX(1.0), SkyLifeLogic.glowX(null, false), 0f)
         assertEquals(SkyLifeLogic.arcX(0.1), SkyLifeLogic.glowX(0.1, true), 0f)
     }
+
+    @Test fun theGoldenBandRunsAlongTheWholeHorizonAndIsBrightestUnderTheSun() {
+        // Full under the sun, 45 % at the far side, in proportion to the distance on the near side.
+        val left = SkyLifeLogic.bandMask(0.2f)
+        assertEquals(1f, left[1], 0f)
+        assertEquals(1f - 0.55f * 0.2f / 0.8f, left[0], 1e-6f)
+        assertEquals(SkyLifeLogic.BAND_FAR, left[2], 1e-6f)
+        val mid = SkyLifeLogic.bandMask(0.5f)
+        assertEquals(mid[0], mid[2], 1e-6f)
+        assertEquals(SkyLifeLogic.BAND_FAR, mid[0], 1e-6f)
+        for (i in 0..20) for (a in SkyLifeLogic.bandMask(i / 20f)) assertTrue(a in SkyLifeLogic.BAND_FAR..1f)
+        // About 0.28 of the height, centred on the horizon line: orange on the line, gold above, clear at both edges.
+        assertEquals(0.28f, SkyLifeLogic.BAND_HEIGHT, 0.02f)
+        val cs = SkyLifeLogic.bandColors()
+        val st = SkyLifeLogic.BAND_STOPS
+        assertEquals(0.5f, st[2], 0f)
+        assertEquals(SkyLifeLogic.GLOW_ORANGE, cs[2])
+        assertEquals(0, cs[0] ushr 24)
+        assertEquals(0, cs[3] ushr 24)
+        // The band above the line is the glow's profile: r 0 on the line, 1 at the top.
+        for (r in listOf(0f, 0.2f, 0.45f, 0.7f, 1f)) {
+            assertEquals(SkyLifeLogic.glowAt(r, 1f), SkyLifeLogic.colorAt(cs, st, 0.5f - r * 0.5f))
+        }
+    }
 }

@@ -183,18 +183,36 @@ object SkyLifeLogic {
     /** The body's centre down the view (fraction of the height) for a [progress] 0 rising .. 1 setting. */
     fun arcY(progress: Double): Float = (ARC_BASE - ARC_RISE * Math.sin(Math.PI * progress)).toFloat()
 
-    // ---- the golden hour: a warm glow low in the sky around the sun at the horizon (Auto only)
+    // ---- the golden hour: a warm band along the whole horizon, brightest under the sun (Auto only)
 
-    /** The glow's width and height as fractions of the view's: an ellipse centred on the horizon line [ARC_BASE]. */
-    const val GLOW_WIDTH = 0.6f
-    const val GLOW_HEIGHT = 0.3f
-    /** Orange near the horizon (alpha 0.45), soft gold above (alpha 0.22 at 0.45 of the radius), clear at the edge. */
+    /** The band's height as a fraction of the view's, centred on the horizon line [ARC_BASE]; it spans the full width. */
+    const val BAND_HEIGHT = 0.28f
+    /** The band's strength at the far side of the view from the sun, as a share of its strength under the sun. */
+    const val BAND_FAR = 0.45f
+    /** Orange at the horizon line (alpha 0.45), soft gold above (alpha 0.22 at 0.45 of the half-height), clear at the edge. */
     const val GLOW_ORANGE = 0x73FF8A3D
     const val GLOW_GOLD = 0x38FFD27A
     const val GLOW_CLEAR = 0x00FFD27A
     val GLOW_STOPS = floatArrayOf(0f, 0.45f, 1f)
 
     fun glowColors(): IntArray = intArrayOf(GLOW_ORANGE, GLOW_GOLD, GLOW_CLEAR)
+
+    /**
+     * The band's colours from its top (clear) down through gold to orange on the horizon line (the middle) and clear again
+     * at its foot, at [BAND_STOPS]: [glowColors] mirrored about the line.
+     */
+    fun bandColors(): IntArray = intArrayOf(GLOW_CLEAR, GLOW_GOLD, GLOW_ORANGE, GLOW_CLEAR)
+    val BAND_STOPS = floatArrayOf(0f, 0.5f * (1f - GLOW_STOPS[1]), 0.5f, 1f)
+
+    /**
+     * The band's strength across the view for the sun at [sunX] (fraction of the width): at the left edge, under the sun and
+     * at the right edge. Full under the sun, falling linearly with distance to [BAND_FAR] at the farther edge.
+     */
+    fun bandMask(sunX: Float): FloatArray {
+        val x = sunX.coerceIn(0f, 1f)
+        val far = maxOf(x, 1f - x)
+        return floatArrayOf(1f - (1f - BAND_FAR) * x / far, 1f, 1f - (1f - BAND_FAR) * (1f - x) / far)
+    }
 
     /** The glow's strength for the sun's [altitude] (degrees): 0 at -6, rising to 1 at 0, full to +4, back to 0 at +12. */
     fun glowStrength(altitude: Double): Float = when {
@@ -211,7 +229,7 @@ object SkyLifeLogic {
         LookChoice.DEEP -> 0.5f
     }
 
-    /** The glow's colour at [r] (0 centre .. 1 edge of its ellipse) at strength [k], as its shader draws it with alpha k. */
+    /** The band's colour [r] of its half-height above the horizon line (0 on the line, 1 its top), under the sun, at strength [k], as drawn with alpha k. */
     fun glowAt(r: Float, k: Float): Int {
         val c = colorAt(glowColors(), GLOW_STOPS, r.coerceIn(0f, 1f))
         return (Math.round((c ushr 24) * k.coerceIn(0f, 1f)) shl 24) or (c and 0x00FFFFFF)
