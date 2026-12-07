@@ -163,7 +163,7 @@ object SkyLifeLogic {
 
     /**
      * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
-     * behind the ridges) up by [ARC_RISE] along one plain sine, so the top, in the middle, is at 0.66 - 0.495 = 0.165 of
+     * behind the ridges) up by [ARC_RISE] along one plain sine, so the top, in the middle, is at 0.63 - 0.465 = 0.165 of
      * the height. Rising at x 0.20 and setting at x 0.80, so it climbs between the clock and the weather: the clock and the
      * date end at about x 0.29 and y 0.33, the weather begins at about x 0.70 and ends at y 0.345, and the arc is at y 0.41
      * where it passes x 0.30 and x 0.70, below both blocks. In the middle it passes behind the top text; that is intended
@@ -171,8 +171,8 @@ object SkyLifeLogic {
      */
     const val ARC_LEFT = 0.20f
     const val ARC_SPAN = 0.60f
-    const val ARC_BASE = 0.66f
-    const val ARC_RISE = 0.495f
+    const val ARC_BASE = 0.63f
+    const val ARC_RISE = 0.465f
 
     /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
     const val RISE_EASE = 0.04
@@ -268,20 +268,20 @@ object SkyLifeLogic {
     /**
      * The ridges' outlines as fractions of the view: the left end's height, then for each gentle hill one cubic curve
      * (first control x, y, second control x, y, end x, y). Below the outline the land is filled down to the foot.
-     * The far ridge's crest runs about 0.618 to 0.662 of the height, the near ridge's about 0.662 to 0.694, so the tiles
-     * (from about 0.646 focused, 0.69 at rest) sit down in the land: a focused tile's top lies within the far ridge.
+     * The far ridge's crest runs about 0.588 to 0.632 of the height, the near ridge's about 0.632 to 0.664, so more ground shows
+     * above the tiles (a focused tile's top is at about 0.671, within the near ridge).
      */
     val RIDGE_FAR = floatArrayOf(
-        0.652f,
-        0.10f, 0.630f, 0.20f, 0.670f, 0.33f, 0.642f,
-        0.46f, 0.618f, 0.58f, 0.662f, 0.70f, 0.648f,
-        0.82f, 0.634f, 0.92f, 0.626f, 1.00f, 0.642f,
+        0.622f,
+        0.10f, 0.600f, 0.20f, 0.640f, 0.33f, 0.612f,
+        0.46f, 0.588f, 0.58f, 0.632f, 0.70f, 0.618f,
+        0.82f, 0.604f, 0.92f, 0.596f, 1.00f, 0.612f,
     )
     val RIDGE_NEAR = floatArrayOf(
-        0.682f,
-        0.14f, 0.668f, 0.30f, 0.694f, 0.45f, 0.678f,
-        0.60f, 0.662f, 0.76f, 0.692f, 0.88f, 0.676f,
-        0.95f, 0.668f, 0.98f, 0.670f, 1.00f, 0.674f,
+        0.652f,
+        0.14f, 0.638f, 0.30f, 0.664f, 0.45f, 0.648f,
+        0.60f, 0.632f, 0.76f, 0.662f, 0.88f, 0.646f,
+        0.95f, 0.638f, 0.98f, 0.640f, 1.00f, 0.644f,
     )
 
     /** The highest any part of a ridge can reach (a curve stays inside its control points): stars are drawn only above it. */
