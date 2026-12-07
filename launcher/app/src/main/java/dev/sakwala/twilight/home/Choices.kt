@@ -50,7 +50,27 @@ class LookSteps(
     val dark1: Float, val dark2: Float, val mid: Float, val bright: Float, val minSat: Float, val tint: Float,
     val skyLift: Float, val skyFloor: Float, val skyCap: Float, val skySat: Float,
     val cloudLight: Float = 1f, val cloudShade: Int = 0,
+    val sky: SkyHue = SkyHue.NONE,
 )
+
+/**
+ * How a lighter look turns the sky blue: a gradient stop whose hue lies in [from]..[to] (indigo, violet, plum, magenta;
+ * lifted, they read purple) takes the blue [top] at the top of the screen through [bottom] at the foot (towards cyan),
+ * so each sky keeps a gradient; stops already blue keep their hue. A warm horizon glow keeps [glowKeep] of its alpha and
+ * moves [glowWhite] of the way to the pale warm white [glowTo], so where it meets the blue no lilac band forms.
+ */
+class SkyHue(
+    val from: Float, val to: Float, val top: Float, val bottom: Float,
+    val glowKeep: Float, val glowWhite: Float, val glowTo: Int = 0xFFF6EC,
+) {
+    companion object {
+        /** Deep: hues and glow as designed. */
+        val NONE = SkyHue(0f, -1f, 0f, 0f, 1f, 0f)
+    }
+}
+
+/** The lighter looks' blue sky (owner, 2026-12-07: lifted indigo and plum "looks purplish"; the TV photo is blue to cyan-blue). */
+private val BLUE_SKY = SkyHue(from = 226f, to = 330f, top = 222f, bottom = 205f, glowKeep = 0.7f, glowWhite = 0.4f)
 
 /**
  * How light the home screen draws: [DEEP] is the original dark design (no steps: every colour as it is), [BRIGHT] and
@@ -58,8 +78,8 @@ class LookSteps(
  */
 enum class LookChoice(val key: String, val steps: LookSteps?) {
     DEEP("deep", null),
-    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 0.85f, 1.6f, 0.14f, 0.56f, 0.06f, 1.2f, 0x5C)),
-    VIVID("vivid", LookSteps(0.44f, 0.52f, 0.60f, 0.70f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f, 1.3f, 0x78));
+    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 0.85f, 1.6f, 0.14f, 0.56f, 0.06f, 1.2f, 0x5C, BLUE_SKY)),
+    VIVID("vivid", LookSteps(0.44f, 0.52f, 0.60f, 0.70f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f, 1.3f, 0x78, BLUE_SKY));
 
     companion object {
         /** The choice saved under [key]; anything unknown (or null) is [VIVID], the default since the owner chose it on 2026-12-07. */

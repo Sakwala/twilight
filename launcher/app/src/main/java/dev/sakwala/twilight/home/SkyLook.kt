@@ -26,16 +26,37 @@ object SkyLook {
     /** The gradient [colors] at [positions] drawn for [look]: Deep returns [colors] itself. */
     fun stops(colors: IntArray, positions: FloatArray, look: LookChoice): IntArray {
         val st = look.steps ?: return colors
-        return IntArray(colors.size) { i -> lift(colors[i], st, positions[i] <= TEXT_ZONE, positions[i] <= NAME_ZONE) }
+        return IntArray(colors.size) { i -> lift(colors[i], st, positions[i] <= TEXT_ZONE, positions[i] <= NAME_ZONE, positions[i]) }
+    }
+
+    /** The hue a stop at height [pos] (0 top, 1 foot) is drawn with: violet to magenta steered into [SkyHue]'s blue. */
+    fun hue(h: Float, pos: Float, sh: SkyHue): Float =
+        if (h >= sh.from && h <= sh.to) sh.top + (sh.bottom - sh.top) * pos.coerceIn(0f, 1f) else h
+
+    /**
+     * The horizon glow's colours for [look]: Deep returns [colors] itself; a warm glow (orange, peach) keeps
+     * [SkyHue.glowKeep] of its alpha and moves [SkyHue.glowWhite] towards [SkyHue.glowTo]; a cool glow stays.
+     */
+    fun glow(colors: IntArray, look: LookChoice): IntArray {
+        val sh = look.steps?.sky ?: return colors
+        return IntArray(colors.size) { i ->
+            val c = colors[i]
+            val h = TileLadder.toHsl(c or 0xFF000000.toInt())[0]
+            if (h > 60f && h < 330f) return@IntArray c
+            fun ch(s: Int) = Math.round(((c shr s) and 0xFF) * (1 - sh.glowWhite) + ((sh.glowTo shr s) and 0xFF) * sh.glowWhite)
+            val a = Math.round(((c ushr 24) and 0xFF) * sh.glowKeep)
+            (a shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+        }
     }
 
     /**
-     * One stop lifted: HSL lightness times the factor, at least the floor, at most the cap, saturation raised; then
+     * One stop lifted: hue steered into blue ([hue]), HSL lightness times the factor, at least the floor, at most the cap, saturation raised; then
      * lowered again until the text on it reads (small secondary text in the text zone, the name's tint in the name zone,
      * large white text everywhere).
      */
-    fun lift(argb: Int, st: LookSteps, textZone: Boolean, nameZone: Boolean): Int {
+    fun lift(argb: Int, st: LookSteps, textZone: Boolean, nameZone: Boolean, pos: Float = 0f): Int {
         val hsl = TileLadder.toHsl(argb)
+        hsl[0] = hue(hsl[0], pos, st.sky)
         val l = hsl[2]
         val s = minOf(1f, hsl[1] + st.skySat)
         var target = maxOf(l, minOf(st.skyCap, maxOf(l * st.skyLift, st.skyFloor)))

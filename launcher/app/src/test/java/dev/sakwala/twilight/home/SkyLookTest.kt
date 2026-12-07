@@ -68,6 +68,36 @@ class SkyLookTest {
         }
     }
 
+    @Test
+    fun lighterSkiesHaveNoVioletToMagentaStop() {
+        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) for ((name, stops) in lifted(look)) for ((i, s) in stops.withIndex()) {
+            val h = TileLadder.toHsl(s)[0]
+            assertTrue("$look $name $i $h", h < 235f || h > 330f)
+        }
+    }
+
+    @Test
+    fun lighterSkiesRunFromDeeperBlueAtTheTopToCyanBlueBelow() {
+        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) for ((name, stops) in lifted(look)) {
+            val hues = stops.map { TileLadder.toHsl(it)[0] }
+            for (h in hues) assertTrue("$look $name $hues", h in 200f..232f)
+            assertTrue("$look $name $hues", hues.first() > hues.last())
+        }
+    }
+
+    @Test
+    fun deepGlowIsAsDesignedAndWarmGlowsSoftenOnLighterLooks() {
+        val warm = intArrayOf(c(0xFFFF9158), c(0x8CFF9158), c(0x00FF9158))
+        val cool = intArrayOf(c(0x526FA8D8), c(0x1F6FA8D8), c(0x006FA8D8))
+        assertSame(warm, SkyLook.glow(warm, LookChoice.DEEP))
+        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) {
+            val g = SkyLook.glow(warm, look)
+            assertTrue((g[0] ushr 24) < 0xFF && (g[1] ushr 24) < 0x8C)
+            assertTrue(TileLadder.toHsl(g[0] or (0xFF shl 24))[1] < TileLadder.toHsl(warm[0])[1] || TileLadder.toHsl(g[0] or (0xFF shl 24))[2] > TileLadder.toHsl(warm[0])[2])
+            assertTrue(SkyLook.glow(cool, look).contentEquals(cool))
+        }
+    }
+
     /** The gradient's colour at height [y], mixed per channel as LinearGradient does. */
     private fun at(stops: IntArray, pos: FloatArray, y: Float): Int {
         val i = (1 until pos.size).first { y <= pos[it] }
