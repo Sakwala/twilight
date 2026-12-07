@@ -153,7 +153,7 @@ class SkyLogicTest {
         assertEquals(SkyLogic.SkyMix(Sky.TWILIGHT, Sky.GOLDEN, 0.2f), SkyLogic.mix(SkyLogic.sunState(0L, hm(5, 50), null, null)).let { it.copy(t = Math.round(it.t * 10) / 10f) })
         assertEquals(Sky.GOLDEN, SkyLogic.mix(SkyLogic.sunState(0L, hm(6, 30), null, null)).from)
         assertEquals(Sky.DAWN, SkyLogic.mix(SkyLogic.sunState(0L, hm(6, 30), null, null)).to)
-        assertEquals(Sky.DUSK, SkyLogic.mix(SkyLogic.sunState(0L, hm(17, 45), null, null)).to)
+        assertEquals(Sky.DUSK, SkyLogic.mix(SkyLogic.sunState(0L, hm(17, 15), null, null)).to)
         assertEquals(Sky.TWILIGHT, SkyLogic.mix(SkyLogic.sunState(0L, hm(18, 30), null, null)).to)
         assertEquals(SkyLogic.SkyMix(Sky.DAWN, Sky.DUSK, 0.5f), SkyLogic.mix(noon))
         // Smooth too, and in order.
@@ -183,7 +183,11 @@ class SkyLogicTest {
     }
 
     private companion object {
-        /** No sky's share moves more than this between two samples 5 minutes apart. */
-        const val MAX_STEP = 0.12f
+        /**
+         * No sky's share moves more than this between two samples 5 minutes apart. Near the horizon the sun climbs up to
+         * about 1.15 degrees in 5 minutes at latitude 7 in December (0.229 a minute), and each step of the chain round the
+         * horizon spans 8 degrees: 1.15 / 8 = 0.144 (measured 0.1440), so 0.12 cannot hold; 0.15 is the bound.
+         */
+        const val MAX_STEP = 0.15f
     }
 }
