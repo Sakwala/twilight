@@ -161,13 +161,17 @@ object SkyLifeLogic {
 
     // ---- the sun and the moon on their arc ([SkyBodies] gives progress and height; these place them on the view)
 
-    /** The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] down by [ARC_RISE] at the top. */
+    /**
+     * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
+     * behind the ridges) up by [ARC_RISE] to 0.385 at the top, so the bodies travel in the band under the clock, the date
+     * and the weather and above the app tiles (which start at about 0.65).
+     */
     const val ARC_LEFT = 0.06f
     const val ARC_SPAN = 0.88f
-    const val ARC_BASE = 0.60f
-    const val ARC_RISE = 0.50f
-    /** Below this height a body fades toward the horizon, so rising and setting are soft. */
-    const val HORIZON_FADE = 0.25
+    const val ARC_BASE = 0.63f
+    const val ARC_RISE = 0.245f
+    /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
+    const val RISE_EASE = 0.04
 
     /** The body's centre across the view (fraction of the width) for a [progress] 0 rising .. 1 setting. */
     fun arcX(progress: Double): Float = (ARC_LEFT + ARC_SPAN * progress).toFloat()
@@ -175,11 +179,11 @@ object SkyLifeLogic {
     /** The body's centre down the view (fraction of the height) for a [height] 0 horizon .. 1 top. */
     fun arcY(height: Double): Float = (ARC_BASE - ARC_RISE * height).toFloat()
 
-    /** The opacity factor near the horizon: 0 on it, 1 from [HORIZON_FADE] up. */
-    fun horizonFade(height: Double): Float = (height / HORIZON_FADE).coerceIn(0.0, 1.0).toFloat()
+    /** The opacity factor at rising and setting: 0 on the horizon, 1 from [RISE_EASE] up. */
+    fun riseEase(height: Double): Float = (height / RISE_EASE).coerceIn(0.0, 1.0).toFloat()
 
-    /** The moon by day is pale: this share of its night opacity, and not drawn at all with less than [DAY_MOON_MIN_LIT] lit. */
-    const val DAY_MOON = 0.45f
+    /** The moon by day is washed to this share of its night opacity, and not drawn at all with less than [DAY_MOON_MIN_LIT] lit. */
+    const val DAY_MOON = 0.5f
     const val DAY_MOON_MIN_LIT = 0.02
     /** The sun on the Deep look (a dark evening look) is drawn at this share of its opacity. */
     const val DEEP_SUN = 0.5f
@@ -234,6 +238,108 @@ object SkyLifeLogic {
         val depth = ((1f - dim) / (1f - floor)).coerceIn(0f, 1f)
         return 1f - (1f - SUN_TEXT_SCALE) * depth
     }
+
+    // ---- the land: two soft ridges the bodies rise from and set behind
+
+    /** The share the far and near ridge darken the sky's colour at the horizon line by day on Bright and Vivid: hazy blue hills. */
+    const val RIDGE_FAR_DAY = 0.25f
+    const val RIDGE_NEAR_DAY = 0.40f
+    /** The same on Deep by day (a dark evening look). */
+    const val RIDGE_FAR_DEEP = 0.45f
+    const val RIDGE_NEAR_DEEP = 0.60f
+    /** The same at night, any look. */
+    const val RIDGE_FAR_NIGHT = 0.60f
+    const val RIDGE_NEAR_NIGHT = 0.72f
+    /** The ambient screen (a low-light screensaver) keeps only this share of what the home screen's land keeps. */
+    const val CALM_LAND = 0.55f
+
+    /** The share a ridge ([near] or far) darkens the sky at the horizon by, at [night], on [look], on the [calm] ambient screen. */
+    fun ridgeShare(night: Boolean, look: LookChoice, near: Boolean, calm: Boolean): Float {
+        val s = when {
+            night -> if (near) RIDGE_NEAR_NIGHT else RIDGE_FAR_NIGHT
+            look.steps == null -> if (near) RIDGE_NEAR_DEEP else RIDGE_FAR_DEEP
+            else -> if (near) RIDGE_NEAR_DAY else RIDGE_FAR_DAY
+        }
+        return if (calm) 1f - (1f - s) * CALM_LAND else s
+    }
+
+    /** The opaque colour [rgb] darkened by [share] (each channel times 1 - share). */
+    fun darken(rgb: Int, share: Float): Int {
+        val k = (1f - share).coerceIn(0f, 1f)
+        fun ch(s: Int) = Math.round(((rgb shr s) and 0xFF) * k)
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+
+    /** A ridge's colour: the sky's [horizon] colour darkened by [ridgeShare]. */
+    fun ridgeColor(horizon: Int, night: Boolean, look: LookChoice, near: Boolean, calm: Boolean): Int =
+        darken(horizon, ridgeShare(night, look, near, calm))
+
+    /** The colour of a vertical gradient of [colors] at [stops] at [pos] (0 top, 1 foot), as a linear gradient draws it. */
+    fun colorAt(colors: IntArray, stops: FloatArray, pos: Float): Int {
+        if (pos <= stops.first()) return colors.first()
+        for (i in 1 until stops.size) if (pos <= stops[i]) {
+            val t = (pos - stops[i - 1]) / (stops[i] - stops[i - 1])
+            return lerpArgb(colors[i - 1], colors[i], t)
+        }
+        return colors.last()
+    }
+
+    /** Channel by channel from [a] (t 0) to [b] (t 1), alpha included. */
+    fun lerpArgb(a: Int, b: Int, t: Float): Int {
+        var out = 0
+        for (shift in intArrayOf(24, 16, 8, 0)) {
+            val x = (a ushr shift) and 0xFF
+            val y = (b ushr shift) and 0xFF
+            out = out or (Math.round(x + (y - x) * t.coerceIn(0f, 1f)) shl shift)
+        }
+        return out
+    }
+
+    // ---- the sun: a wide haze, a corona and a body with a soft edge
+
+    /** The sun's radius as a share of the view's smaller side. */
+    const val SUN_SIZE = 0.038f
+    /** Under this height the sun warms from white towards orange-gold (fully at the horizon). */
+    const val WARM_HEIGHT = 0.4
+
+    /** How warm the sun is at [height]: 1 on the horizon, 0 from [WARM_HEIGHT] up. */
+    fun sunWarmth(height: Double): Float = (1.0 - (height / WARM_HEIGHT).coerceIn(0.0, 1.0)).toFloat()
+
+    /** The haze reaches this share of the view's width; its whitest point is [HAZE_PEAK], too weak to count for the text zones. */
+    const val HAZE_REACH = 0.34f
+    const val HAZE_PEAK = 0.12f
+    val HAZE_STOPS = floatArrayOf(0f, 0.45f, 1f)
+    private val HAZE_HIGH = intArrayOf(0xFFDC82, 0xFFC364, 0xFFA03C)
+    private val HAZE_LOW = intArrayOf(0xFF7D32, 0xFF6428, 0xFFA03C)
+    private val HAZE_ALPHA = floatArrayOf(HAZE_PEAK, HAZE_PEAK / 3f, 0f)
+
+    /** The corona reaches [CORONA_REACH] sun radii, at [CORONA_PEAK] from the centre to 0.7 radii, then falls to nothing. */
+    const val CORONA_REACH = 3.4f
+    const val CORONA_PEAK = 0.55f
+    val CORONA_STOPS = floatArrayOf(0f, 0.7f / 3.4f, (0.7f + 2.7f * 0.5f) / 3.4f, 1f)
+    private val CORONA_HIGH = intArrayOf(0xFFF5C8, 0xFFF5C8, 0xFFD778, 0xFFB450)
+    private val CORONA_LOW = intArrayOf(0xFFA550, 0xFFA550, 0xFF782D, 0xFFB450)
+    private val CORONA_ALPHA = floatArrayOf(CORONA_PEAK, CORONA_PEAK, 0.18f, 0f)
+
+    /** The body is drawn to [BODY_REACH] sun radii: core, edge at 0.82, rim at 1, and a soft fall to nothing past it. */
+    const val BODY_REACH = 1.15f
+    const val BODY_PEAK = 0.92f
+    val BODY_STOPS = floatArrayOf(0f, 0.82f / 1.15f, 1f / 1.15f, 1f)
+    private val BODY_HIGH = intArrayOf(0xFFFDF0, 0xFFE082, 0xFFD76E, 0xFFD76E)
+    private val BODY_LOW = intArrayOf(0xFFBE6E, 0xF96922, 0xF55F1E, 0xF55F1E)
+    private val BODY_ALPHA = floatArrayOf(BODY_PEAK, BODY_PEAK, BODY_PEAK * 0.85f, 0f)
+
+    private fun layer(high: IntArray, low: IntArray, alpha: FloatArray, warmth: Float): IntArray =
+        IntArray(alpha.size) { (Math.round(alpha[it] * 255) shl 24) or (lerpArgb(high[it], low[it], warmth) and 0x00FFFFFF) }
+
+    /** The haze's colours at [HAZE_STOPS] for a [warmth] from [sunWarmth]. */
+    fun hazeColors(warmth: Float): IntArray = layer(HAZE_HIGH, HAZE_LOW, HAZE_ALPHA, warmth)
+
+    /** The corona's colours at [CORONA_STOPS] for a [warmth]. */
+    fun coronaColors(warmth: Float): IntArray = layer(CORONA_HIGH, CORONA_LOW, CORONA_ALPHA, warmth)
+
+    /** The body's colours at [BODY_STOPS] for a [warmth]. */
+    fun bodyColors(warmth: Float): IntArray = layer(BODY_HIGH, BODY_LOW, BODY_ALPHA, warmth)
 
     /**
      * Whether the moon's dark disc is drawn: only at [night] and only in free sky (text [dim] from [zoneDim] at 1). Dimmed

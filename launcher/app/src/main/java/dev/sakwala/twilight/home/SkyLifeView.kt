@@ -316,7 +316,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (!night && sun != null) {
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.height) * h
-            val fade = SkyLifeLogic.horizonFade(sun.height)
+            val fade = SkyLifeLogic.riseEase(sun.height)
             val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SUN_CORE_REACH, sunR, w, h, zones, sunFloor)
             val k = fade * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f) * dim
             if (k > 0.004f) {
@@ -338,7 +338,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.height) * h
             val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * MOON_REACH, moonR, w, h, zones, moonFloor)
-            val k = SkyLifeLogic.horizonFade(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
+            val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
             if (k > 0.004f) {
                 moonShown = true
                 moonNight = SkyLifeLogic.moonDarkDisc(night, dim)

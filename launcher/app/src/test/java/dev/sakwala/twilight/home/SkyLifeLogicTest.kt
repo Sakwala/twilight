@@ -149,21 +149,126 @@ class SkyLifeLogicTest {
         assertTrue("cap ${SkyLifeLogic.PEAK_CAP} > $least", SkyLifeLogic.PEAK_CAP <= least)
     }
 
-    @Test fun arcRunsFromLeftOverTheTopToRight() {
+    @Test fun arcRunsLowFromLeftToRightUnderTheText() {
         assertEquals(0.06f, SkyLifeLogic.arcX(0.0), 1e-6f)
         assertEquals(0.50f, SkyLifeLogic.arcX(0.5), 1e-6f)
         assertEquals(0.94f, SkyLifeLogic.arcX(1.0), 1e-6f)
-        assertEquals(0.60f, SkyLifeLogic.arcY(0.0), 1e-6f)
-        assertEquals(0.10f, SkyLifeLogic.arcY(1.0), 1e-6f)
-        assertTrue(SkyLifeLogic.arcY(0.5) in 0.10f..0.60f)
+        // The horizon line at 0.63 of the height, the top of the arc at 0.385: under the clock, date and weather
+        // (the lowest of them, the weather lines, ends at 0.353) and above the tiles (about 0.65).
+        assertEquals(0.63f, SkyLifeLogic.arcY(0.0), 1e-6f)
+        assertEquals(0.385f, SkyLifeLogic.arcY(1.0), 1e-6f)
+        assertTrue(SkyLifeLogic.arcY(0.5) in 0.385f..0.63f)
     }
 
-    @Test fun bodiesFadeNearTheHorizon() {
-        assertEquals(0f, SkyLifeLogic.horizonFade(0.0), 0f)
-        assertEquals(0.5f, SkyLifeLogic.horizonFade(0.125), 1e-6f)
-        assertEquals(1f, SkyLifeLogic.horizonFade(0.25), 0f)
-        assertEquals(1f, SkyLifeLogic.horizonFade(1.0), 0f)
-        assertEquals(0f, SkyLifeLogic.horizonFade(-0.1), 0f)
+    @Test fun bodiesEaseInOnlyJustAboveTheHorizon() {
+        assertEquals(0f, SkyLifeLogic.riseEase(0.0), 0f)
+        assertEquals(0.5f, SkyLifeLogic.riseEase(0.02), 1e-6f)
+        assertEquals(1f, SkyLifeLogic.riseEase(0.04), 0f)
+        assertEquals(1f, SkyLifeLogic.riseEase(0.1), 0f)
+        assertEquals(0f, SkyLifeLogic.riseEase(-0.1), 0f)
+    }
+
+    /** The sky's colour at the horizon line on [look] for a sky [v]. */
+    private fun horizonOf(v: Pair<IntArray, FloatArray>, look: LookChoice) =
+        SkyLifeLogic.colorAt(SkyLook.stops(v.first, v.second, look), v.second, SkyLifeLogic.ARC_BASE)
+
+    @Test fun colorAtFollowsTheGradient() {
+        val c = intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFF0000FF.toInt())
+        val p = floatArrayOf(0f, 0.5f, 1f)
+        assertEquals(0xFF000000.toInt(), SkyLifeLogic.colorAt(c, p, 0f))
+        assertEquals(0xFF808080.toInt(), SkyLifeLogic.colorAt(c, p, 0.25f))
+        assertEquals(0xFF0000FF.toInt(), SkyLifeLogic.colorAt(c, p, 1f))
+        assertEquals(0xFF0000FF.toInt(), SkyLifeLogic.colorAt(c, p, 1.2f))
+        assertEquals(0xFF999999.toInt(), SkyLifeLogic.darken(0xFFCCCCCC.toInt(), 0.25f))
+    }
+
+    @Test fun ridgesByDayAreHazyHillsNotBlack() {
+        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) for ((name, v) in listOf("dawn" to dawn, "dusk" to dusk)) {
+            val sky = horizonOf(v, look)
+            val far = SkyLifeLogic.ridgeColor(sky, false, look, false, false)
+            val near = SkyLifeLogic.ridgeColor(sky, false, look, true, false)
+            assertEquals(SkyLifeLogic.darken(sky, 0.25f), far)
+            assertEquals(SkyLifeLogic.darken(sky, 0.40f), near)
+            val l = TileLadder.luminance(near)
+            // The bottom third is the near ridge: a blue hill, clearly not near-black (Bright's dusk, the darkest, is
+            // #19314C: HSL lightness 0.20, 1.6:1 against black).
+            val hsl = TileLadder.toHsl(near)
+            val msg = "$look $name near ${Integer.toHexString(near)} L=${hsl[2]} Y=$l sky ${Integer.toHexString(sky)}"
+            assertTrue(msg, hsl[2] >= 0.19f && TileLadder.contrast(near, 0xFF000000.toInt()) >= 1.5)
+            assertTrue(msg, hsl[0] in 190f..250f && hsl[1] >= 0.3f)
+            assertTrue(TileLadder.luminance(far) > l && l < TileLadder.luminance(sky))
+        }
+    }
+
+    @Test fun ridgesAtNightOnDeepAndOnTheAmbientScreenAreDarker() {
+        for (near in listOf(false, true)) {
+            val day = SkyLifeLogic.ridgeShare(false, LookChoice.BRIGHT, near, false)
+            val deep = SkyLifeLogic.ridgeShare(false, LookChoice.DEEP, near, false)
+            val night = SkyLifeLogic.ridgeShare(true, LookChoice.BRIGHT, near, false)
+            assertTrue(deep > day + 0.15f && night > deep)
+            assertEquals(night, SkyLifeLogic.ridgeShare(true, LookChoice.DEEP, near, false), 0f)
+            for (look in LookChoice.values()) for (n in listOf(false, true))
+                assertTrue(SkyLifeLogic.ridgeShare(n, look, near, true) > SkyLifeLogic.ridgeShare(n, look, near, false))
+        }
+        // The near ridge is always darker than the far one.
+        for (look in LookChoice.values()) for (n in listOf(false, true)) for (c in listOf(false, true))
+            assertTrue(SkyLifeLogic.ridgeShare(n, look, true, c) > SkyLifeLogic.ridgeShare(n, look, false, c))
+    }
+
+    @Test fun whiteTextOverTheLandReads() {
+        // The tiles' labels, the input chips and the now-playing card sit over the near ridge now.
+        for (look in LookChoice.values()) for ((name, v) in skies) for (calm in listOf(false, true)) {
+            val near = SkyLifeLogic.ridgeColor(horizonOf(v, look), name == "night", look, true, calm)
+            val c = TileLadder.contrast(SkyLook.TEXT, near)
+            assertTrue("$look $name $calm $c", c >= SkyLook.SMALL_TEXT)
+        }
+    }
+
+    @Test fun theSunWarmsTowardsTheHorizon() {
+        assertEquals(1f, SkyLifeLogic.sunWarmth(0.0), 0f)
+        assertEquals(0f, SkyLifeLogic.sunWarmth(SkyLifeLogic.WARM_HEIGHT), 0f)
+        assertEquals(0f, SkyLifeLogic.sunWarmth(1.0), 0f)
+        assertEquals(0.5f, SkyLifeLogic.sunWarmth(SkyLifeLogic.WARM_HEIGHT / 2), 1e-6f)
+        // Warm white high, orange-gold low: the core's blue falls as it warms, its red stays full.
+        val high = SkyLifeLogic.bodyColors(0f)[0]; val low = SkyLifeLogic.bodyColors(1f)[0]
+        assertEquals(0xFFFDF0, high and 0xFFFFFF)
+        assertEquals(0xFFBE6E, low and 0xFFFFFF)
+        var last = 0x100
+        for (i in 0..10) { val b = SkyLifeLogic.bodyColors(i / 10f)[0] and 0xFF; assertTrue(b <= last); last = b }
+    }
+
+    @Test fun theSunHasThreeSoftLayers() {
+        for ((stops, colors) in listOf(
+            SkyLifeLogic.HAZE_STOPS to SkyLifeLogic.hazeColors(0.5f),
+            SkyLifeLogic.CORONA_STOPS to SkyLifeLogic.coronaColors(0.5f),
+            SkyLifeLogic.BODY_STOPS to SkyLifeLogic.bodyColors(0.5f),
+        )) {
+            assertEquals(stops.size, colors.size)
+            assertEquals(0f, stops.first(), 0f); assertEquals(1f, stops.last(), 0f)
+            for (i in 1 until stops.size) assertTrue(stops[i] > stops[i - 1] && (colors[i] ushr 24) <= (colors[i - 1] ushr 24))
+            // Every layer ends in nothing: no edge.
+            assertEquals(0, colors.last() ushr 24)
+        }
+        assertEquals(Math.round(SkyLifeLogic.HAZE_PEAK * 255), SkyLifeLogic.hazeColors(0f)[0] ushr 24)
+        assertEquals(Math.round(SkyLifeLogic.CORONA_PEAK * 255), SkyLifeLogic.coronaColors(0f)[0] ushr 24)
+        assertEquals(Math.round(SkyLifeLogic.BODY_PEAK * 255), SkyLifeLogic.bodyColors(0f)[0] ushr 24)
+    }
+
+    /**
+     * The haze does not count for the text zones: at its whitest point ([SkyLifeLogic.HAZE_PEAK], 0.12) over every sky
+     * stop behind the text, on every look, at any warmth, white text keeps 3:1 on its own. (It is weaker than the
+     * clouds' cap, 0.34 of white, and its colour is darker than white.)
+     */
+    @Test fun theHazeLeavesWhiteTextReadable() {
+        assertTrue(SkyLifeLogic.HAZE_PEAK < SkyLifeLogic.PEAK_CAP)
+        for (look in LookChoice.values()) for ((name, v) in skies) {
+            val stops = SkyLook.stops(v.first, v.second, look)
+            for (i in stops.indices) if (v.second[i] <= SkyLook.NAME_ZONE) for (warm in listOf(0f, 0.5f, 1f)) {
+                val under = TileLadder.over(SkyLifeLogic.hazeColors(warm)[0], stops[i])
+                val c = TileLadder.contrast(SkyLook.TEXT, under)
+                assertTrue("$look $name $i $warm $c", c >= SkyLook.LARGE_TEXT)
+            }
+        }
     }
 
     @Test fun textFloorKeepsTheBodyUnderTheCloudCap() {
