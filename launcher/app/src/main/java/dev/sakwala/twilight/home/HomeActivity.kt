@@ -148,6 +148,10 @@ class HomeActivity : Activity() {
             if (newState == RecyclerView.SCROLL_STATE_IDLE) focusedView?.let { if (it is AppTileView) placeGlow(it) }
         }
     }
+    /** The app row or the sky layer was laid out: the ground follows the focused tile's top. */
+    private val groundListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> anchorGround() }
+    private val rowLoc = IntArray(2)
+    private val lifeLoc = IntArray(2)
     private val tickReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             applySky(onlyIfHourChanged = true)
@@ -253,6 +257,8 @@ class HomeActivity : Activity() {
 
         homeRoot.viewTreeObserver.addOnGlobalFocusChangeListener(focusListener)
         appsRow.addOnScrollListener(scrollListener)
+        appsRow.addOnLayoutChangeListener(groundListener)
+        life.addOnLayoutChangeListener(groundListener)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -289,6 +295,8 @@ class HomeActivity : Activity() {
         loader = null
         homeRoot.viewTreeObserver.removeOnGlobalFocusChangeListener(focusListener)
         appsRow.removeOnScrollListener(scrollListener)
+        appsRow.removeOnLayoutChangeListener(groundListener)
+        life.removeOnLayoutChangeListener(groundListener)
         try { unregisterReceiver(tickReceiver) } catch (_: IllegalArgumentException) {}
         weather?.close()
         weather = null
@@ -777,6 +785,25 @@ class HomeActivity : Activity() {
         }
     }
 
+    /**
+     * Anchors the sky layer's ground to the app row: the top of a focused tile in [life]'s own pixels, which is the row's
+     * top plus its top padding plus the home row's room above a tile ([AppTileView] on the home row draws a focused tile
+     * from app_row_pad_top down). With no row shown (no apps yet, or none) the ground keeps its places with no anchor.
+     * The hour skies' horizon stop follows the same shift.
+     */
+    private fun anchorGround() {
+        val shown = appsRow.visibility == View.VISIBLE && appsAdapter.itemCount > 0
+        // Not laid out yet: the layout listener comes back once it is.
+        if (shown && (appsRow.height == 0 || life.height == 0)) return
+        val y = if (!shown) null else {
+            appsRow.getLocationInWindow(rowLoc)
+            life.getLocationInWindow(lifeLoc)
+            (rowLoc[1] - lifeLoc[1] + appsRow.paddingTop).toFloat() + resources.getDimension(R.dimen.app_row_pad_top)
+        }
+        life.setGroundAnchor(y)
+        sky.setHorizonShift(life.groundShift)
+    }
+
     private fun show(apps: List<AppEntry>, found: List<Shortcut>) {
         // A reload rebuilds the tiles; if focus was on one, put it back on the app row afterwards
         // instead of letting it fall to the chips.
@@ -786,6 +813,7 @@ class HomeActivity : Activity() {
         showTileMark()
         appsRow.visibility = if (apps.isEmpty()) View.GONE else View.VISIBLE
         appsEmpty.visibility = if (apps.isEmpty()) View.VISIBLE else View.GONE
+        anchorGround()
         showChips(found)
         loaded = true
         applyPendingFocus()
