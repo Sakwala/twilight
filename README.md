@@ -119,6 +119,10 @@ You need, on a computer on the same network as the TV:
 - Python 3, for the tools in `tools/`.
 - A JDK 17 and the Android SDK with platform 36, to build Twilight (`launcher/app/build.gradle.kts`
   compiles against SDK 36 with Java 17). On Linux the install script looks in `~/Android/Sdk`.
+  Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK before building. Without `JAVA_HOME`,
+  Gradle uses the system's default Java, and when that is a runtime without a compiler the build
+  stops with `Toolchain installation '…' does not provide the required capabilities: [JAVA_COMPILER]`
+  ([Troubleshooting](docs/TROUBLESHOOTING.md)).
 - ADB switched on at the TV: Settings → Device Preferences → About → press OK on **Build** seven
   times → back → Developer options → **USB debugging** on. If you see a Network or ADB debugging
   toggle, turn that on too.
@@ -175,6 +179,10 @@ puts the stock launcher back if Home does not land on Twilight, instead of writi
 This is the Setup over ADB that Twilight's settings panel points to. Each of these is one adb command,
 run with `tools/tv.py` (for example
 `TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/tv.py '<command>'`). All are optional.
+
+On a TV whose settings have no screensaver picker, the "Ambient screen" row in Twilight's settings
+reads "Off" until the `screensaver_components` command below has been run from the computer, and
+nothing on the TV says so.
 
 | Command | What it enables |
 |---|---|

@@ -639,6 +639,12 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   Set-Location C:\
   subst X: /D  # after the build is finished
   ```
+- **Gradle says "Toolchain installation '…' does not provide the required capabilities:
+  [JAVA_COMPILER]"** when building the launcher. The Java Gradle found is a runtime without a
+  compiler: this happens when `JAVA_HOME` is not set and the system's default Java is a JRE. Point
+  `JAVA_HOME` at a full JDK 17 and `ANDROID_HOME` at the Android SDK, then run
+  `launcher/build-and-install.sh` again (the JDK is the one whose `bin/` has `javac`); the TV is not
+  changed when the build stops here.
 - **Play Protect blocked the launcher** ("unsafe app blocked, built for an older version of Android")
   and `pm install` hung, then failed with `INSTALL_FAILED_VERIFICATION_FAILURE`, while it targeted
   SDK 29. It targets 34 now; if you built an old checkout, rebuild.
