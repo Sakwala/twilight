@@ -170,13 +170,6 @@ object SkyLifeLogic {
     const val ARC_SPAN = 0.88f
     const val ARC_BASE = 0.63f
     const val ARC_RISE = 0.22f
-    /**
-     * What of a body must stay clear of the text, in its own radii: the disc (1) with a pad of [DIM_PAD]. A body whose
-     * padded disc overlaps a text rectangle is at its floor; it is undimmed once it is [DIM_EASE] radii clear of them all.
-     */
-    const val DIM_PAD = 0.25f
-    const val DIM_REACH = 1f + DIM_PAD
-    const val DIM_EASE = 0.5f
 
     /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
     const val RISE_EASE = 0.04
@@ -195,43 +188,6 @@ object SkyLifeLogic {
     const val DAY_MOON_MIN_LIT = 0.02
     /** The sun on the Deep look (a dark evening look) is drawn at this share of its opacity. */
     const val DEEP_SUN = 0.5f
-
-    /**
-     * The home screen's fixed text as tight rectangles (left, top, right, bottom in fractions of the view), measured on the
-     * Vivid screenshot of 2026-12-07 (1920 x 1080, text pixels in px in the comments) with about 0.01 of the view as
-     * padding. Where a value can grow, the side it grows to has an allowance: the clock for four wide digits, the date
-     * for a long weekday and month, the network label leftward for "Ethernet", the temperature for three digits. The
-     * kicker, the large app name and its subtitle change with the focus: [HomeActivity] passes their text's own bounds
-     * (see [zoneDim]'s rects). The free sky between them stays free.
-     */
-    val HOME_TEXT_ZONES = floatArrayOf(
-        0.040f, 0.099f, 0.320f, 0.248f, // clock digits, 98..489 x 118..256
-        0.046f, 0.293f, 0.270f, 0.341f, // date line, 108..409 x 327..357
-        0.765f, 0.086f, 0.858f, 0.121f, // network label with its icon, 1540..1627 x 104..120
-        0.699f, 0.186f, 0.850f, 0.292f, // temperature with its icon, 1362..1592 x 212..304
-        0.749f, 0.284f, 0.956f, 0.353f, // the two weather lines, 1458..1816 x 318..370
-    )
-
-    /** The most text rectangles in px [zoneDim] takes besides the fixed zones: the kicker, the large name, its subtitle. */
-    const val MAX_TEXT_RECTS = 3
-
-    /** Fully dimmed over text the sun's body is drawn at this share of its size. */
-    const val SUN_TEXT_SCALE = 0.85f
-
-    /** The sun's size factor for a text dim [dim] from [zoneDim] with its [floor]: 1 in free sky, [SUN_TEXT_SCALE] at the floor. */
-    fun sunScale(dim: Float, floor: Float): Float {
-        if (floor >= 1f) return 1f
-        val depth = ((1f - dim) / (1f - floor)).coerceIn(0f, 1f)
-        return 1f - (1f - SUN_TEXT_SCALE) * depth
-    }
-
-    /**
-     * The share of its opacity the sun's body keeps for a text dim [dim] with its [floor]: 1 in free sky, 0 at the floor,
-     * linear between. A yellow disc at a lowered opacity over a blue sky reads as a muddy olive disc, so over text the
-     * body goes and the corona alone (in its warm colour, at the floor) remains: a soft warm glow without a disc.
-     */
-    fun sunBodyShare(dim: Float, floor: Float): Float =
-        if (floor >= 1f) 1f else ((dim - floor) / (1f - floor)).coerceIn(0f, 1f)
 
     // ---- the land: two soft ridges the bodies rise from and set behind
 
@@ -421,63 +377,6 @@ object SkyLifeLogic {
     fun mareColors(): IntArray {
         val a = Math.round(MARE_PEAK * 255)
         return intArrayOf((a shl 24) or MARE_RGB, (Math.round(a * 0.6f) shl 24) or MARE_RGB, MARE_RGB)
-    }
-
-    /** Over text the lit part with the fullest halo at most [PEAK_CAP] (the maria only darken; the earthshine is not drawn there). */
-    val MOON_FLOOR: Float = textFloor(LIT_PEAK, haloPeak(1.0))
-
-    /**
-     * Whether the moon's dark disc is drawn: only at [night] and only in free sky (text [dim] from [zoneDim] at 1). Dimmed
-     * over text only the lit part and the glow remain, so a dimmed full moon is a pale disc with its glow, never a grey ball.
-     */
-    fun moonDarkDisc(night: Boolean, dim: Float): Boolean = night && dim >= 1f
-
-    /** Whether the maria are drawn: only in free sky (text [dim] at 1); a dimmed moon is its plain lit part with the halo. */
-    fun mariaShown(dim: Float): Boolean = dim >= 1f
-
-    /**
-     * The least factor for a body whose layers have the peak opacities [alphas] (laid over each other): at that factor
-     * their sum, an upper bound of the composite, is [PEAK_CAP], so white text over it keeps 3:1 as under the clouds.
-     */
-    fun textFloor(vararg alphas: Float): Float {
-        val sum = alphas.sum()
-        return if (sum <= PEAK_CAP) 1f else PEAK_CAP / sum
-    }
-
-    private val NO_RECTS = FloatArray(0)
-
-    /**
-     * The dim factor for a body centred at ([cx], [cy]) px on a [w] x [h] view whose padded disc reaches [reach] px
-     * ([DIM_REACH] radii): [floor] where it overlaps one of [zones] (fractions, from [HOME_TEXT_ZONES]) or one of the first
-     * [rectCount] text rectangles in [rects] (px in the view: left, top, right, bottom), 1 once it is [ease] px clear of
-     * them all, linear between.
-     */
-    fun zoneDim(
-        cx: Float, cy: Float, reach: Float, ease: Float, w: Float, h: Float, zones: FloatArray, floor: Float,
-        rects: FloatArray = NO_RECTS, rectCount: Int = 0,
-    ): Float {
-        var k = 1f
-        var i = 0
-        while (i + 3 < zones.size) {
-            k = minOf(k, rectDim(cx, cy, reach, ease, zones[i] * w, zones[i + 1] * h, zones[i + 2] * w, zones[i + 3] * h, floor))
-            i += 4
-        }
-        for (j in 0 until minOf(rectCount, rects.size / 4)) {
-            val o = j * 4
-            k = minOf(k, rectDim(cx, cy, reach, ease, rects[o], rects[o + 1], rects[o + 2], rects[o + 3], floor))
-        }
-        return k
-    }
-
-    private fun rectDim(cx: Float, cy: Float, reach: Float, ease: Float, l: Float, t: Float, r: Float, b: Float, floor: Float): Float {
-        val dx = maxOf(l - cx, 0f, cx - r)
-        val dy = maxOf(t - cy, 0f, cy - b)
-        val gap = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat() - reach
-        return when {
-            gap <= 0f -> floor
-            gap >= ease -> 1f
-            else -> floor + (1f - floor) * gap / ease
-        }
     }
 
     /**

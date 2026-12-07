@@ -304,102 +304,6 @@ class SkyLifeLogicTest {
         }
     }
 
-    @Test fun textFloorKeepsTheBodyUnderTheCloudCap() {
-        val f = SkyLifeLogic.textFloor(0.96f, 0.28f)
-        assertTrue(f * (0.96f + 0.28f) <= SkyLifeLogic.PEAK_CAP + 1e-6f)
-        // The composite of the dimmed layers never exceeds their dimmed sum.
-        val composite = 1 - (1 - f * 0.96f) * (1 - f * 0.28f)
-        assertTrue(composite <= SkyLifeLogic.PEAK_CAP + 1e-6f)
-        assertEquals(1f, SkyLifeLogic.textFloor(0.1f, 0.1f), 0f)
-    }
-
-    @Test fun bodiesOverTextAreDimmedAndEaseAtTheEdge() {
-        val w = 1920f; val h = 1080f
-        val z = SkyLifeLogic.HOME_TEXT_ZONES
-        // In the middle of the clock zone: the floor.
-        assertEquals(0.3f, SkyLifeLogic.zoneDim(0.15f * w, 0.2f * h, 40f, 40f, w, h, z, 0.3f), 1e-6f)
-        // At the top of the arc in the middle: clear of every zone.
-        assertEquals(1f, SkyLifeLogic.zoneDim(SkyLifeLogic.arcX(0.5) * w, SkyLifeLogic.arcY(1.0) * h, 40f, 40f, w, h, z, 0.3f), 0f)
-        // Half an ease clear of the clock zone's right edge: half way.
-        val x = 0.32f * w + 40f + 20f
-        assertEquals(0.65f, SkyLifeLogic.zoneDim(x, 0.2f * h, 40f, 40f, w, h, z, 0.3f), 1e-4f)
-        // The ambient screen has no zones.
-        assertEquals(1f, SkyLifeLogic.zoneDim(0.15f * w, 0.2f * h, 40f, 40f, w, h, FloatArray(0), 0.3f), 0f)
-    }
-
-    @Test fun aBodyHighOnTheArcIsNotDimmedByTheDateOrTheWeatherLines() {
-        val w = 1920f; val h = 1080f
-        val all = SkyLifeLogic.HOME_TEXT_ZONES
-        val date = all.copyOfRange(4, 8)
-        val weather = all.copyOfRange(16, 20)
-        assertEquals(0.341f, date[3], 0f)
-        assertEquals(0.353f, weather[3], 0f)
-        for (r in listOf(SkyLifeLogic.SUN_SIZE * h, SkyLifeLogic.MOON_SIZE * h)) {
-            val reach = r * SkyLifeLogic.DIM_REACH; val ease = r * SkyLifeLogic.DIM_EASE
-            // At the top of the arc (progress 0.5, height 1): fully undimmed by both.
-            val topX = SkyLifeLogic.arcX(0.5) * w; val topY = SkyLifeLogic.arcY(1.0) * h
-            for (z in listOf(date, weather)) assertEquals(1f, SkyLifeLogic.zoneDim(topX, topY, reach, ease, w, h, z, 0.3f), 0f)
-            // Straight under the date line, the arc's top is more than reach and ease below it.
-            assertTrue("$r", topY - date[3] * h >= reach + ease)
-            // Everywhere along the arc (height = sin(pi * progress)) neither the date line nor the weather lines dim it.
-            for (i in 0..200) {
-                val p = i / 200.0
-                val x = SkyLifeLogic.arcX(p) * w; val y = SkyLifeLogic.arcY(Math.sin(Math.PI * p)) * h
-                for (z in listOf(date, weather)) assertEquals("$r $p", 1f, SkyLifeLogic.zoneDim(x, y, reach, ease, w, h, z, 0.3f), 0f)
-            }
-        }
-        // The moon also clears the weather lines straight under them at the arc's top height.
-        val m = SkyLifeLogic.MOON_SIZE * h
-        assertTrue(SkyLifeLogic.arcY(1.0) * h - weather[3] * h >= m * (SkyLifeLogic.DIM_REACH + SkyLifeLogic.DIM_EASE))
-    }
-
-    @Test fun textZonesAreTightAroundTheText() {
-        val w = 1920f; val h = 1080f
-        val z = SkyLifeLogic.HOME_TEXT_ZONES
-        fun dim(px: Float, py: Float) = SkyLifeLogic.zoneDim(px, py, 0f, 1f, w, h, z, 0.3f)
-        // A point on each text (pixels on the Vivid screenshot of 2026-12-07) is in a zone.
-        val onText = listOf(
-            "clock" to (300f to 190f), "date" to (250f to 342f), "network" to (1590f to 112f), "temperature" to (1520f to 250f),
-            "weather lines" to (1640f to 345f),
-        )
-        for ((name, p) in onText) assertEquals(name, 0.3f, dim(p.first, p.second), 0f)
-        // The gap between the clock and the weather block, and between the date line and "APPS", are free.
-        assertEquals(1f, dim(960f, 190f), 0f)
-        assertEquals(1f, dim(130f, 386f), 0f)
-        // The middle of the sky below the weather and right of the app name is free.
-        assertEquals(1f, dim(1200f, 500f), 0f)
-    }
-
-    @Test fun theHeroTextDimsOnlyAsWideAsItIs() {
-        val w = 1920f; val h = 1080f
-        val z = SkyLifeLogic.HOME_TEXT_ZONES
-        val r = SkyLifeLogic.SUN_SIZE * h
-        // "APPS" and "YouTube" as laid out on the 1920 x 1080 screenshot of 2026-12-07 (px in the sky view).
-        val rects = floatArrayOf(99f, 416f, 164f, 431f, 99f, 483f, 557f, 591f, 0f, 0f, 0f, 0f)
-        fun dim(x: Float, y: Float, n: Int = 2) = SkyLifeLogic.zoneDim(x, y, r * SkyLifeLogic.DIM_REACH, r * SkyLifeLogic.DIM_EASE, w, h, z, 0.3f, rects, n)
-        // The 10:00 sun (x 0.35, y 0.42) is right of "YouTube" and is not dimmed (the old fixed allowance to 0.45 of the width dimmed it).
-        assertEquals(1f, dim(0.35f * w, 0.42f * h), 0f)
-        // Over the name it is at the floor; over "APPS" too.
-        assertEquals(0.3f, dim(300f, 540f), 0f)
-        assertEquals(0.3f, dim(130f, 423f), 0f)
-        // Only the first count rectangles count: the third (empty) one and the rest are ignored.
-        assertEquals(1f, dim(300f, 540f, 0), 0f)
-        assertEquals(1f, SkyLifeLogic.zoneDim(1f, 1f, 0f, 1f, w, h, FloatArray(0), 0.3f, rects, 3), 0f)
-        // Just clear of the name's right edge by reach plus half the ease: half way.
-        val x = 557f + r * SkyLifeLogic.DIM_REACH + r * SkyLifeLogic.DIM_EASE / 2
-        assertEquals(0.65f, dim(x, 540f), 1e-4f)
-    }
-
-    @Test fun theSunShrinksOverTextAndStaysUnderTheCap() {
-        val floor = SkyLifeLogic.textFloor(SkyLifeLogic.BODY_PEAK, SkyLifeLogic.CORONA_PEAK)
-        assertEquals(1f, SkyLifeLogic.sunScale(1f, floor), 0f)
-        assertEquals(SkyLifeLogic.SUN_TEXT_SCALE, SkyLifeLogic.sunScale(floor, floor), 1e-6f)
-        assertTrue(SkyLifeLogic.sunScale((1f + floor) / 2, floor) in SkyLifeLogic.SUN_TEXT_SCALE..1f)
-        assertEquals(1f, SkyLifeLogic.sunScale(1f, 1f), 0f)
-        // Over text the body over its corona stays under the clouds' cap.
-        assertTrue(floor * (SkyLifeLogic.BODY_PEAK + SkyLifeLogic.CORONA_PEAK) <= SkyLifeLogic.PEAK_CAP + 1e-6f)
-    }
-
     @Test fun theMoonsHaloGrowsWithTheLitFraction() {
         assertEquals(2.2f, SkyLifeLogic.haloReach(0.0), 1e-6f)
         assertEquals(4.2f, SkyLifeLogic.haloReach(1.0), 1e-6f)
@@ -429,39 +333,9 @@ class SkyLifeLogicTest {
         assertTrue(SkyLifeLogic.LIT_REACH >= 1f + SkyLifeLogic.LIT_SHIFT * Math.sqrt(2.0))
         val lc = SkyLifeLogic.litColors()
         assertTrue(TileLadder.luminance(lc[0]) > TileLadder.luminance(lc.last()))
-        // Over text the lit part with the fullest halo stays under the clouds' cap.
-        assertTrue(SkyLifeLogic.MOON_FLOOR * (SkyLifeLogic.LIT_PEAK + SkyLifeLogic.haloPeak(1.0)) <= SkyLifeLogic.PEAK_CAP + 1e-6f)
         // By day the moon is washed to about half; the earthshine is faint.
         assertEquals(0.5f, SkyLifeLogic.DAY_MOON, 0.05f)
         assertTrue((SkyLifeLogic.EARTHSHINE ushr 24) <= 0x30)
-    }
-
-    @Test fun aDimmedSunIsAGlowWithoutADisc() {
-        val floor = SkyLifeLogic.textFloor(SkyLifeLogic.BODY_PEAK, SkyLifeLogic.CORONA_PEAK)
-        assertTrue(floor < 1f)
-        // The body: full in free sky, gone at the floor (not at the floor's share), between in the ease.
-        assertEquals(1f, SkyLifeLogic.sunBodyShare(1f, floor), 0f)
-        assertEquals(0f, SkyLifeLogic.sunBodyShare(floor, floor), 0f)
-        assertEquals(0.5f, SkyLifeLogic.sunBodyShare((1f + floor) / 2, floor), 1e-5f)
-        assertEquals(1f, SkyLifeLogic.sunBodyShare(0.2f, 1f), 0f)
-        // Over text the corona stays at the capped strength, warm, and the 3:1 cap holds with the body gone.
-        val over = floor * SkyLifeLogic.CORONA_PEAK + SkyLifeLogic.sunBodyShare(floor, floor) * SkyLifeLogic.BODY_PEAK
-        assertTrue(over > 0f && over <= SkyLifeLogic.PEAK_CAP + 1e-6f)
-        val c = SkyLifeLogic.coronaColors(0f)[0]
-        assertTrue(((c shr 16) and 0xFF) > (c and 0xFF))
-    }
-
-    @Test fun aDimmedMoonHasNoMaria() {
-        assertTrue(SkyLifeLogic.mariaShown(1f))
-        assertTrue(!SkyLifeLogic.mariaShown(0.99f))
-        assertTrue(!SkyLifeLogic.mariaShown(SkyLifeLogic.MOON_FLOOR))
-    }
-
-    @Test fun theMoonOverTextHasNoDarkDisc() {
-        assertTrue(SkyLifeLogic.moonDarkDisc(true, 1f))
-        assertTrue(!SkyLifeLogic.moonDarkDisc(true, 0.99f))
-        assertTrue(!SkyLifeLogic.moonDarkDisc(true, 0.3f))
-        assertTrue(!SkyLifeLogic.moonDarkDisc(false, 1f))
     }
 
     @Test fun withoutAPlaceTheBodiesFollowTheClock() {

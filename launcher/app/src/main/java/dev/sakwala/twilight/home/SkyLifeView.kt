@@ -19,8 +19,8 @@ import dev.sakwala.twilight.weather.WeatherKind
  * night stars twinkling (alpha only), and the sun and the moon on their day's arc (rising on the left, setting on the
  * right; see [SkyLifeLogic.arcX]). The sun shows on the dawn and dusk skies; the moon whenever it is up, in its night form
  * at night and pale by day. Two soft ridges of land stand on the horizon line; the bodies are drawn before them, so
- * they rise from behind the land and set behind it. They are dimmed where they would pass behind the home screen's
- * text. Clouds and rain pass in front of them and of the land. The Dark sky draws nothing.
+ * they rise from behind the land and set behind it. Text never dims them: the text carries its own shadow (see
+ * [SkyText]). Clouds and rain pass in front of them and of the land. The Dark sky draws nothing.
  *
  * One Choreographer frame callback drives the motion. It exists only between [start] and [stop], while the
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
@@ -42,7 +42,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         const val CALM_MS = 100L
         const val MAX_STARS = 12
         const val NANOS = 1_000_000_000.0
-        val NO_ZONES = FloatArray(0)
         const val TWO_PI = 2 * Math.PI
         /** One cloud is three soft ovals: centre offsets and radii as fractions of the cloud's width. */
         val LOBE_DX = floatArrayOf(-0.30f, 0f, 0.32f)
@@ -129,30 +128,21 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val mareX = FloatArray(mareCount)
     private val mareY = FloatArray(mareCount)
     private val mareR = FloatArray(mareCount)
-    private val moonFloor = SkyLifeLogic.MOON_FLOOR
 
     /** The sun in three layers: a wide haze, a corona and the body with a soft edge; radius per size. */
     private var sunR = 0f
     private val hazePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val coronaPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
     private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    /** Over text the body and the corona together at most [SkyLifeLogic.PEAK_CAP]; the haze is too weak to count. */
-    private val sunFloor = SkyLifeLogic.textFloor(SkyLifeLogic.BODY_PEAK, SkyLifeLogic.CORONA_PEAK)
     private var sunDrawR = 0f
     private var hazeR = 0f
     private var coronaR = 0f
-
-    /** The hero text's own bounds in px in this view (see [setTextRects]); copied, never kept by reference. */
-    private val textRects = FloatArray(SkyLifeLogic.MAX_TEXT_RECTS * 4)
-    private var textCount = 0
 
     private var sunBody: SkyBodies.Body? = null
     private var moonBody: SkyBodies.Body? = null
     private var sunShown = false
     private var moonShown = false
     private var moonNight = false
-    private var moonMaria = false
-    private var sunBodyShown = false
     private var sunX = 0f
     private var sunY = 0f
     private var moonX = 0f
@@ -215,20 +205,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (changed) configure() else if (moved) placeBodies()
         if (changed || moved || motionChanged) invalidate()
         update()
-    }
-
-    /**
-     * The home screen's changing text (kicker, large name, subtitle) as the first [count] rectangles of [rects] (px in this
-     * view: left, top, right, bottom). The bodies' dim is recomputed only when they differ from the last ones.
-     */
-    fun setTextRects(rects: FloatArray, count: Int) {
-        val n = minOf(count, SkyLifeLogic.MAX_TEXT_RECTS, rects.size / 4)
-        var same = n == textCount
-        for (i in 0 until n * 4) if (textRects[i] != rects[i]) { same = false; textRects[i] = rects[i] }
-        textCount = n
-        if (same) return
-        placeBodies()
-        invalidate()
     }
 
     /** From the activity's onStart: motion may run. */
@@ -372,7 +348,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
     /**
      * Places the sun and the moon for the current sky, bodies, look and size: their centres, opacities (horizon fade,
-     * day or Deep share, dim over text) and shaders. Called only when one of those changes.
+     * day or Deep share) and shaders. Called only when one of those changes.
      */
     private fun placeBodies() {
         val w = width.toFloat()
@@ -381,8 +357,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         moonShown = false
         if (w <= 0f || h <= 0f || sky == Sky.DARK) return
         val night = sky == Sky.NIGHT
-        val zones = if (calm) NO_ZONES else SkyLifeLogic.HOME_TEXT_ZONES
-        val rects = if (calm) 0 else textCount
 
         val sun = sunBody
         sunR = SkyLifeLogic.SUN_SIZE * minOf(w, h)
@@ -390,9 +364,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.height) * h
             val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
-            val dim = SkyLifeLogic.zoneDim(sunX, sunY, sunR * SkyLifeLogic.DIM_REACH, sunR * SkyLifeLogic.DIM_EASE, w, h, zones, sunFloor, textRects, rects)
-            val k = ease * dim
-            if (k > 0.004f) {
+            if (ease > 0.004f) {
                 sunShown = true
                 val warm = SkyLifeLogic.sunWarmth(sun.height)
                 hazeR = maxOf(w * SkyLifeLogic.HAZE_REACH, sunR * 9f)
@@ -400,12 +372,10 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 hazePaint.alpha = Math.round(255 * ease)
                 coronaR = sunR * SkyLifeLogic.CORONA_REACH
                 coronaPaint.shader = RadialGradient(sunX, sunY, coronaR, SkyLifeLogic.coronaColors(warm), SkyLifeLogic.CORONA_STOPS, Shader.TileMode.CLAMP)
-                coronaPaint.alpha = Math.round(255 * k)
-                // Towards text the body shrinks a little and fades out entirely; the corona alone stays, at the floor.
-                sunDrawR = sunR * SkyLifeLogic.BODY_REACH * SkyLifeLogic.sunScale(dim, sunFloor)
+                coronaPaint.alpha = Math.round(255 * ease)
+                sunDrawR = sunR * SkyLifeLogic.BODY_REACH
                 sunPaint.shader = RadialGradient(sunX, sunY, sunDrawR, SkyLifeLogic.bodyColors(warm), SkyLifeLogic.BODY_STOPS, Shader.TileMode.CLAMP)
-                sunPaint.alpha = Math.round(255 * ease * SkyLifeLogic.sunBodyShare(dim, sunFloor))
-                sunBodyShown = sunPaint.alpha > 0
+                sunPaint.alpha = Math.round(255 * ease)
             }
         }
 
@@ -415,13 +385,11 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.height) * h
-            val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * SkyLifeLogic.DIM_REACH, moonR * SkyLifeLogic.DIM_EASE, w, h, zones, moonFloor, textRects, rects)
             // By day the whole moon is washed to about half strength.
-            val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
+            val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON)
             if (k > 0.004f) {
                 moonShown = true
-                moonNight = SkyLifeLogic.moonDarkDisc(night, dim)
-                moonMaria = SkyLifeLogic.mariaShown(dim)
+                moonNight = night
                 haloR = moonR * SkyLifeLogic.haloReach(lit)
                 moonGlowPaint.shader = RadialGradient(moonX, moonY, haloR, SkyLifeLogic.haloColors(lit), SkyLifeLogic.haloStops(lit), Shader.TileMode.CLAMP)
                 moonGlowPaint.alpha = Math.round(255 * k)
@@ -488,17 +456,14 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (sunShown) {
             canvas.drawCircle(sunX, sunY, hazeR, hazePaint)
             canvas.drawCircle(sunX, sunY, coronaR, coronaPaint)
-            if (sunBodyShown) canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
+            canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
         }
         if (moonShown) {
             canvas.drawCircle(moonX, moonY, haloR, moonGlowPaint)
-            // The earthshine only by night in free sky; by day, and by night over text, the lit part and the halo alone.
+            // The earthshine only by night; by day the lit part and the halo alone.
             if (moonNight) canvas.drawCircle(moonX, moonY, moonR, moonDarkPaint)
             if (moonLit) {
                 canvas.drawPath(moonPath, moonLitPaint)
-            }
-            // The maria only in free sky; dimmed over text the lit part stays plain.
-            if (moonLit && moonMaria) {
                 canvas.save()
                 canvas.clipPath(moonPath)
                 for (i in 0 until mareCount) canvas.drawCircle(mareX[i], mareY[i], mareR[i], marePaints[i])
