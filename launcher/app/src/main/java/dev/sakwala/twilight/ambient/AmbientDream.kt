@@ -14,6 +14,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import dev.sakwala.twilight.R
 import dev.sakwala.twilight.home.DesignContext
+import dev.sakwala.twilight.home.SkyChoice
 import dev.sakwala.twilight.home.SkyDrawable
 import dev.sakwala.twilight.home.SkyLifeLogic
 import dev.sakwala.twilight.home.SkyLifeView
@@ -238,8 +239,10 @@ class AmbientDream : DreamService() {
         val phase = SkyLifeLogic.moonPhase(atMs)
         val place = PlaceStore.saved(this)
         val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
-        s.mix = SkyLogic.mixFor(prefs.get(), SkyLogic.sunState(atMs, minute, place?.lat, place?.lon))
-        life?.set(s.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, prefs.motion())
+        val choice = prefs.get()
+        val sunState = SkyLogic.sunState(atMs, minute, place?.lat, place?.lon)
+        s.mix = SkyLogic.mixFor(choice, sunState)
+        life?.set(s.mix, sunState.takeIf { choice == SkyChoice.AUTO }, fresh?.kind, fresh?.cloudPct, phase, sun, moon, prefs.motion())
     }
 
     /** Shifts the block, anchored in the bottom right corner, to this minute's place in its small drift box (translation only: no new layout pass). */

@@ -17,8 +17,9 @@ import dev.sakwala.twilight.weather.WeatherKind
 /**
  * The living layer between the sky and the content: soft clouds drifting sideways, thin rain streaks, the
  * night stars twinkling (alpha only), and the sun and the moon on their day's arc (rising on the left, setting on the
- * right; see [SkyLifeLogic.arcX]). The sun shows on the dawn and dusk skies; the moon whenever it is up, in its night form
- * at night and pale by day. Two soft ridges of land stand on the horizon line; the bodies are drawn before them, so
+ * right; see [SkyLifeLogic.arcX]). The sun shows whenever it is up and any day sky shows; the moon whenever it is up, in
+ * its night form by the night share and pale by day. On Auto the sky is a mix of two skies ([SkyLogic.SkyMix]): the
+ * stars, the clouds' colours, the ridges and the moon follow it. Two soft ridges of land stand on the horizon line; the bodies are drawn before them, so
  * they rise from behind the land and set behind it. Text never dims them: the text carries its own shadow (see
  * [SkyText]). Clouds and rain pass in front of them and of the land. The Dark sky draws nothing.
  *
@@ -60,6 +61,12 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val rainSpeed = res.getDimension(R.dimen.life_rain_speed)
 
     private var sky = Sky.DARK
+    /** The skies behind this view (see [SkyDrawable.mix]); [sky] is its first. */
+    private var mix = SkyLogic.SkyMix.plain(Sky.DARK)
+    /** How much of the sky is Night: the stars' opacity, the clouds' night colour, the moon's night form. */
+    private var nightShare = 0f
+    /** The sun for the golden glow; null on a fixed sky choice. */
+    private var glowSun: SkyLogic.SunState? = null
     private var kind: WeatherKind? = null
     private var cloudPct: Int? = null
     private var phase = -1.0
@@ -188,16 +195,23 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     }
 
     /**
-     * What to show: the sky, the weather (null when unknown or stale), the moon's [phase], the [sun] and the [moon] on their
-     * arc (null while below the horizon) and whether things move.
+     * What to show: the sky [mix], the sun's state for the golden glow ([glowSun], null on a fixed choice), the weather
+     * (null when unknown or stale), the moon's [phase], the [sun] and the [moon] on their arc (null while below the horizon)
+     * and whether things move.
      */
-    fun set(sky: Sky, kind: WeatherKind?, cloudPct: Int?, phase: Double, sun: SkyBodies.Body?, moon: SkyBodies.Body?, motion: Boolean) {
-        val changed = sky != this.sky || kind != this.kind || cloudPct != this.cloudPct || Math.abs(phase - this.phase) > 0.001
+    fun set(
+        mix: SkyLogic.SkyMix, glowSun: SkyLogic.SunState?, kind: WeatherKind?, cloudPct: Int?, phase: Double,
+        sun: SkyBodies.Body?, moon: SkyBodies.Body?, motion: Boolean,
+    ) {
+        val changed = mix != this.mix || glowSun != this.glowSun || kind != this.kind || cloudPct != this.cloudPct || Math.abs(phase - this.phase) > 0.001
         val moved = sun != sunBody || moon != moonBody
         sunBody = sun
         moonBody = moon
         val motionChanged = motion != this.motion
-        this.sky = sky
+        this.mix = mix
+        this.sky = mix.from
+        this.nightShare = mix.nightShare
+        this.glowSun = glowSun
         this.kind = kind
         this.cloudPct = cloudPct
         this.phase = phase
@@ -239,7 +253,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         configure()
     }
 
-    private fun moving(): Boolean = sky != Sky.DARK && (clouds > 0 || streaks > 0 || (sky == Sky.NIGHT && starCount > 0))
+    private fun moving(): Boolean = sky != Sky.DARK && (clouds > 0 || streaks > 0 || (nightShare > 0f && starCount > 0))
 
     /** Starts or removes the one frame callback so it exists exactly while something is to move on screen. */
     private fun update() {
@@ -275,7 +289,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val h = height.toFloat()
         if (w <= 0f || h <= 0f || dark) return
         val rnd = java.util.Random(11L)
-        val night = sky == Sky.NIGHT
+        val night = nightShare > 0f
 
         val fog = kind == WeatherKind.FOG
         flat = if (fog) 0.22f else 0.4f
@@ -285,10 +299,14 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             cloudY[i] = h * (if (fog) 0.30f + rnd.nextFloat() * 0.35f else 0.06f + rnd.nextFloat() * 0.30f)
             cloudV[i] = cloudSpeed * (0.6f + rnd.nextFloat() * 0.8f)
         }
-        val cc = res.getColor(if (night) R.color.life_cloud_night else R.color.life_cloud_day, null)
         puffs = look.steps != null
-        cloudPaint.shader = if (clouds == 0) null else
-            RadialGradient(0f, 0f, 1f, SkyLifeLogic.cloudColors(cc, look, night), SkyLifeLogic.cloudStops(look), Shader.TileMode.CLAMP)
+        // Day and night cloud colours blended by the night share.
+        cloudPaint.shader = if (clouds == 0) null else {
+            val dayC = SkyLifeLogic.cloudColors(res.getColor(R.color.life_cloud_day, null), look, false)
+            val nightC = SkyLifeLogic.cloudColors(res.getColor(R.color.life_cloud_night, null), look, true)
+            val cs = IntArray(dayC.size) { SkyLifeLogic.lerpArgb(dayC[it], nightC[it], nightShare) }
+            RadialGradient(0f, 0f, 1f, cs, SkyLifeLogic.cloudStops(look), Shader.TileMode.CLAMP)
+        }
 
         val fall = SkyLifeLogic.rainSpeed(kind)
         for (i in 0 until streaks) {
@@ -313,14 +331,13 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             ridge(farPath, SkyLifeLogic.RIDGE_FAR, w, h)
             ridge(nearPath, SkyLifeLogic.RIDGE_NEAR, w, h)
         }
-        // The land takes the sky's own colour at the horizon line, darkened (more at night, on Deep and when calm).
-        val horizon = SkyLifeLogic.colorAt(
-            SkyLook.stops(SkyDrawable.baseColors(res, sky), SkyDrawable.baseStops(sky), look), SkyDrawable.baseStops(sky), SkyLifeLogic.ARC_BASE,
-        )
+        // The land takes the sky's own colour at the horizon line, darkened (more at night, on Deep and when calm); in a
+        // mix the two skies' ridge colours are blended by t.
         // Each ridge from its crest colour at its highest point to a little darker at the view's foot; rebuilt only when
         // the size or a colour changes.
-        val far = SkyLifeLogic.ridgeColor(horizon, night, look, false, calm)
-        val near = SkyLifeLogic.ridgeColor(horizon, night, look, true, calm)
+        val t = if (mix.to == mix.from) 0f else mix.t
+        val far = SkyLifeLogic.lerpArgb(crest(mix.from, false), crest(mix.to, false), t)
+        val near = SkyLifeLogic.lerpArgb(crest(mix.from, true), crest(mix.to, true), t)
         if (far != farCrest || near != nearCrest || h != landH || farPaint.shader == null) {
             farCrest = far
             nearCrest = near
@@ -330,6 +347,13 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         }
 
         placeBodies()
+    }
+
+    /** The [near] or far ridge's crest colour on the plain sky [s]. */
+    private fun crest(s: Sky, near: Boolean): Int {
+        val stops = SkyDrawable.baseStops(s)
+        val horizon = SkyLifeLogic.colorAt(SkyLook.stops(SkyDrawable.baseColors(res, s), stops, look), stops, SkyLifeLogic.ARC_BASE)
+        return SkyLifeLogic.ridgeColor(horizon, s == Sky.NIGHT, look, near, calm)
     }
 
     /** [path] as the ridge [r] (see [SkyLifeLogic.RIDGE_FAR]) on a [w] x [h] view, filled down to the foot. */
@@ -356,11 +380,12 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         sunShown = false
         moonShown = false
         if (w <= 0f || h <= 0f || sky == Sky.DARK) return
-        val night = sky == Sky.NIGHT
+        val night = nightShare > 0f
 
         val sun = sunBody
         sunR = SkyLifeLogic.SUN_SIZE * minOf(w, h)
-        if (!night && sun != null) {
+        // The sun whenever it is up and any day sky shows (a plain Night choice keeps it hidden).
+        if (nightShare < 1f && sun != null) {
             sunX = SkyLifeLogic.arcX(sun.progress) * w
             sunY = SkyLifeLogic.arcY(sun.progress) * h
             val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
@@ -385,8 +410,10 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.progress) * h
-            // By day the whole moon is washed to about half strength.
-            val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON)
+            // By day the whole moon is washed to about half strength; in a mix it moves between the two by the night
+            // share, and a moon too thin for the day fades out with the night.
+            val share = if (lit >= SkyLifeLogic.DAY_MOON_MIN_LIT) SkyLifeLogic.DAY_MOON + (1f - SkyLifeLogic.DAY_MOON) * nightShare else nightShare
+            val k = SkyLifeLogic.riseEase(moon.height) * share
             if (k > 0.004f) {
                 moonShown = true
                 moonNight = night
@@ -394,7 +421,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 moonGlowPaint.shader = RadialGradient(moonX, moonY, haloR, SkyLifeLogic.haloColors(lit), SkyLifeLogic.haloStops(lit), Shader.TileMode.CLAMP)
                 moonGlowPaint.alpha = Math.round(255 * k)
                 moonDarkPaint.color = SkyLifeLogic.EARTHSHINE
-                moonDarkPaint.alpha = Math.round((SkyLifeLogic.EARTHSHINE ushr 24) * k)
+                // The earthshine by the night share.
+                moonDarkPaint.alpha = Math.round((SkyLifeLogic.EARTHSHINE ushr 24) * k * nightShare)
                 val shift = SkyLifeLogic.LIT_SHIFT * moonR
                 moonLitPaint.shader = RadialGradient(
                     moonX - shift, moonY - shift, moonR * SkyLifeLogic.LIT_REACH,
@@ -443,13 +471,13 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        if (sky == Sky.NIGHT) {
+        if (nightShare > 0f) {
             for (i in 0 until starCount) {
                 // Only above the far ridge's crest.
                 if (starY[i] / 100f >= SkyLifeLogic.RIDGE_TOP) continue
                 val k = 0.6 + 0.4 * Math.sin(TWO_PI * t / starPeriod[i] + starOffset[i])
                 val p = starPaints[i]
-                p.alpha = (255 * k).toInt()
+                p.alpha = (255 * k * nightShare).toInt()
                 canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
             }
         }

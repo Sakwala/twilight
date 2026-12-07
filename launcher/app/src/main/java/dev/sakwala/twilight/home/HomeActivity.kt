@@ -621,8 +621,10 @@ class HomeActivity : Activity() {
         val place = PlaceStore.saved(this)
         val (sun, moon) = SkyLifeLogic.bodies(atMs, minute, phase, place?.lat, place?.lon)
         // Auto mixes two skies by the sun's altitude (SkyLogic.mix); the fixed choices are their plain sky.
-        sky.mix = SkyLogic.mixFor(skyPrefs.get(), SkyLogic.sunState(atMs, minute, place?.lat, place?.lon))
-        life.set(sky.sky, fresh?.kind, fresh?.cloudPct, phase, sun, moon, skyPrefs.motion())
+        val choice = skyPrefs.get()
+        val sunState = SkyLogic.sunState(atMs, minute, place?.lat, place?.lon)
+        sky.mix = SkyLogic.mixFor(choice, sunState)
+        life.set(sky.mix, sunState.takeIf { choice == SkyChoice.AUTO }, fresh?.kind, fresh?.cloudPct, phase, sun, moon, skyPrefs.motion())
     }
 
     /** Applies the saved glow strength and accent to the views that wear them. */
