@@ -20,16 +20,16 @@ It comes with tools that switch off a TV's preinstalled apps, and undo that.
   <tr>
     <td width="33%"><img src="docs/screenshots/tile-menu.png" alt="The menu on an app tile: Play, Move left, Move right, Remove from home, Close and App info"></td>
     <td width="33%"><img src="docs/screenshots/all-apps.png" alt="All apps: a grid of every installed app as coloured tiles with their names"></td>
-    <td width="33%"><img src="docs/screenshots/settings.png" alt="Twilight's settings panel: Sky, Glow, Accent, Motion, Now playing, Ambient photos, Ambient screen, Ambient screen after, Location and TV settings"></td>
+    <td width="33%"><img src="docs/screenshots/settings.png" alt="Twilight's settings panel: Sky, Look, Glow, Accent, Motion, Now playing, Ambient photos, Ambient screen, Ambient screen after, Location and TV settings"></td>
   </tr>
   <tr>
     <td>The tile menu. Close appears only on a privileged system install, not on an ordinary one.</td>
     <td>All apps, every app on the TV in one grid.</td>
-    <td>The settings panel: sky, colours, motion, ambient screen, location.</td>
+    <td>The settings panel: sky, look (Deep, Bright or Vivid), colours, motion, ambient screen, location.</td>
   </tr>
 </table>
 
-All four pictures were taken on a 1920x1080 Android 14 TV running the published build.
+All four pictures are screenshots from a 1920x1080 Android 14 TV running the published build, in the default Vivid look. A screenshot shows what Twilight draws; a TV's own picture mode usually makes it brighter still.
 
 ## Quick start
 
