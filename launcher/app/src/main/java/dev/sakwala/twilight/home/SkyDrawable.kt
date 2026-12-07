@@ -15,6 +15,8 @@ import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import dev.sakwala.twilight.R
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * The home screen's sky: a vertical gradient, one large radial glow and a few soft stars, per [Sky].
@@ -57,7 +59,8 @@ class SkyDrawable(context: Context) : Drawable() {
     private val main = Handler(Looper.getMainLooper())
     private val rasters = arrayOfNulls<Bitmap>(2)
     private val rasterSkies = arrayOfNulls<Sky>(2)
-    private var rasterJob = 0
+    /** Renders queued or running, and the ones still wanted (see [SkyRenders]). */
+    private val renders = SkyRenders()
 
     /** True when [SkyLifeView] draws (and twinkles) the night stars, so this drawable leaves them out. */
     var nightStarsElsewhere = false
@@ -97,10 +100,7 @@ class SkyDrawable(context: Context) : Drawable() {
         horizonShift = shift
         specs.remove(Sky.TWILIGHT)
         specs.remove(Sky.GOLDEN)
-        for (i in 0..1) if (rasterSkies[i] == Sky.TWILIGHT || rasterSkies[i] == Sky.GOLDEN) {
-            rasters[i] = null
-            rasterSkies[i] = null
-        }
+        for (i in 0..1) if (rasterSkies[i] == Sky.TWILIGHT || rasterSkies[i] == Sky.GOLDEN) dropSlot(i)
         if (needed(Sky.TWILIGHT) || needed(Sky.GOLDEN)) {
             rebuild()
             invalidateSelf()
@@ -113,8 +113,7 @@ class SkyDrawable(context: Context) : Drawable() {
             if (field == value) return
             field = value
             specs.clear()
-            rasters.fill(null)
-            rasterSkies.fill(null)
+            for (i in 0..1) dropSlot(i)
             rebuild()
             invalidateSelf()
         }
@@ -162,7 +161,10 @@ class SkyDrawable(context: Context) : Drawable() {
 
     private fun rebuild() {
         val b = bounds
-        if (b.isEmpty) return
+        if (b.isEmpty) {
+            renders.wanted = emptySet()
+            return
+        }
         val m = mix
         for (i in 0..1) {
             val s = if (i == 0) m.from else m.to
@@ -175,14 +177,25 @@ class SkyDrawable(context: Context) : Drawable() {
         for (i in 0..1) {
             val s = rasterSkies[i]
             val r = rasters[i]
-            if (s == null || !needed(s) || r == null || r.width != half(b.width()) || r.height != half(b.height())) {
-                rasters[i] = null
-                rasterSkies[i] = null
-            }
+            if (s == null || !needed(s) || r == null || r.width != half(b.width()) || r.height != half(b.height())) dropSlot(i)
         }
-        val job = ++rasterJob
-        startRaster(job, m.from, b.width(), b.height())
-        if (m.to != m.from) startRaster(job, m.to, b.width(), b.height())
+        renders.wanted = SkyRenders.wantedFor(m.from, m.to, half(b.width()), half(b.height()), look, horizonShift)
+        startRaster(m.from, b.width(), b.height())
+        if (m.to != m.from) startRaster(m.to, b.width(), b.height())
+    }
+
+    /**
+     * Empties slot [i]. Its bitmap is recycled on the next main-thread turn: the slot no longer holds it, so no later
+     * [draw] reaches it, and a frame already recorded keeps its own reference to the pixels.
+     */
+    private fun dropSlot(i: Int) {
+        val old = rasters[i]
+        rasters[i] = null
+        rasterSkies[i] = null
+        if (old != null) {
+            invalidateSelf()
+            main.post { old.recycle() }
+        }
     }
 
     /** True when the current mix draws [s]. */
@@ -197,14 +210,18 @@ class SkyDrawable(context: Context) : Drawable() {
         return null
     }
 
-    private fun startRaster(job: Int, forSky: Sky, w: Int, h: Int) {
+    private fun startRaster(forSky: Sky, w: Int, h: Int) {
         if (forSky == Sky.DARK || rasterFor(forSky, w, h) != null) return
         val sp = spec(forSky)
         val box = sp.glowBox
         val rw = half(w)
         val rh = half(h)
-        Thread {
-            val bmp = try {
+        val key = SkyRenders.Key(forSky, rw, rh, look, SkyRenders.shiftFor(forSky, horizonShift))
+        if (!renders.tryQueue(key)) return
+        renderer.execute {
+            // A job no longer wanted by the time it runs allocates nothing.
+            val skipped = !renders.isWanted(key)
+            val bmp = if (skipped) null else try {
                 val px = SkyRaster.render(
                     rw, rh, sp.bg, sp.bgStops, sp.glow, sp.glowStops,
                     (box?.get(0) ?: 0f) * rw, (box?.get(1) ?: 0f) * rh, (box?.get(2) ?: 0f) * rw, (box?.get(3) ?: 0f) * rh,
@@ -214,16 +231,27 @@ class SkyDrawable(context: Context) : Drawable() {
                 null
             }
             main.post {
-                val b = bounds
-                if (bmp != null && job == rasterJob && needed(forSky) && bmp.width == half(b.width()) && bmp.height == half(b.height())) {
-                    // A free slot: empty, or holding a sky the mix no longer draws.
-                    val i = if (rasterSkies[0] == null || !needed(rasterSkies[0]!!)) 0 else 1
-                    rasters[i] = bmp
-                    rasterSkies[i] = forSky
-                    invalidateSelf()
+                when (renders.finish(key, rendered = bmp != null, skipped = skipped, ready = rasterFor(forSky, w, h) != null)) {
+                    SkyRenders.Outcome.STORE -> store(bmp!!, forSky)
+                    // Never stored in a slot, so never drawn.
+                    SkyRenders.Outcome.RECYCLE -> bmp!!.recycle()
+                    // Skipped, then wanted again while it still counted as queued: queue it now.
+                    SkyRenders.Outcome.REQUEUE -> startRaster(forSky, w, h)
+                    SkyRenders.Outcome.NOTHING -> {}
                 }
             }
-        }.apply { name = "twilight-sky"; priority = Thread.MIN_PRIORITY }.start()
+        }
+    }
+
+    /** Puts [bmp] of [forSky] in a free slot; the bitmap it replaces is recycled on the next main-thread turn. */
+    private fun store(bmp: Bitmap, forSky: Sky) {
+        // A free slot: empty, or holding a sky the mix no longer draws.
+        val i = if (rasterSkies[0] == null || !needed(rasterSkies[0]!!)) 0 else 1
+        val old = rasters[i]
+        rasters[i] = bmp
+        rasterSkies[i] = forSky
+        invalidateSelf()
+        if (old != null) main.post { old.recycle() }
     }
 
     override fun draw(canvas: Canvas) {
@@ -282,6 +310,14 @@ class SkyDrawable(context: Context) : Drawable() {
     internal companion object {
         /** The twilight and golden-hour bitmaps are rendered again only for a horizon move larger than this share of the height. */
         const val HORIZON_STEP = 0.01f
+
+        /**
+         * One render at a time for the whole process, on a low-priority daemon thread. A Drawable has no release or
+         * detach hook to shut a per-drawable executor down, so the home screen and the ambient screen share this one.
+         */
+        private val renderer: ExecutorService by lazy {
+            Executors.newSingleThreadExecutor { r -> Thread(r, "twilight-sky").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+        }
 
         /** A sky bitmap's side for a bounds side of [n] pixels: half, at least 1. */
         fun half(n: Int): Int = maxOf(1, n / 2)
