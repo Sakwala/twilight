@@ -56,10 +56,10 @@
 
     <dimen name="app_tile_width">120dp</dimen>
     <dimen name="app_tile_height">120dp</dimen>
-    <dimen name="app_tile_width_focused">300dp</dimen>
+    <dimen name="app_tile_width_focused">220dp</dimen>
     <dimen name="app_tile_height_focused">132dp</dimen>
-    <dimen name="app_tile_radius">28dp</dimen>
-    <dimen name="app_tile_radius_focused">32dp</dimen>
+    <dimen name="app_tile_radius">14dp</dimen>
+    <dimen name="app_tile_radius_focused">16dp</dimen>
     <dimen name="app_tile_gap">16dp</dimen>
     <dimen name="app_tile_icon">46dp</dimen>
     <dimen name="app_tile_icon_focused">64dp</dimen>
