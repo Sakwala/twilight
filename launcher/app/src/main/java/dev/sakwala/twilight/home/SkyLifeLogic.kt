@@ -345,6 +345,57 @@ object SkyLifeLogic {
     /** The body's colours at [BODY_STOPS] for a [warmth]. */
     fun bodyColors(warmth: Float): IntArray = layer(BODY_HIGH, BODY_LOW, BODY_ALPHA, warmth)
 
+    // ---- the moon: a halo, the earthshine, the lit part shaded with a few soft maria
+
+    /** The moon's radius as a share of the view's smaller side. */
+    const val MOON_SIZE = 0.032f
+    /** The halo's colour; it reaches [haloReach] moon radii at the opacity [haloPeak], both growing with the lit fraction. */
+    const val HALO_RGB = 0xCBE0FF
+    fun haloReach(lit: Double): Float = (2.2 + 2.0 * lit.coerceIn(0.0, 1.0)).toFloat()
+    fun haloPeak(lit: Double): Float = (0.12 + 0.18 * lit.coerceIn(0.0, 1.0)).toFloat()
+
+    /** The halo's stops for [lit]: its peak from the centre to 0.8 radii (under the disc), then falling to nothing. */
+    fun haloStops(lit: Double): FloatArray = floatArrayOf(0f, 0.8f / haloReach(lit), 1f)
+
+    /** The halo's colours at [haloStops]. */
+    fun haloColors(lit: Double): IntArray {
+        val a = Math.round(haloPeak(lit) * 255) shl 24
+        return intArrayOf(a or HALO_RGB, a or HALO_RGB, HALO_RGB)
+    }
+
+    /** The unlit side by night: a faint grey-blue disc (earthshine). By day there is none. */
+    const val EARTHSHINE = 0x2994A3B8
+
+    /**
+     * The lit part: silver-ivory, brightest towards the upper left. Its gradient is centred [LIT_SHIFT] moon radii up and
+     * left of the moon's centre and reaches [LIT_REACH] radii (to the far edge), at [LIT_STOPS] the colours [litColors].
+     */
+    const val LIT_PEAK = 0.93f
+    const val LIT_SHIFT = 0.25f
+    const val LIT_REACH = 1.36f
+    val LIT_STOPS = floatArrayOf(0f, 0.7f, 1f)
+    private val LIT_RGB = intArrayOf(0xF8FAFC, 0xE2E8F0, 0xCBD5E1)
+    fun litColors(): IntArray = IntArray(LIT_RGB.size) { (Math.round(LIT_PEAK * 255) shl 24) or LIT_RGB[it] }
+
+    /** The maria: soft dark patches on the lit part (centre x, y and radius in moon radii, y downwards), clipped to it. */
+    val MARIA = floatArrayOf(
+        -0.32f, -0.22f, 0.30f,
+        0.08f, -0.38f, 0.24f,
+        0.22f, 0.12f, 0.32f,
+        -0.18f, 0.36f, 0.22f,
+        0.50f, -0.08f, 0.16f,
+    )
+    const val MARE_RGB = 0x7F8BA0
+    const val MARE_PEAK = 0.24f
+    val MARE_STOPS = floatArrayOf(0f, 0.55f, 1f)
+    fun mareColors(): IntArray {
+        val a = Math.round(MARE_PEAK * 255)
+        return intArrayOf((a shl 24) or MARE_RGB, (Math.round(a * 0.6f) shl 24) or MARE_RGB, MARE_RGB)
+    }
+
+    /** Over text the lit part with the fullest halo at most [PEAK_CAP] (the maria only darken; the earthshine is not drawn there). */
+    val MOON_FLOOR: Float = textFloor(LIT_PEAK, haloPeak(1.0))
+
     /**
      * Whether the moon's dark disc is drawn: only at [night] and only in free sky (text [dim] from [zoneDim] at 1). Dimmed
      * over text only the lit part and the glow remain, so a dimmed full moon is a pale disc with its glow, never a grey ball.

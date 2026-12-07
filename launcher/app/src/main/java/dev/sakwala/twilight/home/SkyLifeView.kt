@@ -25,7 +25,7 @@ import dev.sakwala.twilight.weather.WeatherKind
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
  * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes on Deep or 6 puffs on
- * Bright and Vivid, 7 stars, 3 for the sun, 3 for the moon, 2 ridges, one drawLines for up to 16 streaks). The bodies' positions
+ * Bright and Vivid, 7 stars, 3 for the sun, up to 8 for the moon (halo, earthshine, lit part, 5 maria), 2 ridges, one drawLines for up to 16 streaks). The bodies' positions
  * change only through [set] (on the minute tick and on a settings change), never per frame.
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -41,7 +41,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         const val CALM_MS = 100L
         const val MAX_STARS = 12
         const val NANOS = 1_000_000_000.0
-        const val MOON_GLOW = 3.2f
         /** The sun's body with the brightest of its corona, in sun radii: what must stay clear of the text. */
         const val SUN_CORE_REACH = 1.5f
         /** The moon's disc with the brightest of its glow, in moon radii: what must stay clear of the text. */
@@ -59,7 +58,6 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val res = context.resources
     private val unit = res.getDimension(R.dimen.star_unit)
     private val starColor = res.getColor(R.color.sky_star, null) and 0x00FFFFFF
-    private val moonR = res.getDimension(R.dimen.life_moon_radius)
     private val cloudW = res.getDimension(R.dimen.life_cloud_width)
     private val cloudSpeed = res.getDimension(R.dimen.life_cloud_speed)
     private val rainLen = res.getDimension(R.dimen.life_rain_length)
@@ -119,14 +117,18 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val moonPath = Path()
     private val moonBox = RectF()
     private var moonLit = false
-    private val moonLitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = res.getColor(R.color.life_moon_lit, null) }
-    private val moonDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = res.getColor(R.color.life_moon_dark, null) }
+    /** The moon: a halo, the earthshine disc by night, the shaded lit part and its maria; radius per size. */
+    private var moonR = 0f
+    private var haloR = 0f
+    private val moonLitPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val moonDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val moonGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-    private val moonLitA = res.getColor(R.color.life_moon_lit, null) ushr 24
-    private val moonDarkA = res.getColor(R.color.life_moon_dark, null) ushr 24
-    private val moonGlowColor = res.getColor(R.color.life_moon_glow, null)
-    /** The moon's lit part and glow over text: at most [SkyLifeLogic.PEAK_CAP] together. */
-    private val moonFloor = SkyLifeLogic.textFloor(moonLitA / 255f, (moonGlowColor ushr 24) / 255f)
+    private val mareCount = SkyLifeLogic.MARIA.size / 3
+    private val marePaints = Array(mareCount) { Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG) }
+    private val mareX = FloatArray(mareCount)
+    private val mareY = FloatArray(mareCount)
+    private val mareR = FloatArray(mareCount)
+    private val moonFloor = SkyLifeLogic.MOON_FLOOR
 
     /** The sun in three layers: a wide haze, a corona and the body with a soft edge; radius per size. */
     private var sunR = 0f
@@ -377,18 +379,35 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
         val moon = moonBody
         val lit = SkyLifeLogic.litFraction(phase)
+        moonR = SkyLifeLogic.MOON_SIZE * minOf(w, h)
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.height) * h
             val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * MOON_REACH, moonR, w, h, zones, moonFloor)
+            // By day the whole moon is washed to about half strength.
             val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
             if (k > 0.004f) {
                 moonShown = true
                 moonNight = SkyLifeLogic.moonDarkDisc(night, dim)
-                moonGlowPaint.shader = RadialGradient(moonX, moonY, moonR * MOON_GLOW, moonGlowColor, moonGlowColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
+                haloR = moonR * SkyLifeLogic.haloReach(lit)
+                moonGlowPaint.shader = RadialGradient(moonX, moonY, haloR, SkyLifeLogic.haloColors(lit), SkyLifeLogic.haloStops(lit), Shader.TileMode.CLAMP)
                 moonGlowPaint.alpha = Math.round(255 * k)
-                moonDarkPaint.alpha = Math.round(moonDarkA * k)
-                moonLitPaint.alpha = Math.round(moonLitA * k)
+                moonDarkPaint.color = SkyLifeLogic.EARTHSHINE
+                moonDarkPaint.alpha = Math.round((SkyLifeLogic.EARTHSHINE ushr 24) * k)
+                val shift = SkyLifeLogic.LIT_SHIFT * moonR
+                moonLitPaint.shader = RadialGradient(
+                    moonX - shift, moonY - shift, moonR * SkyLifeLogic.LIT_REACH,
+                    SkyLifeLogic.litColors(), SkyLifeLogic.LIT_STOPS, Shader.TileMode.CLAMP,
+                )
+                moonLitPaint.alpha = Math.round(255 * k)
+                val mare = SkyLifeLogic.mareColors()
+                for (i in 0 until mareCount) {
+                    mareX[i] = moonX + SkyLifeLogic.MARIA[i * 3] * moonR
+                    mareY[i] = moonY + SkyLifeLogic.MARIA[i * 3 + 1] * moonR
+                    mareR[i] = SkyLifeLogic.MARIA[i * 3 + 2] * moonR
+                    marePaints[i].shader = RadialGradient(mareX[i], mareY[i], mareR[i], mare, SkyLifeLogic.MARE_STOPS, Shader.TileMode.CLAMP)
+                    marePaints[i].alpha = Math.round(255 * k)
+                }
                 buildMoon(moonX, moonY, moonR)
             }
         }
@@ -439,10 +458,16 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
         }
         if (moonShown) {
-            canvas.drawCircle(moonX, moonY, moonR * MOON_GLOW, moonGlowPaint)
-            // By day, and by night over text, only the lit part and a faint glow: no dark disc.
+            canvas.drawCircle(moonX, moonY, haloR, moonGlowPaint)
+            // The earthshine only by night in free sky; by day, and by night over text, the lit part and the halo alone.
             if (moonNight) canvas.drawCircle(moonX, moonY, moonR, moonDarkPaint)
-            if (moonLit) canvas.drawPath(moonPath, moonLitPaint)
+            if (moonLit) {
+                canvas.drawPath(moonPath, moonLitPaint)
+                canvas.save()
+                canvas.clipPath(moonPath)
+                for (i in 0 until mareCount) canvas.drawCircle(mareX[i], mareY[i], mareR[i], marePaints[i])
+                canvas.restore()
+            }
         }
         // The land after the bodies, so they rise from behind it and set behind it; clouds and rain pass over it.
         canvas.drawPath(farPath, farPaint)

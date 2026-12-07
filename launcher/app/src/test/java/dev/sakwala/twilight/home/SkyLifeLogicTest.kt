@@ -342,6 +342,42 @@ class SkyLifeLogicTest {
         assertTrue(floor * (SkyLifeLogic.BODY_PEAK + SkyLifeLogic.CORONA_PEAK) <= SkyLifeLogic.PEAK_CAP + 1e-6f)
     }
 
+    @Test fun theMoonsHaloGrowsWithTheLitFraction() {
+        assertEquals(2.2f, SkyLifeLogic.haloReach(0.0), 1e-6f)
+        assertEquals(4.2f, SkyLifeLogic.haloReach(1.0), 1e-6f)
+        assertTrue(SkyLifeLogic.haloPeak(0.5) in SkyLifeLogic.haloPeak(0.0)..SkyLifeLogic.haloPeak(1.0))
+        assertEquals(0.30f, SkyLifeLogic.haloPeak(1.0), 1e-6f)
+        for (lit in listOf(0.1, 0.5, 1.0)) {
+            val st = SkyLifeLogic.haloStops(lit); val c = SkyLifeLogic.haloColors(lit)
+            assertEquals(st.size, c.size)
+            assertTrue(st[1] > 0f && st[1] < 1f)
+            assertEquals(0, c.last() ushr 24)
+        }
+    }
+
+    @Test fun theMoonsLitPartIsShadedWithSoftMariaInsideTheDisc() {
+        val m = SkyLifeLogic.MARIA
+        assertEquals(0, m.size % 3)
+        assertTrue(m.size / 3 in 3..6)
+        for (i in 0 until m.size / 3) {
+            val d = Math.hypot(m[i * 3].toDouble(), m[i * 3 + 1].toDouble())
+            assertTrue("mare $i", d + m[i * 3 + 2] <= 1.0)
+        }
+        // Soft: every patch falls to nothing at its edge, and only darkens a little.
+        val c = SkyLifeLogic.mareColors()
+        assertEquals(0, c.last() ushr 24)
+        assertTrue((c.first() ushr 24) <= 0x40)
+        // The gradient reaches the far edge from its shifted centre; brightest at the upper left.
+        assertTrue(SkyLifeLogic.LIT_REACH >= 1f + SkyLifeLogic.LIT_SHIFT * Math.sqrt(2.0))
+        val lc = SkyLifeLogic.litColors()
+        assertTrue(TileLadder.luminance(lc[0]) > TileLadder.luminance(lc.last()))
+        // Over text the lit part with the fullest halo stays under the clouds' cap.
+        assertTrue(SkyLifeLogic.MOON_FLOOR * (SkyLifeLogic.LIT_PEAK + SkyLifeLogic.haloPeak(1.0)) <= SkyLifeLogic.PEAK_CAP + 1e-6f)
+        // By day the moon is washed to about half; the earthshine is faint.
+        assertEquals(0.5f, SkyLifeLogic.DAY_MOON, 0.05f)
+        assertTrue((SkyLifeLogic.EARTHSHINE ushr 24) <= 0x30)
+    }
+
     @Test fun theMoonOverTextHasNoDarkDisc() {
         assertTrue(SkyLifeLogic.moonDarkDisc(true, 1f))
         assertTrue(!SkyLifeLogic.moonDarkDisc(true, 0.99f))
