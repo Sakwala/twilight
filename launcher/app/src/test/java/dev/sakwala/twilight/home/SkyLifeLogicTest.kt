@@ -159,17 +159,12 @@ class SkyLifeLogicTest {
         assertEquals(0.165f, SkyLifeLogic.arcY(0.5), 1e-6f)
     }
 
-    @Test fun arcHumpIsOnlyInTheMiddleAndTheSidesStayLow() {
-        for (p in doubleArrayOf(0.3, 0.7, 0.1, 0.9)) {
-            val plain = (0.575 - 0.165 * Math.sin(Math.PI * p)).toFloat()
-            assertEquals("progress $p", plain, SkyLifeLogic.arcY(p), 1e-6f)
-        }
-        // Left of the clock's edge (x 0.32) and right of the weather's (x 0.70) the body stays under them.
+    @Test fun arcIsOnePlainSymmetricArc() {
         for (i in 0..1000) {
             val p = i / 1000.0
-            val x = SkyLifeLogic.arcX(p)
-            if (x < 0.32f || x > 0.70f) assertTrue("progress $p y ${SkyLifeLogic.arcY(p)}", SkyLifeLogic.arcY(p) >= 0.40f)
+            assertEquals("progress $p", SkyLifeLogic.arcY(p), SkyLifeLogic.arcY(1 - p), 1e-6f)
         }
+        assertEquals((0.575 - 0.41 * Math.sin(Math.PI / 4)).toFloat(), SkyLifeLogic.arcY(0.25), 0.001f)
     }
 
     @Test fun arcIsContinuousAndRisesToTheMiddleThenFalls() {

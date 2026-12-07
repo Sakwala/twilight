@@ -163,17 +163,14 @@ object SkyLifeLogic {
 
     /**
      * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
-     * behind the ridges) up by [ARC_RISE] along a low sine (0.41 at the middle), so on the sides the bodies travel in the
-     * band under the clock, the date and the weather and above the app tiles (which start at about 0.65). In the free
-     * middle of the sky a smooth hump lifts it a further [ARC_HUMP] (a raised cosine over progress 0.5 +- [ARC_HUMP_HALF],
-     * x about 0.324 to 0.676), so the top is at 0.575 - 0.165 - 0.245 = 0.165 of the height. Curve and slope are continuous.
+     * behind the ridges) up by [ARC_RISE] along one plain sine, so the top, in the middle, is at 0.575 - 0.41 = 0.165 of
+     * the height. The arc passes behind the clock and the weather; that is intended (the sun and the moon are never dimmed,
+     * the text carries its own shadow).
      */
     const val ARC_LEFT = 0.06f
     const val ARC_SPAN = 0.88f
     const val ARC_BASE = 0.575f
-    const val ARC_RISE = 0.165f
-    const val ARC_HUMP = 0.245f
-    const val ARC_HUMP_HALF = 0.2
+    const val ARC_RISE = 0.41f
 
     /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
     const val RISE_EASE = 0.04
@@ -181,15 +178,8 @@ object SkyLifeLogic {
     /** The body's centre across the view (fraction of the width) for a [progress] 0 rising .. 1 setting. */
     fun arcX(progress: Double): Float = (ARC_LEFT + ARC_SPAN * progress).toFloat()
 
-    /** The hump's weight: 1 at progress 0.5 falling smoothly to 0 at 0.5 +- [ARC_HUMP_HALF], and 0 beyond. */
-    fun arcBump(progress: Double): Double {
-        val d = progress - 0.5
-        return if (Math.abs(d) < ARC_HUMP_HALF) 0.5 + 0.5 * Math.cos(Math.PI * d / ARC_HUMP_HALF) else 0.0
-    }
-
     /** The body's centre down the view (fraction of the height) for a [progress] 0 rising .. 1 setting. */
-    fun arcY(progress: Double): Float =
-        (ARC_BASE - ARC_RISE * Math.sin(Math.PI * progress) - ARC_HUMP * arcBump(progress)).toFloat()
+    fun arcY(progress: Double): Float = (ARC_BASE - ARC_RISE * Math.sin(Math.PI * progress)).toFloat()
 
     /** The opacity factor at rising and setting: 0 on the horizon, 1 from [RISE_EASE] up. */
     fun riseEase(height: Double): Float = (height / RISE_EASE).coerceIn(0.0, 1.0).toFloat()
