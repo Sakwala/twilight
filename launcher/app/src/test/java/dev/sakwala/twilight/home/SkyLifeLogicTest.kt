@@ -207,30 +207,28 @@ class SkyLifeLogicTest {
         assertEquals(0xFF999999.toInt(), SkyLifeLogic.darken(0xFFCCCCCC.toInt(), 0.25f))
     }
 
-    @Test fun ridgesByDayAreHazyHillsNotBlack() {
-        for (look in listOf(LookChoice.BRIGHT, LookChoice.VIVID)) for ((name, v) in listOf("dawn" to dawn, "dusk" to dusk)) {
+    @Test fun ridgesByDayAreDarkNavyGround() {
+        for (look in LookChoice.values()) for ((name, v) in listOf("dawn" to dawn, "dusk" to dusk)) {
             val sky = horizonOf(v, look)
             val far = SkyLifeLogic.ridgeColor(sky, false, look, false, false)
             val near = SkyLifeLogic.ridgeColor(sky, false, look, true, false)
-            assertEquals(SkyLifeLogic.darken(sky, 0.25f), far)
-            assertEquals(SkyLifeLogic.darken(sky, 0.40f), near)
-            val l = TileLadder.luminance(near)
-            // The bottom third is the near ridge: a blue hill, clearly not near-black (the thresholds below held for the
-            // old 0.22 share; at 0.40 they still pass).
-            val hsl = TileLadder.toHsl(near)
-            val msg = "$look $name near ${Integer.toHexString(near)} L=${hsl[2]} Y=$l sky ${Integer.toHexString(sky)}"
-            assertTrue(msg, hsl[2] >= 0.19f && TileLadder.contrast(near, 0xFF000000.toInt()) >= 1.5)
-            assertTrue(msg, hsl[0] in 190f..250f && hsl[1] >= 0.3f)
-            assertTrue(TileLadder.luminance(far) > l && l < TileLadder.luminance(sky))
-            // Not flat: each ridge gets 10 % darker towards the foot, still a blue hill there.
+            assertEquals(SkyLifeLogic.lerpArgb(sky or (0xFF shl 24), SkyLifeLogic.LAND_NAVY, 0.70f), far)
+            assertEquals(SkyLifeLogic.lerpArgb(sky or (0xFF shl 24), SkyLifeLogic.LAND_NAVY, 0.88f), near)
+            val msg = "$look $name far ${Integer.toHexString(far)} near ${Integer.toHexString(near)} sky ${Integer.toHexString(sky)}"
+            // A slightly lighter far ridge, a darker near ridge, both darker than the sky, both still navy (blue the strongest).
+            assertTrue(msg, TileLadder.luminance(far) > TileLadder.luminance(near))
+            assertTrue(msg, TileLadder.luminance(far) < TileLadder.luminance(sky))
+            for (c in listOf(far, near)) assertTrue(msg, (c and 0xFF) >= ((c shr 16) and 0xFF) && (c and 0xFF) >= ((c shr 8) and 0xFF))
+            // Not flat: each ridge gets 10 % darker towards the foot.
             for (crest in listOf(far, near)) {
                 val foot = SkyLifeLogic.ridgeFoot(crest)
                 assertEquals(SkyLifeLogic.darken(crest, 0.10f), foot)
-                val fh = TileLadder.toHsl(foot)
                 assertTrue("$msg foot ${Integer.toHexString(foot)}", TileLadder.luminance(foot) < TileLadder.luminance(crest))
-                assertTrue("$msg foot ${Integer.toHexString(foot)}", fh[0] in 190f..250f && fh[1] >= 0.3f && fh[2] >= 0.15f)
             }
         }
+        // Crest colours of a pure sky colour 0xFF3C78C8: far 0.70 and near 0.88 towards the navy (25,49,87 and 16,30,57).
+        assertEquals(0xFF193157.toInt(), SkyLifeLogic.ridgeColor(0xFF3C78C8.toInt(), false, LookChoice.BRIGHT, false, false))
+        assertEquals(0xFF101E39.toInt(), SkyLifeLogic.ridgeColor(0xFF3C78C8.toInt(), false, LookChoice.BRIGHT, true, false))
         // The gradients start at each ridge's highest point.
         assertEquals(0.618f, SkyLifeLogic.RIDGE_FAR_TOP, 1e-6f)
         assertEquals(0.662f, SkyLifeLogic.RIDGE_NEAR_TOP, 1e-6f)
@@ -257,12 +255,13 @@ class SkyLifeLogicTest {
         assertTrue(SkyLifeLogic.arcY(0.0) > SkyLifeLogic.RIDGE_TOP)
     }
 
-    @Test fun ridgesAtNightOnDeepAndOnTheAmbientScreenAreDarker() {
+    @Test fun ridgesAtNightAreDarkerAndTheAmbientScreenKeepsLess() {
         for (near in listOf(false, true)) {
             val day = SkyLifeLogic.ridgeShare(false, LookChoice.BRIGHT, near, false)
-            val deep = SkyLifeLogic.ridgeShare(false, LookChoice.DEEP, near, false)
+            assertEquals(day, SkyLifeLogic.ridgeShare(false, LookChoice.DEEP, near, false), 0f)
+            assertEquals(day, SkyLifeLogic.ridgeShare(false, LookChoice.VIVID, near, false), 0f)
             val night = SkyLifeLogic.ridgeShare(true, LookChoice.BRIGHT, near, false)
-            assertTrue(deep > day + 0.15f && night > deep)
+            assertTrue(night > day)
             assertEquals(night, SkyLifeLogic.ridgeShare(true, LookChoice.DEEP, near, false), 0f)
             for (look in LookChoice.values()) for (n in listOf(false, true))
                 assertTrue(SkyLifeLogic.ridgeShare(n, look, near, true) > SkyLifeLogic.ridgeShare(n, look, near, false))

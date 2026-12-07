@@ -232,18 +232,16 @@ object SkyLifeLogic {
     // ---- the land: two soft ridges the bodies rise from and set behind
 
     /**
-     * The share the far and near ridge darken the sky's colour at the horizon line at their crest by day on Bright and
-     * Vivid: mid-dark blue hills (0.12 / 0.22 looked too light by day to the owner on 2026-12-07; before that a heavy
-     * dark bottom third had been rejected).
+     * The share the far and near ridge's crest colour moves from the sky's colour at the horizon line towards [LAND_NAVY]
+     * by day (any look): a dark navy ground at every hour, the far ridge a little lighter than the near one.
      */
-    const val RIDGE_FAR_DAY = 0.25f
-    const val RIDGE_NEAR_DAY = 0.40f
-    /** The same on Deep by day (a dark evening look). */
-    const val RIDGE_FAR_DEEP = 0.45f
-    const val RIDGE_NEAR_DEEP = 0.60f
+    const val RIDGE_FAR_DAY = 0.70f
+    const val RIDGE_NEAR_DAY = 0.88f
     /** The same at night, any look. */
-    const val RIDGE_FAR_NIGHT = 0.60f
-    const val RIDGE_NEAR_NIGHT = 0.72f
+    const val RIDGE_FAR_NIGHT = 0.80f
+    const val RIDGE_NEAR_NIGHT = 0.93f
+    /** The dark navy the ground is blended towards. */
+    const val LAND_NAVY = 0xFF0A1226.toInt()
     /** The ambient screen (a low-light screensaver) keeps only this share of what the home screen's land keeps. */
     const val CALM_LAND = 0.55f
     /** Every ridge is filled with a vertical gradient from its crest colour down to this share darker at the view's foot. */
@@ -282,11 +280,10 @@ object SkyLifeLogic {
         return top
     }
 
-    /** The share a ridge ([near] or far) darkens the sky at the horizon by, at [night], on [look], on the [calm] ambient screen. */
+    /** The share a ridge ([near] or far) moves the sky's colour at the horizon towards [LAND_NAVY] by, at [night], on [look], on the [calm] ambient screen. */
     fun ridgeShare(night: Boolean, look: LookChoice, near: Boolean, calm: Boolean): Float {
         val s = when {
             night -> if (near) RIDGE_NEAR_NIGHT else RIDGE_FAR_NIGHT
-            look.steps == null -> if (near) RIDGE_NEAR_DEEP else RIDGE_FAR_DEEP
             else -> if (near) RIDGE_NEAR_DAY else RIDGE_FAR_DAY
         }
         return if (calm) 1f - (1f - s) * CALM_LAND else s
@@ -299,9 +296,9 @@ object SkyLifeLogic {
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 
-    /** A ridge's colour at its crest (its lightest point): the sky's [horizon] colour darkened by [ridgeShare]. */
+    /** A ridge's colour at its crest (its lightest point): the sky's [horizon] colour blended towards [LAND_NAVY] by [ridgeShare]. */
     fun ridgeColor(horizon: Int, night: Boolean, look: LookChoice, near: Boolean, calm: Boolean): Int =
-        darken(horizon, ridgeShare(night, look, near, calm))
+        lerpArgb(horizon or (0xFF shl 24), LAND_NAVY, ridgeShare(night, look, near, calm))
 
     /** A ridge's colour at the view's foot for its [crest] colour from [ridgeColor]: [LAND_FOOT] darker. */
     fun ridgeFoot(crest: Int): Int = darken(crest, LAND_FOOT)
