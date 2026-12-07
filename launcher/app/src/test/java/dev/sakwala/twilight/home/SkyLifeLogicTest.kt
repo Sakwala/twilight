@@ -153,11 +153,11 @@ class SkyLifeLogicTest {
         assertEquals(0.06f, SkyLifeLogic.arcX(0.0), 1e-6f)
         assertEquals(0.50f, SkyLifeLogic.arcX(0.5), 1e-6f)
         assertEquals(0.94f, SkyLifeLogic.arcX(1.0), 1e-6f)
-        // The horizon line at 0.63 of the height, the top of the arc at 0.41: under the clock, date and weather
+        // The horizon line at 0.575 of the height, the top of the arc at 0.41: under the clock, date and weather
         // (the lowest of them, the weather lines, ends at 0.353) and above the tiles (about 0.65).
-        assertEquals(0.63f, SkyLifeLogic.arcY(0.0), 1e-6f)
+        assertEquals(0.575f, SkyLifeLogic.arcY(0.0), 1e-6f)
         assertEquals(0.41f, SkyLifeLogic.arcY(1.0), 1e-6f)
-        assertTrue(SkyLifeLogic.arcY(0.5) in 0.41f..0.63f)
+        assertTrue(SkyLifeLogic.arcY(0.5) in 0.41f..0.575f)
     }
 
     @Test fun bodiesEaseInOnlyJustAboveTheHorizon() {
@@ -207,8 +207,8 @@ class SkyLifeLogicTest {
             }
         }
         // The gradients start at each ridge's highest point.
-        assertEquals(0.588f, SkyLifeLogic.RIDGE_FAR_TOP, 1e-6f)
-        assertEquals(0.632f, SkyLifeLogic.RIDGE_NEAR_TOP, 1e-6f)
+        assertEquals(0.533f, SkyLifeLogic.RIDGE_FAR_TOP, 1e-6f)
+        assertEquals(0.577f, SkyLifeLogic.RIDGE_NEAR_TOP, 1e-6f)
     }
 
     @Test fun ridgesRunAcrossTheWholeWidthAroundTheHorizonLine() {
@@ -222,12 +222,12 @@ class SkyLifeLogicTest {
             }
             assertEquals(1f, lastX, 0f)
             i = 0
-            while (i < r.size) { assertTrue("${r[i]}", r[i] in 0.58f..0.67f); i += 2 }
+            while (i < r.size) { assertTrue("${r[i]}", r[i] in 0.525f..0.615f); i += 2 }
         }
         // The near ridge lies lower than the far one at both ends; stars stay above the highest crest.
         assertTrue(SkyLifeLogic.RIDGE_NEAR[0] > SkyLifeLogic.RIDGE_FAR[0])
         assertTrue(SkyLifeLogic.RIDGE_NEAR.last() > SkyLifeLogic.RIDGE_FAR.last())
-        assertEquals(0.588f, SkyLifeLogic.RIDGE_TOP, 1e-6f)
+        assertEquals(0.533f, SkyLifeLogic.RIDGE_TOP, 1e-6f)
         // A body on the horizon line is behind the land: its centre is below the highest crest.
         assertTrue(SkyLifeLogic.arcY(0.0) > SkyLifeLogic.RIDGE_TOP)
     }

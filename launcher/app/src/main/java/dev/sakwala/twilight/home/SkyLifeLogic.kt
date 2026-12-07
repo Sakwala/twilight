@@ -164,12 +164,12 @@ object SkyLifeLogic {
     /**
      * The arc in fractions of the view: x from [ARC_LEFT] at rising across [ARC_SPAN]; y from [ARC_BASE] (the horizon line,
      * behind the ridges) up by [ARC_RISE] to 0.41 at the top, so the bodies travel in the band under the clock, the date
-     * and the weather and above the app tiles (which start at about 0.65).
+     * and the weather and above the app tiles (which start at about 0.65, with the land and clear margin between).
      */
     const val ARC_LEFT = 0.06f
     const val ARC_SPAN = 0.88f
-    const val ARC_BASE = 0.63f
-    const val ARC_RISE = 0.22f
+    const val ARC_BASE = 0.575f
+    const val ARC_RISE = 0.165f
 
     /** Below this height a body eases in, so nothing pops at the exact rising minute; above it the land alone hides it. */
     const val RISE_EASE = 0.04
@@ -211,19 +211,20 @@ object SkyLifeLogic {
     /**
      * The ridges' outlines as fractions of the view: the left end's height, then for each gentle hill one cubic curve
      * (first control x, y, second control x, y, end x, y). Below the outline the land is filled down to the foot.
-     * The far ridge's crest runs about 0.59 to 0.63 of the height, the near ridge's about 0.63 to 0.66.
+     * The far ridge's crest runs about 0.533 to 0.577 of the height, the near ridge's about 0.577 to 0.609, so the tiles
+     * (from about 0.606 focused, 0.65 at rest) sit inside the land with a margin of land above them.
      */
     val RIDGE_FAR = floatArrayOf(
-        0.622f,
-        0.10f, 0.600f, 0.20f, 0.640f, 0.33f, 0.612f,
-        0.46f, 0.588f, 0.58f, 0.632f, 0.70f, 0.618f,
-        0.82f, 0.604f, 0.92f, 0.596f, 1.00f, 0.612f,
+        0.567f,
+        0.10f, 0.545f, 0.20f, 0.585f, 0.33f, 0.557f,
+        0.46f, 0.533f, 0.58f, 0.577f, 0.70f, 0.563f,
+        0.82f, 0.549f, 0.92f, 0.541f, 1.00f, 0.557f,
     )
     val RIDGE_NEAR = floatArrayOf(
-        0.652f,
-        0.14f, 0.638f, 0.30f, 0.664f, 0.45f, 0.648f,
-        0.60f, 0.632f, 0.76f, 0.662f, 0.88f, 0.646f,
-        0.95f, 0.638f, 0.98f, 0.640f, 1.00f, 0.644f,
+        0.597f,
+        0.14f, 0.583f, 0.30f, 0.609f, 0.45f, 0.593f,
+        0.60f, 0.577f, 0.76f, 0.607f, 0.88f, 0.591f,
+        0.95f, 0.583f, 0.98f, 0.585f, 1.00f, 0.589f,
     )
 
     /** The highest any part of a ridge can reach (a curve stays inside its control points): stars are drawn only above it. */
