@@ -6,8 +6,8 @@
     <dimen name="last_opened_room">12dp</dimen>
     <!-- From the tile's bottom edge to the dot's centre (below the focus ring, which ends 7dp under the tile). -->
     <dimen name="last_opened_dot_offset">12dp</dimen>
-    <!-- apps_row_height + last_opened_room, and chip_row_top - last_opened_room. -->
-    <dimen name="apps_row_height_marked">178dp</dimen>
+    <!-- apps_row_height + last_opened_room (144 + 12), and chip_row_top - last_opened_room. -->
+    <dimen name="apps_row_height_marked">156dp</dimen>
     <dimen name="chip_row_top_marked">1dp</dimen>
     <!-- Now playing card: cover square (56dp, 84 px at 240 dpi), face width and corners, the ring 7dp outside the face. -->
     <dimen name="media_cover">56dp</dimen>

@@ -57,7 +57,7 @@
     <dimen name="app_tile_width">120dp</dimen>
     <dimen name="app_tile_height">120dp</dimen>
     <dimen name="app_tile_width_focused">300dp</dimen>
-    <dimen name="app_tile_height_focused">150dp</dimen>
+    <dimen name="app_tile_height_focused">132dp</dimen>
     <dimen name="app_tile_radius">28dp</dimen>
     <dimen name="app_tile_radius_focused">32dp</dimen>
     <dimen name="app_tile_gap">16dp</dimen>
@@ -68,9 +68,12 @@
     <dimen name="grid_pad_top">16dp</dimen>
     <dimen name="app_tile_edge">1dp</dimen>
     <dimen name="app_cell_pad">8dp</dimen>
-    <dimen name="apps_row_height">166dp</dimen>
-    <!-- Hero stays put: the tile row sits 20dp lower (gap 28 -> 48) and the home screen's bottom margin shrinks by the same 20dp. -->
-    <dimen name="apps_row_top">48dp</dimen>
+    <dimen name="apps_row_height">144dp</dimen>
+    <!-- Hero stays put: the tile row sits 20dp lower (gap 28 -> 48; later 70, as the focused tile is 18dp lower in height and its ring hugs it, freeing 4dp above) and the home screen's bottom margin shrinks by the same 20dp. -->
+    <dimen name="apps_row_top">70dp</dimen>
+    <!-- Home row only: the focus ring touches the tile (gap 0), so a tile needs just this much room above it. The All apps grid keeps app_cell_pad. -->
+    <dimen name="app_row_pad_top">4dp</dimen>
+    <dimen name="app_row_ring_gap">0dp</dimen>
     <dimen name="home_pad_bottom">28dp</dimen>
     <dimen name="apps_row_bleed">-8dp</dimen>
     <integer name="tile_anim_ms">280</integer>

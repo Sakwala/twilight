@@ -49,7 +49,9 @@ class AppTileView(context: Context) : View(context) {
     private val iconFocus = r.getDimension(R.dimen.app_tile_icon_focused)
     private val edgeWidth = r.getDimension(R.dimen.app_tile_edge)
     private val ringWidth = r.getDimension(R.dimen.ring_width)
-    private val ringGap = r.getDimension(R.dimen.ring_gap)
+    private val ringGapGrid = r.getDimension(R.dimen.ring_gap)
+    private val ringGapRow = r.getDimension(R.dimen.app_row_ring_gap)
+    private val rowPadTop = r.getDimension(R.dimen.app_row_pad_top)
     private val animMs = r.getInteger(R.integer.tile_anim_ms).toLong()
     private val markRoom = r.getDimension(R.dimen.last_opened_room)
     private val markRadius = r.getDimension(R.dimen.last_opened_dot) / 2f
@@ -84,6 +86,10 @@ class AppTileView(context: Context) : View(context) {
         }
 
     /** Room under the tile for the dot; only the home row has it. */
+    /** Room above the tile: tight on the home row (the ring hugs the tile), the usual pad in the grid. */
+    private val padTop get() = if (wide) rowPadTop else cellPad
+    private val ringGap get() = if (wide) ringGapRow else ringGapGrid
+
     private val room get() = if (wide) markRoom else 0f
 
     private val neutral = Ladder(
@@ -262,7 +268,7 @@ class AppTileView(context: Context) : View(context) {
     private fun lerp(a: Float, b: Float) = a + (b - a) * p
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension((2 * cellPad + lerp(wIdle, wFocus)).toInt(), (2 * cellPad + hFocus + room).toInt())
+        setMeasuredDimension((2 * cellPad + lerp(wIdle, wFocus)).toInt(), (padTop + hFocus + cellPad + room).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
