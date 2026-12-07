@@ -253,6 +253,34 @@ object SkyLifeLogic {
     /** The ambient screen (a low-light screensaver) keeps only this share of what the home screen's land keeps. */
     const val CALM_LAND = 0.55f
 
+    /**
+     * The ridges' outlines as fractions of the view: the left end's height, then for each gentle hill one cubic curve
+     * (first control x, y, second control x, y, end x, y). Below the outline the land is filled down to the foot.
+     * The far ridge's crest runs about 0.59 to 0.63 of the height, the near ridge's about 0.63 to 0.66.
+     */
+    val RIDGE_FAR = floatArrayOf(
+        0.622f,
+        0.10f, 0.600f, 0.20f, 0.640f, 0.33f, 0.612f,
+        0.46f, 0.588f, 0.58f, 0.632f, 0.70f, 0.618f,
+        0.82f, 0.604f, 0.92f, 0.596f, 1.00f, 0.612f,
+    )
+    val RIDGE_NEAR = floatArrayOf(
+        0.652f,
+        0.14f, 0.638f, 0.30f, 0.664f, 0.45f, 0.648f,
+        0.60f, 0.632f, 0.76f, 0.662f, 0.88f, 0.646f,
+        0.95f, 0.638f, 0.98f, 0.640f, 1.00f, 0.644f,
+    )
+
+    /** The highest any part of a ridge can reach (a curve stays inside its control points): stars are drawn only above it. */
+    val RIDGE_TOP: Float = minOf(ridgeTop(RIDGE_FAR), ridgeTop(RIDGE_NEAR))
+
+    private fun ridgeTop(r: FloatArray): Float {
+        var top = r[0]
+        var i = 2
+        while (i < r.size) { top = minOf(top, r[i]); i += 2 }
+        return top
+    }
+
     /** The share a ridge ([near] or far) darkens the sky at the horizon by, at [night], on [look], on the [calm] ambient screen. */
     fun ridgeShare(night: Boolean, look: LookChoice, near: Boolean, calm: Boolean): Float {
         val s = when {

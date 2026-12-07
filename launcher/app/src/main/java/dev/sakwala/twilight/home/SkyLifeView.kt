@@ -17,14 +17,15 @@ import dev.sakwala.twilight.weather.WeatherKind
  * The living layer between the sky and the content: soft clouds drifting sideways, thin rain streaks, the
  * night stars twinkling (alpha only), and the sun and the moon on their day's arc (rising on the left, setting on the
  * right; see [SkyLifeLogic.arcX]). The sun shows on the dawn and dusk skies; the moon whenever it is up, in its night form
- * at night and pale by day. Both fade near the horizon and are dimmed where they would pass behind the home screen's
- * text. Clouds pass in front of them. The Dark sky draws nothing.
+ * at night and pale by day. Two soft ridges of land stand on the horizon line; the bodies are drawn before them, so
+ * they rise from behind the land and set behind it. They are dimmed where they would pass behind the home screen's
+ * text. Clouds and rain pass in front of them and of the land. The Dark sky draws nothing.
  *
  * One Choreographer frame callback drives the motion. It exists only between [start] and [stop], while the
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
  * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes on Deep or 6 puffs on
- * Bright and Vivid, 7 stars, 1 for the sun, 3 for the moon, one drawLines for up to 16 streaks). The bodies' positions
+ * Bright and Vivid, 7 stars, 1 for the sun, 3 for the moon, 2 ridges, one drawLines for up to 16 streaks). The bodies' positions
  * change only through [set] (on the minute tick and on a settings change), never per frame.
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -107,6 +108,14 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         strokeWidth = res.getDimension(R.dimen.life_rain_width)
         color = res.getColor(R.color.life_rain, null)
     }
+
+    /** The land: the far and the near ridge, built per size; their colours per sky, look and calm. */
+    private val farPath = Path()
+    private val nearPath = Path()
+    private var pathW = 0f
+    private var pathH = 0f
+    private val farPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val nearPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private val moonPath = Path()
     private val moonBox = RectF()
@@ -296,7 +305,34 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             )
         }
 
+        if (w != pathW || h != pathH) {
+            pathW = w
+            pathH = h
+            ridge(farPath, SkyLifeLogic.RIDGE_FAR, w, h)
+            ridge(nearPath, SkyLifeLogic.RIDGE_NEAR, w, h)
+        }
+        // The land takes the sky's own colour at the horizon line, darkened (more at night, on Deep and when calm).
+        val horizon = SkyLifeLogic.colorAt(
+            SkyLook.stops(SkyDrawable.baseColors(res, sky), SkyDrawable.baseStops(sky), look), SkyDrawable.baseStops(sky), SkyLifeLogic.ARC_BASE,
+        )
+        farPaint.color = SkyLifeLogic.ridgeColor(horizon, night, look, false, calm)
+        nearPaint.color = SkyLifeLogic.ridgeColor(horizon, night, look, true, calm)
+
         placeBodies()
+    }
+
+    /** [path] as the ridge [r] (see [SkyLifeLogic.RIDGE_FAR]) on a [w] x [h] view, filled down to the foot. */
+    private fun ridge(path: Path, r: FloatArray, w: Float, h: Float) {
+        path.reset()
+        path.moveTo(0f, h)
+        path.lineTo(0f, r[0] * h)
+        var i = 1
+        while (i + 5 < r.size) {
+            path.cubicTo(r[i] * w, r[i + 1] * h, r[i + 2] * w, r[i + 3] * h, r[i + 4] * w, r[i + 5] * h)
+            i += 6
+        }
+        path.lineTo(w, h)
+        path.close()
     }
 
     /**
@@ -382,6 +418,8 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
         if (sky == Sky.NIGHT) {
             for (i in 0 until starCount) {
+                // Only above the far ridge's crest.
+                if (starY[i] / 100f >= SkyLifeLogic.RIDGE_TOP) continue
                 val k = 0.6 + 0.4 * Math.sin(TWO_PI * t / starPeriod[i] + starOffset[i])
                 val p = starPaints[i]
                 p.alpha = (255 * k).toInt()
@@ -395,6 +433,9 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             if (moonNight) canvas.drawCircle(moonX, moonY, moonR, moonDarkPaint)
             if (moonLit) canvas.drawPath(moonPath, moonLitPaint)
         }
+        // The land after the bodies, so they rise from behind it and set behind it; clouds and rain pass over it.
+        canvas.drawPath(farPath, farPaint)
+        canvas.drawPath(nearPath, nearPaint)
 
         for (i in 0 until clouds) {
             val span = cloudW * cloudS[i]

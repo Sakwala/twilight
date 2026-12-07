@@ -200,6 +200,27 @@ class SkyLifeLogicTest {
         }
     }
 
+    @Test fun ridgesRunAcrossTheWholeWidthAroundTheHorizonLine() {
+        for (r in listOf(SkyLifeLogic.RIDGE_FAR, SkyLifeLogic.RIDGE_NEAR)) {
+            assertEquals(1, r.size % 6)
+            assertTrue(r.size >= 1 + 3 * 6)
+            var i = 1; var lastX = 0f
+            while (i < r.size) {
+                assertTrue(r[i] > lastX && r[i + 2] > r[i] && r[i + 4] > r[i + 2])
+                lastX = r[i + 4]; i += 6
+            }
+            assertEquals(1f, lastX, 0f)
+            i = 0
+            while (i < r.size) { assertTrue("${r[i]}", r[i] in 0.58f..0.67f); i += 2 }
+        }
+        // The near ridge lies lower than the far one at both ends; stars stay above the highest crest.
+        assertTrue(SkyLifeLogic.RIDGE_NEAR[0] > SkyLifeLogic.RIDGE_FAR[0])
+        assertTrue(SkyLifeLogic.RIDGE_NEAR.last() > SkyLifeLogic.RIDGE_FAR.last())
+        assertEquals(0.588f, SkyLifeLogic.RIDGE_TOP, 1e-6f)
+        // A body on the horizon line is behind the land: its centre is below the highest crest.
+        assertTrue(SkyLifeLogic.arcY(0.0) > SkyLifeLogic.RIDGE_TOP)
+    }
+
     @Test fun ridgesAtNightOnDeepAndOnTheAmbientScreenAreDarker() {
         for (near in listOf(false, true)) {
             val day = SkyLifeLogic.ridgeShare(false, LookChoice.BRIGHT, near, false)
