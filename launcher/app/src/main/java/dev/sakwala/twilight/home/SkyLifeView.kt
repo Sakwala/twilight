@@ -362,7 +362,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         sunR = SkyLifeLogic.SUN_SIZE * minOf(w, h)
         if (!night && sun != null) {
             sunX = SkyLifeLogic.arcX(sun.progress) * w
-            sunY = SkyLifeLogic.arcY(sun.height) * h
+            sunY = SkyLifeLogic.arcY(sun.progress) * h
             val ease = SkyLifeLogic.riseEase(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
             if (ease > 0.004f) {
                 sunShown = true
@@ -384,7 +384,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         moonR = SkyLifeLogic.MOON_SIZE * minOf(w, h)
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
-            moonY = SkyLifeLogic.arcY(moon.height) * h
+            moonY = SkyLifeLogic.arcY(moon.progress) * h
             // By day the whole moon is washed to about half strength.
             val k = SkyLifeLogic.riseEase(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON)
             if (k > 0.004f) {
