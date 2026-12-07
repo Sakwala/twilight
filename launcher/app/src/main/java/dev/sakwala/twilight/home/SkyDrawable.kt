@@ -43,14 +43,17 @@ class SkyDrawable(context: Context) : Drawable() {
     // Index 0 paints the mix's first sky, index 1 its second (see [mix]).
     private val fills = arrayOf(Paint(Paint.DITHER_FLAG), Paint(Paint.DITHER_FLAG))
     private val glowPaints = arrayOf(Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG), Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG))
-    /** Draws a ready sky bitmap; its alpha carries the second sky's share. */
+    /** Draws a ready sky bitmap scaled up to the bounds, filtered; its alpha carries the second sky's share. */
     private val layerPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val scrimPaint = Paint(Paint.DITHER_FLAG)
 
     // The gradients rendered once per sky and size with fine dithering (see SkyRaster), on a background
     // thread; until it is ready, and for the Dark sky, the plain gradients are drawn. At most two are kept: the
-    // mix's two skies while they blend; outside a blend the one not shown is released.
+    // mix's two skies while they blend; outside a blend the one not shown is released. Each is rendered at half
+    // the bounds' width and height (a quarter of the memory: 1.98 MiB instead of 7.91 MiB at 1920 x 1080) and drawn
+    // scaled up with filtering; a sky's gradient is smooth, so nothing is lost but the dither's fineness, which
+    // SkyRaster.DITHER_LEVELS makes up for.
     private val main = Handler(Looper.getMainLooper())
     private val rasters = arrayOfNulls<Bitmap>(2)
     private val rasterSkies = arrayOfNulls<Sky>(2)
@@ -149,7 +152,7 @@ class SkyDrawable(context: Context) : Drawable() {
         for (i in 0..1) {
             val s = rasterSkies[i]
             val r = rasters[i]
-            if (s == null || !needed(s) || r == null || r.width != b.width() || r.height != b.height()) {
+            if (s == null || !needed(s) || r == null || r.width != half(b.width()) || r.height != half(b.height())) {
                 rasters[i] = null
                 rasterSkies[i] = null
             }
@@ -162,11 +165,11 @@ class SkyDrawable(context: Context) : Drawable() {
     /** True when the current mix draws [s]. */
     private fun needed(s: Sky): Boolean = s == mix.from || s == mix.to
 
-    /** The ready bitmap of [s] at [w] x [h], or null. */
+    /** The ready bitmap of [s] for bounds of [w] x [h] (rendered at half of each), or null. */
     private fun rasterFor(s: Sky, w: Int, h: Int): Bitmap? {
         for (i in 0..1) {
             val r = rasters[i]
-            if (rasterSkies[i] == s && r != null && r.width == w && r.height == h) return r
+            if (rasterSkies[i] == s && r != null && r.width == half(w) && r.height == half(h)) return r
         }
         return null
     }
@@ -175,19 +178,21 @@ class SkyDrawable(context: Context) : Drawable() {
         if (forSky == Sky.DARK || rasterFor(forSky, w, h) != null) return
         val sp = spec(forSky)
         val box = sp.glowBox
+        val rw = half(w)
+        val rh = half(h)
         Thread {
             val bmp = try {
                 val px = SkyRaster.render(
-                    w, h, sp.bg, sp.bgStops, sp.glow, sp.glowStops,
-                    (box?.get(0) ?: 0f) * w, (box?.get(1) ?: 0f) * h, (box?.get(2) ?: 0f) * w, (box?.get(3) ?: 0f) * h,
+                    rw, rh, sp.bg, sp.bgStops, sp.glow, sp.glowStops,
+                    (box?.get(0) ?: 0f) * rw, (box?.get(1) ?: 0f) * rh, (box?.get(2) ?: 0f) * rw, (box?.get(3) ?: 0f) * rh,
                 )
-                Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+                Bitmap.createBitmap(px, rw, rh, Bitmap.Config.ARGB_8888)
             } catch (_: Throwable) {
                 null
             }
             main.post {
                 val b = bounds
-                if (bmp != null && job == rasterJob && needed(forSky) && bmp.width == b.width() && bmp.height == b.height()) {
+                if (bmp != null && job == rasterJob && needed(forSky) && bmp.width == half(b.width()) && bmp.height == half(b.height())) {
                     // A free slot: empty, or holding a sky the mix no longer draws.
                     val i = if (rasterSkies[0] == null || !needed(rasterSkies[0]!!)) 0 else 1
                     rasters[i] = bmp
@@ -221,7 +226,7 @@ class SkyDrawable(context: Context) : Drawable() {
         val ready = rasterFor(s, b.width(), b.height())
         if (ready != null) {
             layerPaint.alpha = alpha
-            canvas.drawBitmap(ready, b.left.toFloat(), b.top.toFloat(), layerPaint)
+            canvas.drawBitmap(ready, null, b, layerPaint)
         } else {
             fills[i].alpha = alpha
             canvas.drawRect(b, fills[i])
@@ -252,6 +257,9 @@ class SkyDrawable(context: Context) : Drawable() {
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 
     internal companion object {
+        /** A sky bitmap's side for a bounds side of [n] pixels: half, at least 1. */
+        fun half(n: Int): Int = maxOf(1, n / 2)
+
         /** Where each sky's gradient colours sit, top 0 to bottom 1. */
         val DUSK_STOPS = floatArrayOf(0f, 0.45f, 0.72f, 1f)
         val NIGHT_STOPS = floatArrayOf(0f, 0.5f, 1f)

@@ -9,8 +9,12 @@ package dev.sakwala.twilight.home
  * other, with a variation of about one level, far finer than a grain layer.
  */
 object SkyRaster {
-    /** Width of the rounding offset in levels: 1 is the classic amount; a little more hides bars the panel adds itself. */
-    const val DITHER_LEVELS = 1.5f
+    /**
+     * Width of the rounding offset in levels: 1 is the classic amount; a little more hides bars the panel adds itself.
+     * The sky is rendered at half size and scaled up with filtering, which averages neighbouring pixels and keeps about
+     * 0.6 of the offset's spread, so it is 2.4 (was 1.5 at full size): about 1.5 levels on screen.
+     */
+    const val DITHER_LEVELS = 2.4f
 
     /** A position-dependent value in 0..1 that looks even and unpatterned ("interleaved gradient noise"). */
     fun noise(x: Int, y: Int): Float {

@@ -30,7 +30,8 @@ class SkyRasterTest {
         for (y in 0 until 1080) {
             val blues = HashSet<Int>()
             for (x in 0 until w) blues.add(px[y * w + x] and 0xFF)
-            assertTrue(blues.size <= 3)
+            // An offset DITHER_LEVELS wide touches at most that many levels plus one on either side of a row's colour.
+            assertTrue(blues.size <= Math.ceil(SkyRaster.DITHER_LEVELS.toDouble()).toInt() + 1)
             if (blues.size >= 2) mixed++
         }
         assertTrue("rows that mix levels: $mixed", mixed > 900)
