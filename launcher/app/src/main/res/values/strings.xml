@@ -26,6 +26,10 @@
     <string name="menu_app_info">App info</string>
     <string name="settings_title">Twilight settings</string>
     <string name="row_sky">Sky</string>
+    <string name="row_look">Look</string>
+    <string name="look_deep">Deep</string>
+    <string name="look_bright">Bright</string>
+    <string name="look_vivid">Vivid</string>
     <string name="row_glow">Glow</string>
     <string name="row_accent">Accent</string>
     <string name="row_location">Location</string>

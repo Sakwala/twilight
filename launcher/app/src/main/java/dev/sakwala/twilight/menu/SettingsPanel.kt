@@ -20,6 +20,7 @@ import dev.sakwala.twilight.ambient.IdleTime
 import dev.sakwala.twilight.home.Accent
 import dev.sakwala.twilight.home.AccentChoice
 import dev.sakwala.twilight.home.GlowChoice
+import dev.sakwala.twilight.home.LookChoice
 import dev.sakwala.twilight.home.NowPlayingMode
 import dev.sakwala.twilight.home.Sky
 import dev.sakwala.twilight.home.SkyChoice
@@ -90,6 +91,7 @@ object SettingsPanel {
         fun ambientScreenPlan() = AccessRows.ambientScreen(dreamChosen(activity), available(activity, dreamScreen))
 
         row(R.string.row_sky, { skyText(activity, prefs.get()) }, { prefs.set(SkyLogic.next(prefs.get())) }) { onChanged() }
+        row(R.string.row_look, { activity.getString(lookName(prefs.look())) }, { prefs.setLook(LookChoice.next(prefs.look())) }) { onChanged() }
         row(R.string.row_glow, { activity.getString(glowName(prefs.glow())) }, { prefs.setGlow(GlowChoice.next(prefs.glow())) }) { onChanged() }
         row(R.string.row_accent, { activity.getString(accentName(prefs.accent())) }, { prefs.setAccent(AccentChoice.next(prefs.accent())) }) {
             restyle()
@@ -196,6 +198,12 @@ object SettingsPanel {
         NowPlayingMode.TILE -> R.string.now_playing_tile
         NowPlayingMode.BOTH -> R.string.now_playing_both
         NowPlayingMode.OFF -> R.string.now_playing_off
+    }
+
+    private fun lookName(l: LookChoice): Int = when (l) {
+        LookChoice.DEEP -> R.string.look_deep
+        LookChoice.BRIGHT -> R.string.look_bright
+        LookChoice.VIVID -> R.string.look_vivid
     }
 
     private fun accentName(a: AccentChoice): Int = when (a) {

@@ -38,3 +38,31 @@ enum class NowPlayingMode(val key: String) {
         fun next(choice: NowPlayingMode): NowPlayingMode = values()[(choice.ordinal + 1) % values().size]
     }
 }
+
+/**
+ * The numbers of one lighter look: tile fills (HSL lightness of the unfocused gradient's two ends and of the focused
+ * fill and glow), the least saturation of a coloured tile, and the sky's lift (lightness factor, a floor so night's
+ * near-black becomes a deep blue, a ceiling, and a saturation added).
+ */
+class LookSteps(
+    val dark1: Float, val dark2: Float, val mid: Float, val bright: Float, val minSat: Float,
+    val skyLift: Float, val skyFloor: Float, val skyCap: Float, val skySat: Float,
+)
+
+/**
+ * How light the home screen draws: [DEEP] is the original dark design (no steps: every colour as it is), [BRIGHT] and
+ * [VIVID] lift tiles and sky for TVs that are watched as they are. All three levels' numbers live here.
+ */
+enum class LookChoice(val key: String, val steps: LookSteps?) {
+    DEEP("deep", null),
+    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 1.6f, 0.14f, 0.56f, 0.06f)),
+    VIVID("vivid", LookSteps(0.46f, 0.54f, 0.56f, 0.66f, 0.65f, 2.2f, 0.20f, 0.62f, 0.10f));
+
+    companion object {
+        /** The choice saved under [key]; anything unknown (or null) is [BRIGHT]. */
+        fun parse(key: String?): LookChoice = values().firstOrNull { it.key == key } ?: BRIGHT
+
+        /** Deep, bright, vivid, then deep again. */
+        fun next(choice: LookChoice): LookChoice = values()[(choice.ordinal + 1) % values().size]
+    }
+}

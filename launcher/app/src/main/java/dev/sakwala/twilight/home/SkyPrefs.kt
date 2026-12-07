@@ -39,6 +39,13 @@ class SkyPrefs(context: Context) {
         sp.edit().putString("now_playing", mode.key).apply()
     }
 
+    /** How light the home screen draws (default bright). */
+    fun look(): LookChoice = LookChoice.parse(sp.getString("look", null))
+
+    fun setLook(choice: LookChoice) {
+        sp.edit().putString("look", choice.key).apply()
+    }
+
     fun accent(): AccentChoice = AccentChoice.parse(sp.getString("accent", null))
 
     fun setAccent(choice: AccentChoice) {

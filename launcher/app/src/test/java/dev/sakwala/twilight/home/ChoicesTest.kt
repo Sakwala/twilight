@@ -52,4 +52,16 @@ class ChoicesTest {
         assertEquals(NowPlayingMode.BOTH, NowPlayingMode.parse("zzz"))
         for (m in NowPlayingMode.values()) assertEquals(m, NowPlayingMode.parse(m.key))
     }
+
+    @Test
+    fun lookStepsDeepBrightVividDeepAndDefaultsToBright() {
+        var c = LookChoice.DEEP
+        val seen = ArrayList<LookChoice>()
+        repeat(3) { c = LookChoice.next(c); seen.add(c) }
+        assertEquals(listOf(LookChoice.BRIGHT, LookChoice.VIVID, LookChoice.DEEP), seen)
+        assertEquals(LookChoice.BRIGHT, LookChoice.parse(null))
+        assertEquals(LookChoice.BRIGHT, LookChoice.parse("zzz"))
+        for (l in LookChoice.values()) assertEquals(l, LookChoice.parse(l.key))
+        assertEquals(null, LookChoice.DEEP.steps)
+    }
 }
