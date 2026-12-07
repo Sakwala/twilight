@@ -41,11 +41,12 @@ enum class NowPlayingMode(val key: String) {
 
 /**
  * The numbers of one lighter look: tile fills (HSL lightness of the unfocused gradient's two ends and of the focused
- * fill and glow), the least saturation of a coloured tile, and the sky's lift (lightness factor, a floor so night's
+ * fill and glow), the least saturation of a coloured tile, the lightness of the light tint (idle glyph and the large app
+ * name, lighter than the design's 0.78 so the name reads on the lighter sky), and the sky's lift (lightness factor, a floor so night's
  * near-black becomes a deep blue, a ceiling, and a saturation added).
  */
 class LookSteps(
-    val dark1: Float, val dark2: Float, val mid: Float, val bright: Float, val minSat: Float,
+    val dark1: Float, val dark2: Float, val mid: Float, val bright: Float, val minSat: Float, val tint: Float,
     val skyLift: Float, val skyFloor: Float, val skyCap: Float, val skySat: Float,
 )
 
@@ -55,8 +56,8 @@ class LookSteps(
  */
 enum class LookChoice(val key: String, val steps: LookSteps?) {
     DEEP("deep", null),
-    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 1.6f, 0.14f, 0.56f, 0.06f)),
-    VIVID("vivid", LookSteps(0.46f, 0.54f, 0.56f, 0.66f, 0.65f, 2.2f, 0.20f, 0.62f, 0.10f));
+    BRIGHT("bright", LookSteps(0.34f, 0.42f, 0.50f, 0.62f, 0.60f, 0.85f, 1.6f, 0.14f, 0.56f, 0.06f)),
+    VIVID("vivid", LookSteps(0.46f, 0.54f, 0.56f, 0.66f, 0.65f, 0.85f, 2.2f, 0.20f, 0.62f, 0.10f));
 
     companion object {
         /** The choice saved under [key]; anything unknown (or null) is [BRIGHT]. */

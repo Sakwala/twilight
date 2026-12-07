@@ -37,7 +37,7 @@ object TileLadder {
         val h = hsl[0]
         val sat = hsl[1].coerceIn(0.55f, 1f)
         val st = look.steps
-        if (st != null) return build(h, maxOf(st.minSat, sat), fromHsl(h, 1f, 0.78f), st)
+        if (st != null) return build(h, maxOf(st.minSat, sat), fromHsl(h, 1f, st.tint), st)
         return Ladder(
             dark1 = fromHsl(h, sat, 0.20f),
             dark2 = fromHsl(h, sat, 0.28f),

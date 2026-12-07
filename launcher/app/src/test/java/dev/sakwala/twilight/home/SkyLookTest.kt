@@ -15,9 +15,9 @@ class SkyLookTest {
         "dawn" to (intArrayOf(c(0xFF0D1736), c(0xFF232E5E), c(0xFF3F4473), c(0xFF594F7E)) to floatArrayOf(0f, 0.45f, 0.72f, 1f)),
     )
 
-    /** The light tints that colour the large app name (design rows and the neutral one) and a light tint at every hue. */
-    private val heroTints = listOf(0xFFFFA393, 0xFFFFA2A9, 0xFF7BCFFF, 0xFFBFC4CD, 0xFF8CD9A1, 0xFFD0B2FF, 0xFFFFAD77).map { c(it) } +
-        (0 until 360 step 10).map { TileLadder.fromHsl(it.toFloat(), 1f, 0.78f) }
+    /** The light tints that colour the large app name on [look]: design rows, the neutral one, and the tint at every hue. */
+    private fun heroTints(look: LookChoice) = listOf(0xFFFFA393, 0xFFFFA2A9, 0xFF7BCFFF, 0xFFBFC4CD, 0xFF8CD9A1, 0xFFD0B2FF, 0xFFFFAD77).map { c(it) } +
+        (0 until 360 step 10).map { TileLadder.fromHsl(it.toFloat(), 1f, look.steps?.tint ?: 0.78f) }
 
     private fun l(c: Int) = TileLadder.toHsl(c)[2]
     private fun lifted(look: LookChoice) = skies.mapValues { (_, v) -> SkyLook.stops(v.first, v.second, look) }
@@ -68,17 +68,23 @@ class SkyLookTest {
         }
     }
 
+    /** The gradient's colour at height [y], mixed per channel as LinearGradient does. */
+    private fun at(stops: IntArray, pos: FloatArray, y: Float): Int {
+        val i = (1 until pos.size).first { y <= pos[it] }
+        val t = (y - pos[i - 1]) / (pos[i] - pos[i - 1])
+        fun mix(s: Int) = Math.round(((stops[i - 1] shr s) and 0xFF) * (1 - t) + ((stops[i] shr s) and 0xFF) * t)
+        return (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
+    }
+
     @Test
-    fun theLargeAppNameReadsOnTheSkyAroundIt() {
-        // The name sits about half-way down: the stops at or above 0.72 frame it.
-        val worst = HashMap<String, Double>()
+    fun theLargeAppNameReadsOnTheSkyBehindIt() {
+        // The name spans 0.44..0.56 of the screen's height (480..590 of 1080 in raw-screenshot-deep.png).
         for (look in LookChoice.values()) for ((name, stops) in lifted(look)) {
             val pos = skies.getValue(name).second
-            for (i in stops.indices) if (pos[i] in 0.4f..0.72f) for (t in heroTints) {
-                val k = "$look $name $i"
-                worst[k] = minOf(worst[k] ?: 99.0, TileLadder.contrast(t, stops[i]))
+            for (y in listOf(0.44f, 0.50f, 0.56f)) for (t in heroTints(look)) {
+                val bg = at(stops, pos, y)
+                assertTrue("$look $name $y ${Integer.toHexString(t)} ${TileLadder.contrast(t, bg)}", TileLadder.contrast(t, bg) >= SkyLook.LARGE_TEXT)
             }
         }
-        for ((k, v) in worst) assertTrue("$k $v", v >= SkyLook.LARGE_TEXT)
     }
 }

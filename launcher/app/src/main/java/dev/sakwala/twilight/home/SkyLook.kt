@@ -11,6 +11,12 @@ object SkyLook {
     /** Gradient stops at or above this height (fraction from the top) sit behind the clock, date and weather. */
     const val TEXT_ZONE = 0.5f
 
+    /** Stops at or above this height frame the large app name (it spans about 0.44..0.56 of the height). */
+    const val NAME_ZONE = 0.72f
+
+    /** The darkest light tint the name can wear on a lifted look: blue at the tint lightness 0.85. */
+    const val NAME_WORST = 0xFFB3B3FF.toInt()
+
     const val SMALL_TEXT = 4.5
     const val LARGE_TEXT = 3.0
 
@@ -20,20 +26,21 @@ object SkyLook {
     /** The gradient [colors] at [positions] drawn for [look]: Deep returns [colors] itself. */
     fun stops(colors: IntArray, positions: FloatArray, look: LookChoice): IntArray {
         val st = look.steps ?: return colors
-        return IntArray(colors.size) { i -> lift(colors[i], st, positions[i] <= TEXT_ZONE) }
+        return IntArray(colors.size) { i -> lift(colors[i], st, positions[i] <= TEXT_ZONE, positions[i] <= NAME_ZONE) }
     }
 
     /**
      * One stop lifted: HSL lightness times the factor, at least the floor, at most the cap, saturation raised; then
-     * lowered again until the text behind it reads (small secondary text in the text zone, large white text elsewhere).
+     * lowered again until the text on it reads (small secondary text in the text zone, the name's tint in the name zone,
+     * large white text everywhere).
      */
-    fun lift(argb: Int, st: LookSteps, textZone: Boolean): Int {
+    fun lift(argb: Int, st: LookSteps, textZone: Boolean, nameZone: Boolean): Int {
         val hsl = TileLadder.toHsl(argb)
         val l = hsl[2]
         val s = minOf(1f, hsl[1] + st.skySat)
         var target = maxOf(l, minOf(st.skyCap, maxOf(l * st.skyLift, st.skyFloor)))
         var out = TileLadder.fromHsl(hsl[0], s, target)
-        while (target > l && !reads(out, textZone)) {
+        while (target > l && !reads(out, textZone, nameZone)) {
             target = maxOf(l, target - STEP_DOWN)
             out = TileLadder.fromHsl(hsl[0], s, target)
         }
@@ -41,9 +48,10 @@ object SkyLook {
     }
 
     /** True when the screen's text reads on the opaque [bg]. */
-    fun reads(bg: Int, textZone: Boolean): Boolean {
+    fun reads(bg: Int, textZone: Boolean, nameZone: Boolean): Boolean {
         val o = bg or 0xFF000000.toInt()
-        return if (textZone) TileLadder.contrast(TileLadder.over(TEXT_SECONDARY, o), o) >= SMALL_TEXT
-        else TileLadder.contrast(TEXT, o) >= LARGE_TEXT
+        if (TileLadder.contrast(TEXT, o) < LARGE_TEXT) return false
+        if (textZone && TileLadder.contrast(TileLadder.over(TEXT_SECONDARY, o), o) < SMALL_TEXT) return false
+        return !nameZone || TileLadder.contrast(NAME_WORST, o) >= LARGE_TEXT
     }
 }
