@@ -2,6 +2,8 @@
 <resources>
     <!-- The living sky layer (home/SkyLifeView.kt). Speeds are per second. -->
     <dimen name="life_moon_radius">17dp</dimen>
+    <!-- The sun's disc; its soft halo is five radii wide (SkyLifeView.SUN_HALO). -->
+    <dimen name="life_sun_radius">20dp</dimen>
     <dimen name="life_cloud_width">340dp</dimen>
     <dimen name="life_cloud_speed">9dp</dimen>
     <dimen name="life_rain_length">22dp</dimen>
@@ -16,4 +18,6 @@
     <color name="life_moon_lit">#EEF6F1E2</color>
     <color name="life_moon_dark">#2E9FB0CC</color>
     <color name="life_moon_glow">#22D4DEEE</color>
+    <color name="life_sun">#F5FFF9EC</color>
+    <color name="life_sun_halo">#48FFF1D6</color>
 </resources>

@@ -15,13 +15,17 @@ import dev.sakwala.twilight.weather.WeatherKind
 
 /**
  * The living layer between the sky and the content: soft clouds drifting sideways, thin rain streaks, the
- * night stars twinkling (alpha only) and the moon in today's phase. The Dark sky draws nothing.
+ * night stars twinkling (alpha only), and the sun and the moon on their day's arc (rising on the left, setting on the
+ * right; see [SkyLifeLogic.arcX]). The sun shows on the dawn and dusk skies; the moon whenever it is up, in its night form
+ * at night and pale by day. Both fade near the horizon and are dimmed where they would pass behind the home screen's
+ * text. Clouds pass in front of them. The Dark sky draws nothing.
  *
  * One Choreographer frame callback drives the motion. It exists only between [start] and [stop], while the
  * view is shown, Motion is on and something moves; it redraws at most 20 times a second in rain, 12 with clouds only
  * and 5 when only stars twinkle. Every paint, shader and path is built in [configure] when the sky, the weather or the size
  * changes; [onDraw] allocates nothing and issues at most about 40 draw calls (5 clouds x 3 lobes on Deep or 6 puffs on
- * Bright and Vivid, 7 stars, 3 for the moon, one drawLines for up to 16 streaks).
+ * Bright and Vivid, 7 stars, 2 for the sun, 3 for the moon, one drawLines for up to 16 streaks). The bodies' positions
+ * change only through [set] (on the minute tick and on a settings change), never per frame.
  */
 class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs), Choreographer.FrameCallback {
@@ -36,9 +40,13 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         const val CALM_MS = 100L
         const val MAX_STARS = 12
         const val NANOS = 1_000_000_000.0
-        const val MOON_X = 0.40f
-        const val MOON_Y = 0.15f
         const val MOON_GLOW = 3.2f
+        /** The sun's halo in sun radii, and where its inner (brighter) part ends as a fraction of the halo. */
+        const val SUN_HALO = 5f
+        const val SUN_HALO_INNER = 0.3f
+        /** The moon's disc with the brightest of its glow, in moon radii: what must stay clear of the text. */
+        const val MOON_REACH = 1.5f
+        val NO_ZONES = FloatArray(0)
         const val TWO_PI = 2 * Math.PI
         /** One cloud is three soft ovals: centre offsets and radii as fractions of the cloud's width. */
         val LOBE_DX = floatArrayOf(-0.30f, 0f, 0.32f)
@@ -52,6 +60,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val unit = res.getDimension(R.dimen.star_unit)
     private val starColor = res.getColor(R.color.sky_star, null) and 0x00FFFFFF
     private val moonR = res.getDimension(R.dimen.life_moon_radius)
+    private val sunR = res.getDimension(R.dimen.life_sun_radius)
     private val cloudW = res.getDimension(R.dimen.life_cloud_width)
     private val cloudSpeed = res.getDimension(R.dimen.life_cloud_speed)
     private val rainLen = res.getDimension(R.dimen.life_rain_length)
@@ -106,6 +115,27 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val moonLitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = res.getColor(R.color.life_moon_lit, null) }
     private val moonDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = res.getColor(R.color.life_moon_dark, null) }
     private val moonGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val moonLitA = res.getColor(R.color.life_moon_lit, null) ushr 24
+    private val moonDarkA = res.getColor(R.color.life_moon_dark, null) ushr 24
+    private val moonGlowColor = res.getColor(R.color.life_moon_glow, null)
+    /** The moon's lit part and glow over text: at most [SkyLifeLogic.PEAK_CAP] together. */
+    private val moonFloor = SkyLifeLogic.textFloor(moonLitA / 255f, (moonGlowColor ushr 24) / 255f)
+
+    private val sunColor = res.getColor(R.color.life_sun, null)
+    private val sunHaloColor = res.getColor(R.color.life_sun_halo, null)
+    private val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sunColor }
+    private val sunHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+    private val sunFloor = SkyLifeLogic.textFloor((sunColor ushr 24) / 255f, (sunHaloColor ushr 24) / 255f)
+
+    private var sunBody: SkyBodies.Body? = null
+    private var moonBody: SkyBodies.Body? = null
+    private var sunShown = false
+    private var moonShown = false
+    private var moonNight = false
+    private var sunX = 0f
+    private var sunY = 0f
+    private var moonX = 0f
+    private var moonY = 0f
 
     /**
      * Calm mode for the ambient screen: no rain streaks (too fast to read well at a low frame rate) and at most
@@ -146,17 +176,23 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         configure()
     }
 
-    /** What to show: the sky, the weather (null when unknown or stale), today's moon [phase] and whether things move. */
-    fun set(sky: Sky, kind: WeatherKind?, cloudPct: Int?, phase: Double, motion: Boolean) {
+    /**
+     * What to show: the sky, the weather (null when unknown or stale), the moon's [phase], the [sun] and the [moon] on their
+     * arc (null while below the horizon) and whether things move.
+     */
+    fun set(sky: Sky, kind: WeatherKind?, cloudPct: Int?, phase: Double, sun: SkyBodies.Body?, moon: SkyBodies.Body?, motion: Boolean) {
         val changed = sky != this.sky || kind != this.kind || cloudPct != this.cloudPct || Math.abs(phase - this.phase) > 0.001
+        val moved = sun != sunBody || moon != moonBody
+        sunBody = sun
+        moonBody = moon
         val motionChanged = motion != this.motion
         this.sky = sky
         this.kind = kind
         this.cloudPct = cloudPct
         this.phase = phase
         this.motion = motion
-        if (changed) configure()
-        if (changed || motionChanged) invalidate()
+        if (changed) configure() else if (moved) placeBodies()
+        if (changed || moved || motionChanged) invalidate()
         update()
     }
 
@@ -260,12 +296,56 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             )
         }
 
-        val mx = MOON_X * w
-        val my = MOON_Y * h
-        if (night) {
-            val g = res.getColor(R.color.life_moon_glow, null)
-            moonGlowPaint.shader = RadialGradient(mx, my, moonR * MOON_GLOW, g, g and 0x00FFFFFF, Shader.TileMode.CLAMP)
-            buildMoon(mx, my, moonR)
+        placeBodies()
+    }
+
+    /**
+     * Places the sun and the moon for the current sky, bodies, look and size: their centres, opacities (horizon fade,
+     * day or Deep share, dim over text) and shaders. Called only when one of those changes.
+     */
+    private fun placeBodies() {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        sunShown = false
+        moonShown = false
+        if (w <= 0f || h <= 0f || sky == Sky.DARK) return
+        val night = sky == Sky.NIGHT
+        val zones = if (calm) NO_ZONES else SkyLifeLogic.HOME_TEXT_ZONES
+
+        val sun = sunBody
+        if (!night && sun != null) {
+            sunX = SkyLifeLogic.arcX(sun.progress) * w
+            sunY = SkyLifeLogic.arcY(sun.height) * h
+            var k = SkyLifeLogic.horizonFade(sun.height) * (if (look == LookChoice.DEEP) SkyLifeLogic.DEEP_SUN else 1f)
+            k *= SkyLifeLogic.zoneDim(sunX, sunY, sunR * SUN_HALO * SUN_HALO_INNER, sunR, w, h, zones, sunFloor)
+            if (k > 0.004f) {
+                sunShown = true
+                sunPaint.alpha = Math.round((sunColor ushr 24) * k)
+                sunHaloPaint.shader = RadialGradient(
+                    sunX, sunY, sunR * SUN_HALO,
+                    intArrayOf(sunHaloColor, ((sunHaloColor ushr 24) / 3 shl 24) or (sunHaloColor and 0x00FFFFFF), sunHaloColor and 0x00FFFFFF),
+                    floatArrayOf(0f, SUN_HALO_INNER, 1f), Shader.TileMode.CLAMP,
+                )
+                sunHaloPaint.alpha = Math.round(255 * k)
+            }
+        }
+
+        val moon = moonBody
+        val lit = SkyLifeLogic.litFraction(phase)
+        if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
+            moonX = SkyLifeLogic.arcX(moon.progress) * w
+            moonY = SkyLifeLogic.arcY(moon.height) * h
+            var k = SkyLifeLogic.horizonFade(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON)
+            k *= SkyLifeLogic.zoneDim(moonX, moonY, moonR * MOON_REACH, moonR, w, h, zones, moonFloor)
+            if (k > 0.004f) {
+                moonShown = true
+                moonNight = night
+                moonGlowPaint.shader = RadialGradient(moonX, moonY, moonR * MOON_GLOW, moonGlowColor, moonGlowColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
+                moonGlowPaint.alpha = Math.round(255 * k)
+                moonDarkPaint.alpha = Math.round(moonDarkA * k)
+                moonLitPaint.alpha = Math.round(moonLitA * k)
+                buildMoon(moonX, moonY, moonR)
+            }
         }
     }
 
@@ -305,10 +385,15 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
                 p.alpha = (255 * k).toInt()
                 canvas.drawCircle(starX[i] / 100f * w, starY[i] / 100f * h, starR[i] * unit, p)
             }
-            val mx = MOON_X * w
-            val my = MOON_Y * h
-            canvas.drawCircle(mx, my, moonR * MOON_GLOW, moonGlowPaint)
-            canvas.drawCircle(mx, my, moonR, moonDarkPaint)
+        }
+        if (sunShown) {
+            canvas.drawCircle(sunX, sunY, sunR * SUN_HALO, sunHaloPaint)
+            canvas.drawCircle(sunX, sunY, sunR, sunPaint)
+        }
+        if (moonShown) {
+            canvas.drawCircle(moonX, moonY, moonR * MOON_GLOW, moonGlowPaint)
+            // By day only the lit part and a faint glow: no dark disc.
+            if (moonNight) canvas.drawCircle(moonX, moonY, moonR, moonDarkPaint)
             if (moonLit) canvas.drawPath(moonPath, moonLitPaint)
         }
 
