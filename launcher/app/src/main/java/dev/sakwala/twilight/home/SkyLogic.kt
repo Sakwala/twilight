@@ -56,6 +56,66 @@ object SkyLogic {
         SkyChoice.DARK -> Sky.DARK
     }
 
+    /** The sun for the Auto sky: its [altitude] in degrees, whether it is before its highest point, its arc [progress] while up. */
+    data class SunState(val altitude: Double, val morning: Boolean, val progress: Double?)
+
+    /** Two skies drawn over each other: [from] in full, [to] over it at opacity [t] (0..1). A plain sky has [t] 0. */
+    data class SkyMix(val from: Sky, val to: Sky, val t: Float) {
+        /** How much of the picture is the Night sky, 0..1. */
+        val nightShare: Float get() = share(Sky.NIGHT)
+
+        /** How much of the picture is [s], 0..1. */
+        fun share(s: Sky): Float = (if (from == s) 1f - t else 0f) + (if (to == s) t else 0f)
+
+        companion object {
+            fun plain(s: Sky) = SkyMix(s, s, 0f)
+        }
+    }
+
+    /** At or below this sun altitude (degrees) the Auto sky is all Night. */
+    const val NIGHT_ALT = -9.0
+    /** At or above this sun altitude (degrees) the Auto sky is all day. */
+    const val DAY_ALT = 3.0
+    /** Dawn blends into Dusk while the sun's arc progress goes from [NOON_FROM] to [NOON_TO]. */
+    const val NOON_FROM = 0.40
+    const val NOON_TO = 0.60
+    /** Without a place, the altitude by the clock is this times sin(pi * (minute - 06:00) / 12 h): about 0.22 degree a minute at the horizon (the sun at latitude 7 in December climbs about 0.23), so the twilight blend takes about 55 minutes. */
+    const val CLOCK_ALT = 50.0
+
+    /**
+     * The Auto sky for the [sun]: Night at or below [NIGHT_ALT]; from there to [DAY_ALT] Night blends into the day sky
+     * (Dawn before the highest point, Dusk after it), t linear in altitude; while the arc progress runs from [NOON_FROM] to
+     * [NOON_TO] Dawn blends into Dusk; otherwise the plain day sky. The twilight blend wins when both apply (only where the
+     * sun stays under [DAY_ALT] at noon, far from the tropics). A blend that has reached t 1 is returned as the plain sky.
+     */
+    fun mix(sun: SunState): SkyMix {
+        val day = if (sun.morning) Sky.DAWN else Sky.DUSK
+        if (sun.altitude <= NIGHT_ALT) return SkyMix.plain(Sky.NIGHT)
+        if (sun.altitude < DAY_ALT) return SkyMix(Sky.NIGHT, day, ((sun.altitude - NIGHT_ALT) / (DAY_ALT - NIGHT_ALT)).toFloat())
+        val p = sun.progress ?: return SkyMix.plain(day)
+        if (p <= NOON_FROM) return SkyMix.plain(Sky.DAWN)
+        if (p >= NOON_TO) return SkyMix.plain(Sky.DUSK)
+        return SkyMix(Sky.DAWN, Sky.DUSK, ((p - NOON_FROM) / (NOON_TO - NOON_FROM)).toFloat())
+    }
+
+    /**
+     * The sun at [utcMs] (local [minuteOfDay]) from [lat], [lon]; without a place by the clock: up 06:00 to 18:00 as in
+     * [SkyBodies.sunByClock], altitude [CLOCK_ALT] x sin(pi (minute - 360) / 720), negative before 06:00 and after 18:00.
+     */
+    fun sunState(utcMs: Long, minuteOfDay: Int, lat: Double?, lon: Double?): SunState {
+        if (lat == null || lon == null) {
+            val m = ((minuteOfDay % 1440) + 1440) % 1440
+            val alt = CLOCK_ALT * Math.sin(Math.PI * (m - 360) / 720.0)
+            return SunState(alt, m < 720, SkyBodies.sunByClock(m)?.progress)
+        }
+        val p = SkyBodies.sunPlace(utcMs, lat, lon)
+        return SunState(p.altitude, p.hourAngle < 0, SkyBodies.sun(utcMs, lat, lon)?.progress)
+    }
+
+    /** The sky to draw for a saved [choice]: Auto mixes by the [sun]; every fixed choice is its plain sky. */
+    fun mixFor(choice: SkyChoice, sun: SunState): SkyMix =
+        if (choice == SkyChoice.AUTO) mix(sun) else SkyMix.plain(resolve(choice, 0))
+
     /** The next choice in the order auto, dusk, night, dawn, dark, then auto again. */
     fun next(choice: SkyChoice): SkyChoice {
         val all = SkyChoice.values()
