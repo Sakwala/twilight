@@ -245,6 +245,13 @@ class SkyLifeLogicTest {
         assertTrue(floor * 0xF5 / 255f <= SkyLifeLogic.PEAK_CAP + 1e-6f)
     }
 
+    @Test fun theMoonOverTextHasNoDarkDisc() {
+        assertTrue(SkyLifeLogic.moonDarkDisc(true, 1f))
+        assertTrue(!SkyLifeLogic.moonDarkDisc(true, 0.99f))
+        assertTrue(!SkyLifeLogic.moonDarkDisc(true, 0.3f))
+        assertTrue(!SkyLifeLogic.moonDarkDisc(false, 1f))
+    }
+
     @Test fun withoutAPlaceTheBodiesFollowTheClock() {
         val (sun, moon) = SkyLifeLogic.bodies(0L, 12 * 60, 0.5, null, null)
         assertEquals(0.5, sun!!.progress, 1e-9)

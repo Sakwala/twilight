@@ -236,6 +236,12 @@ object SkyLifeLogic {
     }
 
     /**
+     * Whether the moon's dark disc is drawn: only at [night] and only in free sky (text [dim] from [zoneDim] at 1). Dimmed
+     * over text only the lit part and the glow remain, so a dimmed full moon is a pale disc with its glow, never a grey ball.
+     */
+    fun moonDarkDisc(night: Boolean, dim: Float): Boolean = night && dim >= 1f
+
+    /**
      * The least factor for a body whose layers have the peak opacities [alphas] (laid over each other): at that factor
      * their sum, an upper bound of the composite, is [PEAK_CAP], so white text over it keeps 3:1 as under the clouds.
      */

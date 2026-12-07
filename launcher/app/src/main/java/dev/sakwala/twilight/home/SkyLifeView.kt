@@ -337,11 +337,11 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (moon != null && (night || lit >= SkyLifeLogic.DAY_MOON_MIN_LIT)) {
             moonX = SkyLifeLogic.arcX(moon.progress) * w
             moonY = SkyLifeLogic.arcY(moon.height) * h
-            var k = SkyLifeLogic.horizonFade(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON)
-            k *= SkyLifeLogic.zoneDim(moonX, moonY, moonR * MOON_REACH, moonR, w, h, zones, moonFloor)
+            val dim = SkyLifeLogic.zoneDim(moonX, moonY, moonR * MOON_REACH, moonR, w, h, zones, moonFloor)
+            val k = SkyLifeLogic.horizonFade(moon.height) * (if (night) 1f else SkyLifeLogic.DAY_MOON) * dim
             if (k > 0.004f) {
                 moonShown = true
-                moonNight = night
+                moonNight = SkyLifeLogic.moonDarkDisc(night, dim)
                 moonGlowPaint.shader = RadialGradient(moonX, moonY, moonR * MOON_GLOW, moonGlowColor, moonGlowColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
                 moonGlowPaint.alpha = Math.round(255 * k)
                 moonDarkPaint.alpha = Math.round(moonDarkA * k)
@@ -391,7 +391,7 @@ class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         if (sunShown) canvas.drawCircle(sunX, sunY, sunDrawR, sunPaint)
         if (moonShown) {
             canvas.drawCircle(moonX, moonY, moonR * MOON_GLOW, moonGlowPaint)
-            // By day only the lit part and a faint glow: no dark disc.
+            // By day, and by night over text, only the lit part and a faint glow: no dark disc.
             if (moonNight) canvas.drawCircle(moonX, moonY, moonR, moonDarkPaint)
             if (moonLit) canvas.drawPath(moonPath, moonLitPaint)
         }
