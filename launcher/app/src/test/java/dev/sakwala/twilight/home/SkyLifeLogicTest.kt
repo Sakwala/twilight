@@ -276,7 +276,9 @@ class SkyLifeLogicTest {
         val far = SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_FAR, s)
         val near = SkyLifeLogic.shiftRidge(SkyLifeLogic.RIDGE_NEAR, s)
         assertEquals(0.548f, minY(far), 1e-5f)
-        assertEquals(0.592f, maxY(far), 1e-5f)
+        // The far crest's point at 0.632 with no anchor; every y moves by the same amount.
+        assertEquals(0.592f, far[10], 1e-5f)
+        for (i in 0 until far.size step 2) assertEquals(SkyLifeLogic.RIDGE_FAR[i] + s, far[i], 1e-6f)
         assertEquals(0.592f, minY(near), 1e-5f)
         assertEquals(0.624f, maxY(near), 1e-5f)
         // The near ridge's lowest point is the margin above the tile; x never moves.
