@@ -28,7 +28,7 @@
         android:paddingStart="@dimen/screen_pad_side"
         android:paddingTop="@dimen/screen_pad_top"
         android:paddingEnd="@dimen/screen_pad_side"
-        android:paddingBottom="@dimen/screen_pad_bottom">
+        android:paddingBottom="@dimen/home_pad_bottom">
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -305,7 +305,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="@dimen/media_card_end"
-        android:layout_marginBottom="@dimen/screen_pad_bottom"
+        android:layout_marginBottom="@dimen/home_pad_bottom"
         android:clickable="true"
         android:focusable="true"
         android:longClickable="true"
